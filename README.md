@@ -1,0 +1,24 @@
+# LSH Communication Mastery Track
+
+The Free Upskill course behind the Training Portal's **Communication Mastery Track** card: 11 lessons, 15 Canva decks, on the standard LSH course engine (the Health Subro build). Lesson cards → a lesson's Objectives → its steps: Training Agenda, each deck, Knowledge Base.
+
+| Lesson | Title | Decks (slides) |
+|---|---|---|
+| 1 | Introduction to Accent Reduction | 32 |
+| 2 | Phonetics: Vowel Sounds | 26 |
+| 3 | Parts of Speech | 47 + 44 |
+| 4 | Phonetics: Consonant Sounds | 30 |
+| 5 | Verb Tenses | 44 + 57 |
+| 6 | Pronunciation on Aspiration | 40 |
+| 7 | Subject-Verb Agreement | 35 |
+| 8 | Intonation | 38 + 33 |
+| 9 | Reported Speech | 29 |
+| 10 | Rhythm, Patterns & Informal Speech | 31 + 47 |
+| 11 | Conditionals | 17 |
+
+- **Decks:** embedded live from Canva, so an edit in Canva shows here with no deploy. Each deck must stay shared as "anyone with the link can view". Replace one in 🛡 Admin → Course Links, or in `js/cs-course.js`.
+- **Course content:** `js/cs-course.js` (lessons, objectives, topics, decks). The engine calls a lesson a "day" in the code and in saved progress: never renumber one.
+- **Graded pieces:** none yet. A lesson is complete when its decks are done. Adding a module of kind `practice` (`js/cs-practice.js`) brings back the Practice Lab, the scores and the pass mark.
+- **Hosting:** Cloudflare Worker `communicationsmastery` (`wrangler.json`). Storage is the shared `LSH_KV` namespace under the `comm:` prefix. Secrets on the Worker: `MASTER_ADMIN_PASSWORD` and `PORTAL_SSO_SECRET` (the same value the Training Portal signs its tickets with). Set both before trainees use it.
+- **The Portal side:** the card opens this course once `FREE UPSKILL PROGRAMS` points at the Worker's address in the Portal's `functions/api/launch.js`.
+- **Checks:** `.github/workflows/checks.yml` (site check, sign-in rules, Worker build, browser tests).

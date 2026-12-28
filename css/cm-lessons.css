@@ -1,0 +1,20 @@
+/* Communication Mastery: what this course needs beyond the standard LSH engine's styles. */
+
+/* A Canva deck's step: the slides are the lesson, so they take the height the chip and the stacked buttons would. */
+@media (min-width:900px){
+  .stage-module:has(.frame iframe) .stage-chiprow{display:none;}
+  .stage-module:has(.frame iframe) .frame-actions{flex-direction:row;justify-content:center;gap:18px;margin-top:8px;}
+}
+
+/* 11 lessons sit in two rows on a laptop or desktop (--days is the cards per row): compact cards, so both rows fit. */
+@media (min-width:1280px){
+  main.main-dash .day-grid .dc-cm .module-head{padding:8px 10px;}
+  main.main-dash .day-grid .dc-cm .module-head .mh-title{font-size:15px;line-height:1.25;}
+  main.main-dash .day-grid .dc-cm .module-body{padding:8px 10px 4px;gap:4px;}
+  main.main-dash .day-grid .dc-cm .module-icon{font-size:24px;}
+  main.main-dash .day-grid .dc-cm .module-theme.tk-pill.dc-theme{font-size:13px;line-height:1.25;padding:6px 12px;margin:2px 0 0;}
+  main.main-dash .day-grid .dc-cm .dc-status{padding:2px 10px 4px;font-size:13px;}
+  main.main-dash .day-grid .dc-cm .dc-status-empty{display:none;}
+  main.main-dash .day-grid .dc-cm .mc-grid > .module-start-btn{font-size:15px;padding:7px 10px;}
+  main.main-dash .day-grid .dc-cm .mc-grid > button:not(.module-start-btn){font-size:12.5px;padding:7px 4px;}
+}
