@@ -1,6 +1,6 @@
 # LSH Communication Mastery Track
 
-The Free Upskill course behind the Training Portal's **Communication Mastery Track** card: 11 lessons, 15 Canva decks and 8 Ice Breakers, on the standard LSH course engine (the Health Subro build). Lesson cards → a lesson's Objectives → its steps: Training Agenda, each deck, then END of Module.
+The Free Upskill course behind the Training Portal's **Communication Mastery Track** card: 11 lessons, 15 Canva decks and 9 Ice Breakers, on the standard LSH course engine (the Health Subro build). Lesson cards → a lesson's Objectives → its steps: Training Agenda, each deck, then END of Module.
 
 | Lesson | Title | Decks (slides) |
 |---|---|---|
@@ -17,7 +17,7 @@ The Free Upskill course behind the Training Portal's **Communication Mastery Tra
 | 11 | Conditionals | 17 |
 
 - **Decks:** embedded live from Canva, so an edit in Canva shows here with no deploy. Each deck must stay shared as "anyone with the link can view". Replace one in 🛡 Admin → Course Links, or in `js/cs-course.js`.
-- **Ice Breakers:** eight interactive activities in a tab of their own (🧊 Ice Breakers), apart from the lessons: listed in `js/cs-course.js` (`icebreakers`), one page each in `activities/<name>/index.html`. They were copied from the `lshtraining.workers.dev` sites on 2026-12-30, so a change there does not reach this copy. They keep their own scores and nothing is recorded.
+- **Ice Breakers:** nine interactive activities in a tab of their own (🧊 Ice Breakers), apart from the lessons: listed in `js/cs-course.js` (`icebreakers`), one page each in `activities/<name>/index.html`. They were copied from the `lshtraining.workers.dev` sites on 2026-12-30, so a change there does not reach this copy. They keep their own scores and nothing is recorded.
 - **Course content:** `js/cs-course.js` (lessons, objectives, topics, decks). The engine calls a lesson a "day" in the code and in saved progress: never renumber one.
 - **Graded pieces:** none yet. A lesson is complete when its decks are done. Adding a module of kind `practice` (`js/cs-practice.js`) brings back the Practice Lab, the scores and the pass mark.
 - **Hosting:** Cloudflare Worker `communicationsmastery` (`wrangler.json`). Storage is the shared `LSH_KV` namespace under the `comm:` prefix. Secrets on the Worker: `MASTER_ADMIN_PASSWORD` and `PORTAL_SSO_SECRET` (the same value the Training Portal signs its tickets with). Without `MASTER_ADMIN_PASSWORD` the Worker is open to anyone, so never deploy a new copy without it.

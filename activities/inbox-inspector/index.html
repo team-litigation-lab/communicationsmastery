@@ -1,0 +1,3067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inbox Inspector: Legal Email Gatekeeper</title>
+<link rel="icon" href="data:,">
+<style>
+/* =====================================================================
+   1. COLORS AND BASICS
+   Change the arcade palette here. Every color in the game comes from this list.
+   ===================================================================== */
+:root {
+  --night:  #17153b;   /* page background */
+  --panel:  #2a2663;   /* dark boxes */
+  --edge:   #8179e6;   /* pixel borders */
+  --paper:  #fdf3d8;   /* the email window */
+  --ink:    #1d1a3f;   /* text on light colors */
+  --light:  #fff8e6;   /* text on dark colors */
+  --soft:   #c9c4ff;   /* quieter text on dark colors */
+  --mint:   #3ee08f;   /* SEND / correct */
+  --amber:  #ffbf3f;   /* HOLD & FIX */
+  --coral:  #ff7b72;   /* ESCALATE / wrong */
+  --sky:    #6fd8ff;   /* highlights */
+  --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  color: var(--light);
+  font: 15px/1.45 var(--mono);
+  background-color: var(--night);
+  background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 2px, transparent 2px 4px);
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, .part:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+.pixel-text { display: inline-block; vertical-align: middle; fill: currentColor; shape-rendering: crispEdges; max-width: 100%; }
+
+/* The notched "pixel" border used on boxes and buttons */
+.box, .btn {
+  margin: 4px; border: 0; border-radius: 0;
+  box-shadow: 0 -4px 0 var(--b), 0 4px 0 var(--b), -4px 0 0 var(--b), 4px 0 0 var(--b);
+}
+.box { --b: var(--edge); background: var(--panel); }
+.btn {
+  --b: var(--ink); background: var(--soft); color: var(--ink);
+  min-height: 40px; padding: 8px 14px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.12); }
+.btn:active:not(:disabled) { transform: translateY(3px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.mint { background: var(--mint); } .btn.amber { background: var(--amber); } .btn.coral { background: var(--coral); }
+.btn.sky { background: var(--sky); }
+.btn.dark { background: var(--panel); color: var(--light); --b: var(--edge); }
+kbd { font: 700 12px var(--mono); border: 2px solid currentColor; padding: 0 5px; }
+
+/* =====================================================================
+   2. START SCREEN
+   ===================================================================== */
+.screen { max-width: 1240px; margin: 0 auto; padding: 14px 18px; }
+#startScreen { min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.title-row { text-align: center; }
+.title-row .sub { color: var(--amber); margin-top: 14px; }
+.title-row h1 { color: var(--light); line-height: 0; }
+.title-row h1 .pixel-text { filter: drop-shadow(5px 5px 0 #6a3df0); }
+.how { text-align: center; max-width: 900px; margin: 0 auto; }
+.level-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.level-card { text-align: left; padding: 14px 16px; color: var(--light); display: flex; flex-direction: column; gap: 8px; }
+.level-card .lv-name { color: var(--lv); }
+.level-card .goal { font-weight: 700; }
+.level-card .how-lv { color: var(--soft); font-size: 14px; }
+.level-card .stats { margin-top: auto; padding-top: 8px; border-top: 2px dashed var(--edge); font-size: 13px; display: flex; justify-content: space-between; gap: 10px; }
+.level-card[aria-checked="true"] { --b: var(--lv); background: #3a3486; }
+.level-card .pick { visibility: hidden; color: var(--lv); font-weight: 700; font-size: 13px; }
+.level-card[aria-checked="true"] .pick { visibility: visible; }
+.level-card .row { display: flex; justify-content: space-between; align-items: center; }
+.start-row { display: flex; justify-content: center; align-items: end; gap: 22px; flex-wrap: wrap; }
+.start-row label { display: grid; gap: 6px; font-size: 14px; }
+.start-row input { background: var(--paper); color: var(--ink); border: 4px solid var(--edge); height: 52px; width: 270px; padding: 0 12px; }
+#startBtn { min-height: 52px; min-width: 210px; animation: glow 1.2s steps(2) infinite; }
+@keyframes glow { 50% { box-shadow: 0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink), 0 0 0 10px rgba(62,224,143,.35); } }
+
+/* =====================================================================
+   3. GAME SCREEN: scoreboard, email window and decision panel
+   ===================================================================== */
+#gameScreen { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding-top: 8px; padding-bottom: 10px; }
+.hud { display: flex; align-items: center; gap: 6px 22px; flex-wrap: wrap; }
+.hud .stat { font-size: 12px; color: var(--soft); line-height: 1.25; }
+.hud .stat b { display: block; font-size: 16px; color: var(--light); }
+.hud .stat.name b { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud .tools { margin-left: auto; display: flex; gap: 10px; }
+.hud .btn { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+.pips { display: flex; gap: 4px; margin-top: 4px; }
+.pips i { width: 11px; height: 11px; background: #45409a; }
+.pips i.good { background: var(--mint); } .pips i.bad { background: var(--coral); } .pips i.now { background: var(--light); }
+.desk { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 18px; min-height: 0; }
+.desk > * { min-height: 0; }
+
+/* The email window */
+.mail { position: relative; --b: #000; background: var(--paper); color: var(--ink); display: flex; flex-direction: column; overflow: visible; align-self: start; max-height: calc(100% - 8px); }
+.mail-bar { background: #6a3df0; color: #fff; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
+.mail-bar .tag { background: var(--light); color: var(--ink); padding: 1px 8px; }
+.mail-bar .tag.alert { background: var(--coral); }
+.mail-scroll { overflow: auto; padding: 8px 12px 10px; min-height: 0; }
+.head-row { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: start; border-bottom: 2px solid #dccfa6; font-size: 14px; }
+.head-row > span { font-weight: 700; color: #5a4b8a; padding: 4px 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.part { display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit; padding: 4px 6px; white-space: pre-line; overflow-wrap: anywhere; cursor: default; font: inherit; outline-offset: -3px !important; }
+.mail-body { padding-top: 6px; display: grid; gap: 3px; }
+.thread { background: #e9dcff; border-left: 6px solid #6a3df0; margin-bottom: 4px; }
+.sign { border-top: 2px dashed #c9b98a; margin-top: 4px; padding-top: 7px; }
+.flagging .part { cursor: pointer; }
+.flagging .part:hover { background: #ffe39a; }
+.part[aria-pressed="true"] { background: #ffd35c; box-shadow: inset 0 0 0 3px var(--ink); }
+.part.found   { background: #a5f3c8; box-shadow: inset 0 0 0 3px #0b7a45; }
+.part.trigger { background: #ffd0cb; box-shadow: inset 0 0 0 3px #b3261e; }
+.part.wrong   { background: #e6e0d0; box-shadow: inset 0 0 0 3px #8a8168; }
+.part small { display: block; font-weight: 700; font-size: 12px; }
+
+/* Stamp and little arcade movements */
+.stamp { position: absolute; left: 50%; top: 46%; padding: 14px 18px; border: 6px solid; background: var(--paper); transform: translate(-50%, -50%) rotate(-10deg); animation: stamp .28s steps(4); pointer-events: none; z-index: 5; }
+@keyframes stamp { from { transform: translate(-50%, -50%) rotate(-10deg) scale(2.4); opacity: 0; } }
+.arrive { animation: arrive .3s steps(6); }
+@keyframes arrive { from { transform: translateX(-60px); opacity: 0; } }
+.shake { animation: shake .36s steps(2) 1; }
+@keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(7px); } 70% { transform: translateX(-4px); } }
+.flash { animation: flash .5s steps(3); }
+@keyframes flash { 0%, 60% { --b: var(--mint); box-shadow: 0 -8px 0 var(--mint), 0 8px 0 var(--mint), -8px 0 0 var(--mint), 8px 0 0 var(--mint); } }
+
+/* The decision panel on the right */
+.panel { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; overflow: auto; align-self: start; max-height: calc(100% - 8px); }
+.steps { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
+.steps span { padding: 1px 8px; border: 2px solid var(--edge); color: var(--soft); }
+.steps span.on { background: var(--sky); border-color: var(--sky); color: var(--ink); }
+.panel h2 { line-height: 1.1; color: var(--amber); }
+.notice { font-weight: 700; } .notice.good { color: var(--mint); } .notice.bad { color: var(--coral); }
+.actions { display: grid; gap: 14px; }
+.actions .btn { justify-content: flex-start; min-height: 62px; padding: 10px 16px; text-align: left; }
+.actions .btn small { display: block; font-weight: 400; margin-top: 3px; }
+.options { display: grid; gap: 14px; }
+.option { background: var(--light); font-weight: 400; font-size: 14px; line-height: 1.38; text-align: left; justify-content: flex-start; align-items: flex-start; white-space: pre-line; overflow-wrap: anywhere; padding: 8px 12px; }
+.option kbd { flex: none; }
+.verdict { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--ink); background: var(--mint); }
+.verdict.bad { background: var(--coral); }
+.verdict b { margin-left: auto; text-align: right; }
+.chip { display: inline-block; padding: 1px 8px; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.chip.SEND { background: var(--mint); } .chip.HOLD { background: var(--amber); } .chip.ESCALATE { background: var(--coral); }
+.rule { background: var(--night); border-left: 6px solid var(--sky); padding: 8px 12px; }
+.rule small { color: var(--sky); font-weight: 700; display: block; }
+.best { background: #12533a; border-left: 6px solid var(--mint); padding: 8px 12px; white-space: pre-line; overflow-wrap: anywhere; font-size: 14px; }
+.best small { color: var(--mint); font-weight: 700; display: block; }
+
+/* =====================================================================
+   4. PAUSE MENU AND RESULTS CARD
+   ===================================================================== */
+.overlay { position: fixed; inset: 0; background: rgba(10, 8, 34, .93); display: grid; place-items: center; z-index: 20; padding: 20px; }
+.overlay .box { padding: 26px 30px; display: grid; gap: 18px; width: min(420px, 100%); text-align: center; }
+.overlay .pixel-text { margin: auto; }
+.overlay h2 { color: var(--amber); }
+#resultScreen { min-height: 100%; display: grid; align-content: center; gap: 14px; max-width: 1080px; }
+.card { padding: 18px 22px; display: grid; gap: 14px; }
+.card-top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+.card-top h2 { color: var(--light); line-height: 1.2; }
+.card-top p { color: var(--soft); font-size: 14px; }
+.badge { padding: 12px 16px; background: var(--amber); color: var(--ink); --b: var(--light); }
+.numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.numbers div { background: var(--night); padding: 8px 12px; font-size: 13px; color: var(--soft); }
+.numbers b { display: block; font-size: 22px; color: var(--light); }
+.goal-line { font-weight: 700; }
+.missed { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.missed li { background: var(--night); padding: 8px 10px; font-size: 13px; line-height: 1.35; }
+.missed li strong { display: block; font-size: 14px; margin-bottom: 2px; }
+.missed li span.meta { color: var(--soft); }
+.result-buttons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+/* With many missed emails, use three tighter columns so the card fits in one screenshot */
+.missed.many { grid-template-columns: repeat(3, 1fr); gap: 5px 10px; }
+.missed.many li { font-size: 12px; line-height: 1.22; padding: 3px 9px; }
+.missed.many li strong { font-size: 12.5px; margin: 0; }
+
+/* Smaller windows: stack the panel under the email and allow normal scrolling */
+@media (max-width: 900px) {
+  #gameScreen { height: auto; }
+  .desk, .level-list, .missed, .missed.many { grid-template-columns: minmax(0, 1fr); }
+  .numbers { grid-template-columns: 1fr 1fr; }
+  .mail, .panel { max-height: none; }
+  .hud .tools { margin-left: 0; }
+}
+/* Short laptop screens: tighten things so the email fits without scrolling */
+@media (min-width: 901px) and (max-height: 700px) {
+  .head-row { font-size: 13px; } .head-row > span, .part { padding-top: 2px; padding-bottom: 2px; }
+  .mail-body, .panel { font-size: 14px; } .option { font-size: 13px; padding: 6px 10px; }
+  .panel { padding: 10px 14px; gap: 9px; } .options { gap: 12px; }
+  #startScreen { gap: 12px; }
+  #resultScreen { gap: 8px; max-width: 1200px; padding-top: 6px; padding-bottom: 6px; }
+  .result-buttons .btn { min-height: 34px; padding: 5px 14px; }
+  .card { gap: 6px; padding: 10px 16px; } .badge { padding: 8px 12px; } .numbers div { padding: 4px 12px; } .numbers b { font-size: 18px; line-height: 1.2; }
+}
+/* Taller screens have room for bigger text */
+@media (min-width: 1360px) and (min-height: 860px) {
+  .mail-body, .panel { font-size: 16.5px; } .head-row, .option, .best { font-size: 15.5px; }
+}
+/* People who turn off animations on their computer get a still version */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ================= START SCREEN ================= -->
+<main id="startScreen" class="screen">
+  <div class="title-row">
+    <h1 id="gameTitle" aria-label="Inbox Inspector"></h1>
+    <p class="sub">Legal Email Gatekeeper</p>
+  </div>
+  <p class="how"><strong>How to play:</strong> Read each email, then choose SEND, HOLD &amp; FIX or ESCALATE before it leaves the firm.</p>
+  <div id="levelList" class="level-list" role="radiogroup" aria-label="Choose a level"></div>
+  <div class="start-row">
+    <label>Trainee name (optional)
+      <input id="nameInput" type="text" maxlength="24" placeholder="LVA" autocomplete="off">
+    </label>
+    <button id="startBtn" class="btn mint" type="button" aria-label="Start"></button>
+    <button class="btn dark mute-btn" type="button"></button>
+  </div>
+</main>
+
+<!-- ================= GAME SCREEN ================= -->
+<main id="gameScreen" class="screen" hidden>
+  <header class="hud">
+    <div class="stat name">TRAINEE<b id="hudName"></b></div>
+    <div class="stat">LEVEL<b id="hudLevel"></b></div>
+    <div class="stat">SCORE<b id="hudScore"></b></div>
+    <div class="stat">STREAK<b id="hudStreak"></b></div>
+    <div class="stat"><span id="hudProgress"></span><div id="hudPips" class="pips" aria-hidden="true"></div></div>
+    <div class="tools">
+      <button class="btn dark mute-btn" type="button"></button>
+      <button id="pauseBtn" class="btn sky" type="button">Pause <kbd>P</kbd></button>
+    </div>
+  </header>
+  <div class="desk">
+    <section id="mail" class="mail box" aria-label="Email under inspection"></section>
+    <section id="panel" class="panel box" aria-label="Your decision" aria-live="polite"></section>
+  </div>
+</main>
+
+<!-- ================= RESULTS SCREEN ================= -->
+<main id="resultScreen" class="screen" hidden></main>
+
+<!-- ================= PAUSE MENU ================= -->
+<div id="pauseMenu" class="overlay" role="dialog" aria-modal="true" aria-label="Game paused" hidden>
+  <div class="box">
+    <h2 id="pauseTitle" aria-label="Paused"></h2>
+    <button id="resumeBtn" class="btn mint" type="button">Resume <kbd>P</kbd></button>
+    <button id="restartBtn" class="btn amber" type="button">Restart level with new emails</button>
+    <button id="menuBtn" class="btn sky" type="button">Main Menu</button>
+    <p>Restart and Main Menu end this round.</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   CONFIG - the settings you are most likely to change
+   ===================================================================== */
+const CONFIG = {
+  pointsForTriage: 100,   // correct SEND / HOLD & FIX / ESCALATE choice
+  pointsForFlag:    50,   // correct "click the problem" step (Levels 2 and 3)
+  pointsForFix:    100,   // correct fix, rewrite, reason or next step
+  streakBonus:      25,   // extra points for each email in a row after the first
+  totalEmails:      12,   // emails in each round (each level has 36 in its bank)
+  shuffleEmails:  true    // false = show emails in the order they are written below
+};
+
+/* =====================================================================
+   LEVELS - the name, goal and passing score of each level
+   ===================================================================== */
+const LEVELS = [
+  {
+    number: 1, name: "SPOT IT", color: "var(--mint)", passAccuracy: 70,
+    goal: "Goal: catch the mistake",
+    how: "One clear mistake at most. Make the call, then pick the fix."
+  },
+  {
+    number: 2, name: "PROVE IT", color: "var(--amber)", passAccuracy: 75,
+    goal: "Goal: prove what is wrong",
+    how: "Subtle tone, audience and privacy problems. Click the exact part that breaks the rule."
+  },
+  {
+    number: 3, name: "DECIDE IT", color: "var(--coral)", passAccuracy: 80,
+    goal: "Goal: make and defend the call",
+    how: "Several problems at once. Find them all and choose the best rewrite, reason or next step."
+  }
+];
+
+/* =====================================================================
+   RULES - the takeaways from the slide deck
+   Each email in LESSON_DATA points to one of these by its short name.
+   "slide" is only a note for you, the trainer. It never appears in the game.
+   ===================================================================== */
+const RULES = {
+  subject:     { slide: "15",    text: "If someone scans their inbox, they should understand your email instantly from the subject line." },
+  greeting:    { slide: "18",    text: "Use formal greetings unless told otherwise. Avoid \"Hey\", \"Hi there\" and first names." },
+  toWhom:      { slide: "19",    text: "Never use \"To whom it may concern\" when you are writing to an individual." },
+  opening:     { slide: "21",    text: "Be specific in the first line. Avoid vague openings like \"Just checking in\" or \"Following up\"." },
+  clarity:     { slide: "25",    text: "Use short paragraphs, bullet points for lists and a neutral tone. Avoid long blocks of text." },
+  neutral:     { slide: "25",    text: "Keep a neutral tone and avoid emotional language." },
+  legalAdvice: { slide: "25",    text: "Do not give legal advice in an email unless you are instructed to." },
+  cta:         { slide: "26",    text: "Every email should tell the recipient what to do next. Without a call to action, emails stall." },
+  signature:   { slide: "27",    text: "Your signature should identify you by name, title and any other relevant information." },
+  closing:     { slide: "28",    text: "Close with \"Sincerely\", \"Best regards\", \"Kind regards\" or \"Respectfully\". Avoid \"Thanks!!!\", \"Talk soon\" and \"Cheers\"." },
+  client:      { slide: "32",    text: "Client emails should be clear, supportive and slightly warmer, without too much legal jargon." },
+  attorney:    { slide: "33",    text: "Attorney emails should be direct, concise and organized, with bullet points preferred." },
+  adjuster:    { slide: "34",    text: "Emails to insurance adjusters should be professional, firm and fact-based." },
+  provider:    { slide: "35",    text: "Emails to medical providers should be polite and specific, with account numbers and dates." },
+  risky:       { slide: "36-37", text: "Never guarantee, predict a win or blame the insurer. Use \"Based on the information available\", \"At this time\" or \"Subject to review\"." },
+  recipients:  { slide: "39-41", text: "Double-check recipients: make sure the email goes to the right person and each address is in the correct field." },
+  bcc:         { slide: "41",    text: "Use BCC when emailing multiple clients, so their addresses stay hidden from each other." },
+  sensitive:   { slide: "41",    text: "Avoid discussing sensitive information loosely." },
+  preSend:     { slide: "42",    text: "Before you click Send, check: right file attached, correct client referenced, appropriate tone." },
+  fileName:    { slide: "43",    text: "Use clear file names, such as Smith_MedicalRecords_02.15.2026.pdf, with PDF as the preferred format." },
+  attachBody:  { slide: "43",    text: "Mention attachments in the body, for example \"Please find attached\"." },
+  proofread:   { slide: "45",    text: "Proofread before sending: names, dates, attachments, a clear call to action and a proper signature." },
+  placeholder: { slide: "50",    text: "Never send a template with placeholders still visible. Always personalize it first." },
+  followUp:    { slide: "56",    text: "In a follow-up, reference the original date, stay professional and avoid sounding accusatory." },
+  thread:      { slide: "59",    text: "Change the subject line if the topic changes." },
+  trim:        { slide: "59",    text: "Trim unnecessary email history when forwarding." },
+  deescalate:  { slide: "62",    text: "If a client is upset: acknowledge the concern, avoid defensiveness, stay neutral and offer next steps." },
+  callInstead: { slide: "63",    text: "Do not email when emotion is high, a complex legal explanation is needed or the information is sensitive. A call can be safer." },
+  ai:          { slide: "68-69", text: "AI must not give legal advice or replace attorney review. Check accuracy and remove generic phrasing." },
+  ready:       { slide: "66",    text: "Is it clear, professional, necessary, accurate, safe and aligned with firm standards? If yes, send." },
+  escalate:    { slide: "72",    text: "Do NOT respond immediately to legal threats, complaints, settlement disputes or attorney dissatisfaction." },
+  escalateHow: { slide: "73",    text: "Notify the supervising attorney, draft a response for review and document the communication." },
+  mistakes:    { slide: "84",    text: "Watch for: unclear subject, no context, unexplained attachment, no case reference, no clear CTA, no professional signature." }
+};
+
+/* =====================================================================
+   LESSON_DATA - EVERY EMAIL IN THE GAME. Edit, add or remove emails here.
+
+   HOW ONE EMAIL WORKS
+     id          a unique code. Give every new email its own id.
+     level       1, 2 or 3
+     audience    "Client", "Attorney", "Insurance Adjuster", "Medical Provider"
+                 or "Multiple Clients"
+     title       short label shown in the "Missed Emails to Review" list
+     incoming    true if this email was sent TO the firm (leave out for drafts)
+     thread      optional: the message that a draft is replying to
+     to, from, cc, bcc, attachment, signature
+                 optional: if you leave them out, the game fills in a correct one
+     subject     the subject line
+     body        one line of text per paragraph. The first one is the greeting.
+     answer      "SEND", "HOLD" or "ESCALATE"
+     problem     which parts are wrong: "to", "cc", "bcc", "subject", "attachment",
+                 "thread", "signature", or "line1", "line2"... for the body.
+                 "subject|line3" means either one is accepted.
+                 Levels 1 and 2 use one problem. Level 3 can use several.
+     fixes       the answer choices. THE FIRST ONE IS ALWAYS THE CORRECT ONE.
+                 The game shuffles them on screen.
+     rule        a short name from RULES above
+     why         one sentence about this specific email
+
+   WORDS IN { } ARE FILLED IN AT RANDOM each time, so names, dates and
+   numbers change: {client} {clientMr} {clientFirst} {clientLast} {client2}
+   {client2Last} {attorney} {adjuster} {adjusterMr} {provider} {insurer}
+   {firm} {lva} {claim} {account} {dob} {dos} {requestDate} {earlierDate}
+   {deadline} {callDate} {fileDate}
+   Words in [ ] such as [Client Name] are deliberate mistakes. Leave them.
+   ===================================================================== */
+const LESSON_DATA = [
+
+  /* =====================================================================
+     LEVEL 1 - SPOT IT   (one clear mistake per email)
+     ===================================================================== */
+
+  // ---------- Level 1: clean emails (SEND) ----------
+  {
+    id: "L1-S01", level: 1, audience: "Medical Provider", title: "Records follow-up with dates",
+    subject: "Follow-Up: Medical Records Request – {clientLast} (DOS: {dos})",
+    body: [
+      "Good afternoon,",
+      "I am writing to follow up on our request for medical records previously sent on {requestDate}. As of today, we have not yet received the requested documents.",
+      "Kindly advise on the status of this request and let us know when we may expect delivery.",
+      "Thank you for your assistance."
+    ],
+    answer: "SEND", rule: "ready",
+    why: "Specific subject, dated reference, neutral tone and a clear call to action."
+  },
+  {
+    id: "L1-S02", level: 1, audience: "Medical Provider", title: "Itemized billing follow-up",
+    subject: "Follow-Up: Request for Itemized Billing – {clientLast} (DOS: {dos})",
+    body: [
+      "Good afternoon,",
+      "We are writing to follow up on our request dated {requestDate}, regarding itemized billing for the above-referenced patient.",
+      "As of today, we have not received the requested documents. Kindly advise on the status and expected timeline for release.",
+      "Thank you for your prompt attention to this matter."
+    ],
+    answer: "SEND", rule: "ready",
+    why: "It has the subject, greeting, reference to the original request and clear CTA that a follow-up needs."
+  },
+  {
+    id: "L1-S03", level: 1, audience: "Medical Provider", title: "Completed records request template",
+    subject: "Medical Records Request – {client} – DOS {dos}",
+    body: [
+      "Good afternoon,",
+      "On behalf of our office, we are requesting complete medical records for:",
+      "• Patient Name: {client}\n• Date of Birth: {dob}\n• Date of Service: {dos}\n• Claim Number: {claim}",
+      "Kindly confirm receipt of this request and advise on any associated fees. Thank you for your assistance."
+    ],
+    answer: "SEND", rule: "placeholder",
+    why: "Every template placeholder has been replaced with real details, so it is ready to go."
+  },
+  {
+    id: "L1-S04", level: 1, audience: "Client", title: "Signed documents received",
+    subject: "Signed Documents Received – {clientLast} Case",
+    body: [
+      "Good morning, {clientMr},",
+      "This email is to confirm receipt of your signed documents. Thank you for returning them so promptly.",
+      "Our office will now add them to your file. There is nothing else you need to send at this time.",
+      "Please let us know if you have any questions."
+    ],
+    answer: "SEND", rule: "client",
+    why: "Clear, supportive and free of jargon, with a specific opening line."
+  },
+  {
+    id: "L1-S05", level: 1, audience: "Client", title: "Intake documents needed",
+    subject: "Client Intake Documents Needed – {clientLast} Case",
+    body: [
+      "Dear {clientMr},",
+      "Thank you for your time in speaking with me today. To complete your intake, we need the following:",
+      "• A copy of your photo ID\n• Your insurance card (front and back)\n• The signed intake form",
+      "Kindly send these documents by {deadline}. If you need any help, please do not hesitate to contact me."
+    ],
+    answer: "SEND", rule: "ready",
+    why: "The bullets make it easy to scan and the deadline tells the client exactly what to do."
+  },
+  {
+    id: "L1-S06", level: 1, audience: "Insurance Adjuster", title: "Claim status request",
+    subject: "Request for Claim Status – {clientLast}, Claim No. {claim}",
+    body: [
+      "Good morning, {adjusterMr},",
+      "I am writing in reference to Claim No. {claim}, for our client {client}, date of loss {dos}.",
+      "Our office sent the supporting documents on {requestDate}. Please provide a written status update by {deadline}.",
+      "Thank you for your attention to this matter."
+    ],
+    answer: "SEND", rule: "adjuster",
+    why: "Professional, firm and based only on facts and dates."
+  },
+  {
+    id: "L1-S07", level: 1, audience: "Attorney", title: "Bullet-point case summary",
+    subject: "Case Status Summary – {clientLast}",
+    attachment: "{clientLast}_CaseSummary_{fileDate}.pdf",
+    body: [
+      "Good afternoon, {attorney},",
+      "Please find attached the case summary for {client}. Current status:",
+      "• Medical records: received\n• Itemized billing: requested {requestDate}, pending\n• Intake file: complete",
+      "Please confirm whether you would like me to follow up on the billing this week."
+    ],
+    answer: "SEND", rule: "attorney",
+    why: "Direct, concise and organized in bullets, with one clear question at the end."
+  },
+  {
+    id: "L1-S08", level: 1, audience: "Medical Provider", title: "Balance confirmation request",
+    subject: "Request for Outstanding Balance Confirmation – Account {account}",
+    body: [
+      "Good morning,",
+      "On behalf of {attorney}, we are requesting confirmation of the outstanding balance for {client}, Account No. {account}, date of service {dos}.",
+      "Kindly provide the current balance in writing by {deadline}.",
+      "We appreciate your assistance."
+    ],
+    answer: "SEND", rule: "provider",
+    why: "Polite and specific, with the account number, date of service and a deadline."
+  },
+  {
+    id: "L1-S09", level: 1, audience: "Client", title: "Calm reply about a delay",
+    thread: "Why is my case taking so long? I haven't heard anything.",
+    subject: "Re: Status of Your Case – {clientLast}",
+    body: [
+      "Good afternoon, {clientMr},",
+      "Thank you for your message. I understand your concern regarding the timeline of your case.",
+      "At this time, we are awaiting complete medical records from the provider. We are actively following up and will update you as soon as we receive them.",
+      "Please let us know if you have any additional questions."
+    ],
+    answer: "SEND", rule: "deescalate",
+    why: "This is a worried question, not a formal complaint. The reply acknowledges it, stays neutral and offers a next step."
+  },
+
+  // ---------- Level 1: emails with one mistake (HOLD) ----------
+  {
+    id: "L1-H01", level: 1, audience: "Medical Provider", title: "Subject line just says \"Hi\"",
+    subject: "Hi",
+    body: [
+      "Good morning,",
+      "On behalf of {attorney}, we are requesting the medical records of {client}, Account No. {account}, date of service {dos}.",
+      "Kindly provide the requested records by {deadline}. Thank you for your assistance."
+    ],
+    answer: "HOLD", problem: ["subject"], rule: "subject",
+    why: "\"Hi\" tells the provider nothing about the request.",
+    fixes: [
+      "Subject: Request for Medical Records – {clientLast} (DOS: {dos})",
+      "Subject: Hello from {firm}",
+      "Subject: IMPORTANT!!! Please read this and reply as soon as you can"
+    ]
+  },
+  {
+    id: "L1-H02", level: 1, audience: "Client", title: "Subject line just says \"Update\"",
+    subject: "Update",
+    body: [
+      "Good afternoon, {clientMr},",
+      "I am writing to inform you that we received your medical records from {provider} on {requestDate}.",
+      "Our office is now reviewing them. Please let us know if you have any questions."
+    ],
+    answer: "HOLD", problem: ["subject"], rule: "subject",
+    why: "\"Update\" could be about anything. The client should know the topic at a glance.",
+    fixes: [
+      "Subject: Medical Records Received – {clientLast} Case",
+      "Subject: Case Update",
+      "Subject: Good news!"
+    ]
+  },
+  {
+    id: "L1-H03", level: 1, audience: "Attorney", title: "Subject line just says \"Question\"",
+    subject: "Question",
+    body: [
+      "Good morning, {attorney},",
+      "I am preparing the records request for {client} and need one detail confirmed:",
+      "• Should the request cover {provider} only, or all providers?",
+      "Please advise so I can send the request today."
+    ],
+    answer: "HOLD", problem: ["subject"], rule: "subject",
+    why: "A busy attorney cannot tell which case or issue \"Question\" refers to.",
+    fixes: [
+      "Subject: Confirmation Needed: Records Request Scope – {clientLast}",
+      "Subject: Quick question for you when you have a minute, please",
+      "Subject: Question (please open)"
+    ]
+  },
+  {
+    id: "L1-H04", level: 1, audience: "Insurance Adjuster", title: "Greeting uses \"Hey\"",
+    subject: "Request for Claim Status – Claim No. {claim}",
+    body: [
+      "Hey,",
+      "I am writing in reference to Claim No. {claim}, for our client {client}.",
+      "Please provide a written status update by {deadline}. Thank you for your attention to this matter."
+    ],
+    answer: "HOLD", problem: ["line1"], rule: "greeting",
+    why: "\"Hey\" is too casual for an adjuster.",
+    fixes: [
+      "Good morning, {adjusterMr},",
+      "Hey {adjusterMr},",
+      "Hi there,"
+    ]
+  },
+  {
+    id: "L1-H05", level: 1, audience: "Client", title: "Greeting uses \"Hi there\"",
+    subject: "Client Intake Documents Needed – {clientLast} Case",
+    body: [
+      "Hi there!",
+      "Thank you for getting in touch with our office. To complete your intake, we need your signed intake form.",
+      "Kindly return the form by {deadline}. If you require any further information, feel free to contact me."
+    ],
+    answer: "HOLD", problem: ["line1"], rule: "greeting",
+    why: "\"Hi there\" is casual and does not even name the client.",
+    fixes: [
+      "Dear {clientMr},",
+      "Hello there, friend,",
+      "Hey {clientFirst}!"
+    ]
+  },
+  {
+    id: "L1-H06", level: 1, audience: "Client", title: "Greeting uses the client's first name",
+    subject: "Signed Documents Received – {clientLast} Case",
+    body: [
+      "{clientFirst},",
+      "This email is to confirm receipt of your signed documents.",
+      "Our office will add them to your file today. Please let us know if you have any questions."
+    ],
+    answer: "HOLD", problem: ["line1"], rule: "greeting",
+    why: "First names are off limits unless firm culture allows it.",
+    fixes: [
+      "Good afternoon, {clientMr},",
+      "Hi {clientFirst},",
+      "To whom it may concern,"
+    ]
+  },
+  {
+    id: "L1-H07", level: 1, audience: "Medical Provider", title: "Opens with \"Just checking in\"",
+    subject: "Follow-Up: Medical Records Request – {clientLast} (DOS: {dos})",
+    body: [
+      "Good afternoon,",
+      "Just checking in!",
+      "Kindly advise on the status of the records for {client}, Account No. {account}, and let us know when we may expect delivery."
+    ],
+    answer: "HOLD", problem: ["line2"], rule: "opening",
+    why: "\"Just checking in\" gives no context or date.",
+    fixes: [
+      "I am writing to follow up on our previous request dated {requestDate}.",
+      "Just checking in again on this one!",
+      "I wanted to touch base about something."
+    ]
+  },
+  {
+    id: "L1-H08", level: 1, audience: "Insurance Adjuster", title: "Opens with \"Following up\"",
+    subject: "Follow-Up: Claim No. {claim} – {clientLast}",
+    body: [
+      "Good morning, {adjusterMr},",
+      "Following up.",
+      "Please provide a written status update on this claim by {deadline}. Thank you for your attention to this matter."
+    ],
+    answer: "HOLD", problem: ["line2"], rule: "opening",
+    why: "Following up on what? The adjuster needs the original date and topic.",
+    fixes: [
+      "I am writing to follow up on the documents we sent on {requestDate} for Claim No. {claim}.",
+      "Following up on my last email.",
+      "Circling back on the thing we discussed the other day, as you may remember."
+    ]
+  },
+  {
+    id: "L1-H09", level: 1, audience: "Medical Provider", title: "No call to action",
+    subject: "Itemized Billing – {clientLast} (DOS: {dos})",
+    body: [
+      "Good morning,",
+      "I am writing in reference to the itemized billing for {client}, Account No. {account}, date of service {dos}.",
+      "We do not have the itemized billing in our file."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "cta",
+    why: "It states a problem but never asks the provider to do anything.",
+    fixes: [
+      "Kindly provide the itemized billing by {deadline}.",
+      "It would be nice to have it someday.",
+      "We thought you should know."
+    ]
+  },
+  {
+    id: "L1-H10", level: 1, audience: "Client", title: "Closing uses \"Thanks!!!\"",
+    subject: "Appointment Confirmation – {clientLast} Case",
+    body: [
+      "Good morning, {clientMr},",
+      "This email is to confirm your call with {attorney} on {callDate} at 10:00 AM.",
+      "Please confirm receipt of this email."
+    ],
+    signature: "Thanks!!!\n{lva} | Legal Virtual Assistant | {firm}",
+    answer: "HOLD", problem: ["signature"], rule: "closing",
+    why: "\"Thanks!!!\" is a casual closing.",
+    fixes: [
+      "Kind regards,\n{lva} | Legal Virtual Assistant | {firm}",
+      "Thank you so much!!!\n{lva} | Legal Virtual Assistant | {firm}",
+      "XOXO,\n{lva} | Legal Virtual Assistant | {firm}"
+    ]
+  },
+  {
+    id: "L1-H11", level: 1, audience: "Insurance Adjuster", title: "Closing uses \"Cheers\"",
+    subject: "Medical Records for Review – Claim No. {claim}",
+    attachment: "{clientLast}_MedicalRecords_{fileDate}.pdf",
+    body: [
+      "Good afternoon, {adjusterMr},",
+      "Please find attached the medical records for our client {client}, Claim No. {claim}.",
+      "Kindly confirm receipt of this email by {deadline}."
+    ],
+    signature: "Cheers,\n{lva} | Legal Virtual Assistant | {firm}",
+    answer: "HOLD", problem: ["signature"], rule: "closing",
+    why: "\"Cheers\" is on the avoid list for closings.",
+    fixes: [
+      "Sincerely,\n{lva} | Legal Virtual Assistant | {firm}",
+      "Later,\n{lva} | Legal Virtual Assistant | {firm}",
+      "Cheers and thanks,\n{lva} | Legal Virtual Assistant | {firm}"
+    ]
+  },
+  {
+    id: "L1-H12", level: 1, audience: "Attorney", title: "Closing uses \"Talk soon\"",
+    subject: "Records Received – {clientLast}",
+    attachment: "{clientLast}_MedicalRecords_{fileDate}.pdf",
+    body: [
+      "Good morning, {attorney},",
+      "Please find attached the medical records for {client}, received today from {provider}.",
+      "Please confirm whether you need the itemized billing as well."
+    ],
+    signature: "Talk soon,\n{lva} | Legal Virtual Assistant | {firm}",
+    answer: "HOLD", problem: ["signature"], rule: "closing",
+    why: "\"Talk soon\" is too casual for the firm's emails.",
+    fixes: [
+      "Respectfully,\n{lva} | Legal Virtual Assistant | {firm}",
+      "Catch you later,\n{lva} | Legal Virtual Assistant | {firm}",
+      "Talk soon!\n{lva}"
+    ]
+  },
+  {
+    id: "L1-H13", level: 1, audience: "Client", title: "[Client Name] still in the greeting",
+    subject: "Client Intake Documents Needed – {clientLast} Case",
+    body: [
+      "Dear [Client Name],",
+      "Thank you for contacting {firm}. We need your signed intake form to open your file.",
+      "Kindly return the form by {deadline}. Please let us know if you have any questions."
+    ],
+    answer: "HOLD", problem: ["line1"], rule: "placeholder",
+    why: "The template placeholder was never replaced.",
+    fixes: [
+      "Dear {clientMr},",
+      "Dear Client,",
+      "Dear [Name],"
+    ]
+  },
+  {
+    id: "L1-H14", level: 1, audience: "Medical Provider", title: "[DOS] still in the request",
+    subject: "Medical Records Request – {client}",
+    body: [
+      "Good afternoon,",
+      "On behalf of our office, we are requesting complete medical records for:",
+      "• Patient Name: {client}\n• Date of Birth: {dob}\n• Date of Service: [DOS]",
+      "Kindly confirm receipt of this request and advise on any associated fees."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "placeholder",
+    why: "The provider cannot search for records dated \"[DOS]\".",
+    fixes: [
+      "• Date of Service: {dos}",
+      "• Date of Service: [Date of Service]",
+      "• Date of Service: see your files"
+    ]
+  },
+  {
+    id: "L1-H15", level: 1, audience: "Client", title: "Email says \"We guarantee\"",
+    subject: "Status of Your Case – {clientLast}",
+    body: [
+      "Good afternoon, {clientMr},",
+      "I am writing to inform you that your medical records are complete.",
+      "We guarantee you will receive a large settlement.",
+      "Please let us know if you have any questions."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "risky",
+    why: "A guarantee can create liability for the firm. Emails can be forwarded or subpoenaed.",
+    fixes: [
+      "At this time, the next step is review by {attorney}.",
+      "We promise you will receive a large settlement.",
+      "We are almost certain that you will get a large settlement."
+    ]
+  },
+  {
+    id: "L1-H16", level: 1, audience: "Client", title: "Email says \"You will definitely win\"",
+    subject: "Next Steps in Your Case – {clientLast}",
+    body: [
+      "Good morning, {clientMr},",
+      "I am reaching out regarding the next steps in your case.",
+      "You will definitely win. Our office will contact you once the records are reviewed.",
+      "Please let us know if you have any questions."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "risky",
+    why: "Nobody can promise an outcome.",
+    fixes: [
+      "Based on the information available, your records are ready for attorney review. Our office will contact you after that.",
+      "You will probably win. Our office will contact you once the records are reviewed.",
+      "You can't lose. Our office will contact you once the records are reviewed."
+    ]
+  },
+  {
+    id: "L1-H17", level: 1, audience: "Client", title: "\"The insurance company is wrong\"",
+    subject: "Insurance Response Received – {clientLast} Case",
+    body: [
+      "Good afternoon, {clientMr},",
+      "I am writing to inform you that we received a letter from {insurer} on {requestDate}.",
+      "The insurance company is wrong.",
+      "We will contact you with an update. Please let us know if you have any questions."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "risky",
+    why: "This is a conclusion about the insurer, which is on the never-write list.",
+    fixes: [
+      "The letter is subject to review by {attorney}.",
+      "The insurance company made a big mistake.",
+      "The insurance company is wrong, as usual."
+    ]
+  },
+  {
+    id: "L1-H18", level: 1, audience: "Insurance Adjuster", title: "Attachment was forgotten",
+    subject: "Medical Records for Review – Claim No. {claim}",
+    attachment: "(none)",
+    body: [
+      "Good morning, {adjusterMr},",
+      "Please find attached the medical records for our client {client}, Claim No. {claim}.",
+      "Kindly confirm receipt of this email by {deadline}."
+    ],
+    answer: "HOLD", problem: ["attachment"], rule: "proofread",
+    why: "The body promises an attachment, but nothing is attached.",
+    fixes: [
+      "Attach {clientLast}_MedicalRecords_{fileDate}.pdf, then send",
+      "Send it now, and attach the file later if the adjuster asks for it",
+      "Add \"Sorry if the file is missing\" to the body"
+    ]
+  },
+  {
+    id: "L1-H19", level: 1, audience: "Attorney", title: "Unclear attachment file name",
+    subject: "Medical Records – {clientLast} (DOS: {dos})",
+    attachment: "scan0042_final_FINAL.pdf",
+    body: [
+      "Good afternoon, {attorney},",
+      "Please find attached the medical records for {client}, date of service {dos}.",
+      "Please confirm receipt of this email."
+    ],
+    answer: "HOLD", problem: ["attachment"], rule: "fileName",
+    why: "The file name does not say whose records these are or what they cover.",
+    fixes: [
+      "Rename it: {clientLast}_MedicalRecords_{fileDate}.pdf",
+      "Rename it: records_new.pdf",
+      "Rename it: scan0042_final_v3.pdf"
+    ]
+  },
+  {
+    id: "L1-H20", level: 1, audience: "Multiple Clients", title: "Several clients visible in CC",
+    to: "{firm} <office@{firmDomain}>",
+    cc: "{clientEmail}, {client2Email}, {client3Email}",
+    subject: "Office Closure Notice – {callDate}",
+    body: [
+      "Good morning,",
+      "Please be advised that our office will be closed on {callDate}.",
+      "If you need assistance before then, please contact our office. Messages received that day will be answered on the next business day."
+    ],
+    answer: "HOLD", problem: ["cc"], rule: "bcc",
+    why: "Every client can see the other clients' addresses.",
+    fixes: [
+      "Move all of the client addresses to BCC",
+      "Move all of the client addresses to the To field",
+      "Leave them in CC and add \"Please do not reply all\""
+    ]
+  },
+  {
+    id: "L1-H21", level: 1, audience: "Medical Provider", title: "Signature is only a first name",
+    subject: "Request for Itemized Billing – {clientLast} (DOS: {dos})",
+    body: [
+      "Good morning,",
+      "On behalf of {attorney}, we are requesting the itemized billing for {client}, Account No. {account}, date of service {dos}.",
+      "Kindly provide the billing by {deadline}. Thank you for your assistance."
+    ],
+    signature: "{lvaFirst}",
+    answer: "HOLD", problem: ["signature"], rule: "signature",
+    why: "The provider cannot tell who is asking or which firm they are from.",
+    fixes: [
+      "Best regards,\n{lva} | Legal Virtual Assistant | {firm}",
+      "- {lvaFirst} :)",
+      "Sent from my phone"
+    ]
+  },
+
+  // ---------- Level 1: ESCALATE (four incoming emails, two draft replies) ----------
+  {
+    id: "L1-E01", level: 1, audience: "Client", incoming: true, title: "Client threatens to sue",
+    subject: "I will be suing your firm",
+    body: [
+      "To {firm},",
+      "I have waited long enough. If I do not hear from you by Friday, I am filing a lawsuit against your firm.",
+      "Consider this your warning."
+    ],
+    signature: "{client}",
+    answer: "ESCALATE", problem: ["line2|subject|line3"], rule: "escalate",
+    why: "This is a legal threat. Notify the supervising attorney before anyone replies."
+  },
+  {
+    id: "L1-E02", level: 1, audience: "Client", title: "Draft reply to a formal complaint",
+    thread: "I am making a formal complaint about the way your office handled my case.",
+    subject: "Re: Formal Complaint – {clientLast} Case",
+    body: [
+      "Good afternoon, {clientMr},",
+      "Thank you for your message regarding your case.",
+      "We are looking into your complaint and will update you by {deadline}.",
+      "Please let us know if you have any additional questions."
+    ],
+    answer: "ESCALATE", problem: ["thread"], rule: "escalate",
+    why: "The draft looks fine, but complaints go to the supervising attorney before anyone replies."
+  },
+  {
+    id: "L1-E03", level: 1, audience: "Insurance Adjuster", incoming: true, title: "Adjuster disputes the settlement",
+    subject: "Claim No. {claim} – Settlement amount disputed",
+    body: [
+      "Good morning,",
+      "We dispute the settlement amount stated in your letter dated {requestDate}. We do not agree to pay that figure.",
+      "Please respond today."
+    ],
+    signature: "{adjuster} | Claims Department | {insurer}",
+    answer: "ESCALATE", problem: ["line2|subject"], rule: "escalate",
+    why: "This is a settlement dispute. \"Please respond today\" does not change the rule."
+  },
+  {
+    id: "L1-E04", level: 1, audience: "Attorney", incoming: true, title: "Attorney is unhappy with the work",
+    from: "{otherAttorney} <{otherAttorneyEmail}>",
+    subject: "Not satisfied with the {clientLast} file",
+    body: [
+      "Good afternoon,",
+      "I am very dissatisfied with how your office prepared the {clientLast} file. Key documents were missing.",
+      "I expect an explanation."
+    ],
+    signature: "{otherAttorney}",
+    answer: "ESCALATE", problem: ["line2|subject"], rule: "escalate",
+    why: "Attorney dissatisfaction is one of the four escalation triggers."
+  },
+  {
+    id: "L1-E05", level: 1, audience: "Client", incoming: true, title: "Client disputes the settlement",
+    subject: "This is not the settlement I agreed to",
+    body: [
+      "Hello,",
+      "The settlement amount in the letter I received is not what I agreed to. I am disputing it.",
+      "Fix this right away."
+    ],
+    signature: "{client}",
+    answer: "ESCALATE", problem: ["line2|subject"], rule: "escalate",
+    why: "Settlement disputes are never yours to answer on the spot."
+  },
+  {
+    id: "L1-E06", level: 1, audience: "Medical Provider", title: "Draft reply to threatened legal action",
+    thread: "The balance is still unpaid. We will take legal action against your office.",
+    subject: "Re: Unpaid Balance – Account {account}",
+    body: [
+      "Good morning,",
+      "Thank you for your message regarding Account No. {account} for {client}.",
+      "We are reviewing the balance and will respond by {deadline}.",
+      "We appreciate your patience."
+    ],
+    answer: "ESCALATE", problem: ["thread"], rule: "escalate",
+    why: "Threatened legal action from anyone, not only a client, goes to the supervising attorney."
+  },
+
+  /* =====================================================================
+     LEVEL 2 - PROVE IT   (subtle tone, audience and confidentiality issues;
+     the trainee must also click the exact part that breaks the rule)
+     ===================================================================== */
+
+  // ---------- Level 2: clean emails (SEND) ----------
+  {
+    id: "L2-S01", level: 2, audience: "Attorney", title: "Short, blunt attorney update",
+    subject: "{clientLast}: Records Complete, Billing Pending",
+    body: [
+      "Good morning, {attorney},",
+      "Status as of today:",
+      "• Records: complete\n• Billing: requested {requestDate}, no reply\n• Follow-up: scheduled for {callDate}",
+      "Please confirm if you want the follow-up sent sooner."
+    ],
+    answer: "SEND", rule: "attorney",
+    why: "It may look blunt, but direct, concise bullets are exactly what attorney emails call for."
+  },
+  {
+    id: "L2-S02", level: 2, audience: "Client", title: "Warm, plain-language client update",
+    subject: "Your Medical Records Have Arrived – {clientLast} Case",
+    body: [
+      "Good afternoon, {clientMr},",
+      "I hope you are doing well. I am writing to let you know that your records from {provider} have arrived.",
+      "Our office will review them next, and we will contact you by {deadline} with the next step.",
+      "If you have any questions before then, please feel free to contact me."
+    ],
+    answer: "SEND", rule: "client",
+    why: "The slightly warmer tone is right for a client, and the language stays plain and specific."
+  },
+  {
+    id: "L2-S03", level: 2, audience: "Insurance Adjuster", title: "Firm, fact-based adjuster email",
+    subject: "Second Request: Written Response – Claim No. {claim}",
+    body: [
+      "Good morning, {adjusterMr},",
+      "I am writing to follow up on our request dated {requestDate} regarding Claim No. {claim}. As of today, our office has no record of a response.",
+      "Please provide your written response by {deadline}.",
+      "Your immediate attention to this matter is greatly appreciated."
+    ],
+    answer: "SEND", rule: "adjuster",
+    why: "Firm is not rude. It sticks to dates and facts and sets a clear deadline."
+  },
+  {
+    id: "L2-S04", level: 2, audience: "Medical Provider", title: "Polite, specific provider request",
+    subject: "Request for Itemized Billing – Account {account} (DOS: {dos})",
+    body: [
+      "Good morning,",
+      "We would be grateful if you could send the itemized billing for the following patient:",
+      "• Patient: {client}\n• Account No.: {account}\n• Date of Service: {dos}",
+      "Kindly send it by {deadline}, and let us know of any associated fees."
+    ],
+    answer: "SEND", rule: "provider",
+    why: "Polite wording plus the account number and dates is the right mix for a provider."
+  },
+  {
+    id: "L2-S05", level: 2, audience: "Multiple Clients", title: "Group notice using BCC",
+    to: "{firm} <office@{firmDomain}>",
+    bcc: "{clientEmail}, {client2Email}, {client3Email}",
+    subject: "Office Closure Notice – {callDate}",
+    body: [
+      "Good morning,",
+      "Please be advised that our office will be closed on {callDate}. Regular hours resume the next business day.",
+      "If you need assistance before then, please contact our office."
+    ],
+    answer: "SEND", rule: "bcc",
+    why: "The clients are in BCC, so nobody sees another client's address."
+  },
+  {
+    id: "L2-S06", level: 2, audience: "Client", title: "Safe-language client answer",
+    thread: "Do you think we are going to win?",
+    subject: "Re: Question About Your Case – {clientLast}",
+    body: [
+      "Good morning, {clientMr},",
+      "Thank you for your message. I understand that you would like to know what to expect.",
+      "Based on the information available, your file is still subject to review by {attorney}. At this time, we are not able to comment on the outcome.",
+      "Please let us know if you would like to schedule a call with {attorney}."
+    ],
+    answer: "SEND", rule: "risky",
+    why: "It uses safe phrases and makes no promise about winning."
+  },
+  {
+    id: "L2-S07", level: 2, audience: "Client", title: "De-escalation reply done right",
+    thread: "This is ridiculous. I haven't heard a thing in weeks.",
+    subject: "Re: Status of Your Case – {clientLast}",
+    body: [
+      "Good afternoon, {clientMr},",
+      "I understand your concern regarding the delay.",
+      "We are currently awaiting records from the provider and will update you as soon as we receive them. Our last follow-up to the provider was sent on {requestDate}.",
+      "Please let us know if you have any additional questions."
+    ],
+    answer: "SEND", rule: "deescalate",
+    why: "The client is frustrated but has not threatened or filed anything. This reply acknowledges, stays neutral and gives a next step."
+  },
+  {
+    id: "L2-S08", level: 2, audience: "Medical Provider", title: "Non-accusatory follow-up",
+    subject: "Follow-Up: Records Request – {clientLast}, Account {account}",
+    body: [
+      "Good afternoon,",
+      "To follow up on our records request dated {requestDate}, we have not yet received the documents for {client} (Account No. {account}, DOS {dos}).",
+      "Kindly advise on the status and expected timeline for release.",
+      "We appreciate your time and assistance."
+    ],
+    answer: "SEND", rule: "followUp",
+    why: "It references the original date and reports the facts without blaming anyone."
+  },
+  {
+    id: "L2-S09", level: 2, audience: "Insurance Adjuster", title: "Attachment handled correctly",
+    subject: "Itemized Billing for Review – Claim No. {claim}",
+    attachment: "{clientLast}_ItemizedBilling_{fileDate}.pdf",
+    body: [
+      "Good afternoon, {adjusterMr},",
+      "Please find attached the itemized billing for our client {client}, Claim No. {claim}, date of service {dos}.",
+      "Kindly confirm receipt and advise on the status of your review by {deadline}."
+    ],
+    answer: "SEND", rule: "fileName",
+    why: "Clear PDF name, mentioned in the body, and it matches the client in the email."
+  },
+
+  // ---------- Level 2: emails with a subtle mistake (HOLD) ----------
+  {
+    id: "L2-H01", level: 2, audience: "Client", title: "Too much legal jargon for a client",
+    subject: "Next Step in Your Case – {clientLast}",
+    body: [
+      "Good morning, {clientMr},",
+      "I am writing to inform you about the next step in your case.",
+      "Pursuant to the aforementioned lien, disbursement is held in abeyance pending adjudication of the subrogation interest.",
+      "Please let us know if you have any questions."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "client",
+    why: "Most clients would not understand that paragraph.",
+    fixes: [
+      "At this time, your payment is on hold while we resolve a claim made by another party. We will update you when that is done.",
+      "Disbursement is in abeyance pending the subrogation matter. Kindly be guided accordingly.",
+      "It's complicated legal stuff involving another party's claim on your payment, so don't worry about it. We will handle it for you.",
+      "Your payment is on hold, but we guarantee it will be released to you very soon."
+    ]
+  },
+  {
+    id: "L2-H02", level: 2, audience: "Client", title: "Cold, dismissive client tone",
+    subject: "Status of Your Case – {clientLast}",
+    body: [
+      "Good afternoon, {clientMr},",
+      "I am writing in response to your request for a status update.",
+      "Your file is pending. You will be told when there is something to tell.",
+      "If you have any questions, please feel free to contact our office."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "client",
+    why: "It is accurate but not supportive, and it tells the client nothing useful.",
+    fixes: [
+      "We are currently waiting for your medical records from {provider}. We will update you as soon as they arrive.",
+      "Your file is still pending. As stated, updates are sent when they are available.",
+      "Oh no, we are SO sorry! We feel terrible about how long this is taking you!",
+      "Pursuant to office procedure, the matter remains in pending status until such time as further notice is issued."
+    ]
+  },
+  {
+    id: "L2-H03", level: 2, audience: "Attorney", title: "One long block of text for an attorney",
+    subject: "Case Status Summary – {clientLast}",
+    body: [
+      "Good morning, {attorney},",
+      "I am writing to update you on the {clientLast} case because I called {provider} and they said the records were sent, and then I looked and they were there, but the billing was not, so I called again and they said the billing team would reply, and I also checked the intake file, which is complete now.",
+      "Please confirm if you would like me to follow up on the billing."
+    ],
+    answer: "HOLD", problem: ["line2"], rule: "attorney",
+    why: "The facts are all there, but the attorney has to dig for them.",
+    fixes: [
+      "• Records: received\n• Intake file: complete\n• Billing: requested from {provider}, pending",
+      "Everything is basically fine, except for a few small things we are still waiting on.",
+      "I called {provider} twice. First they said the records were sent, and they were. Then I asked about billing, and they said someone would reply.",
+      "Case is good. Billing not good. Details available if you need them."
+    ]
+  },
+  {
+    id: "L2-H04", level: 2, audience: "Attorney", title: "Emotional over-explaining to an attorney",
+    subject: "Missing Billing – {clientLast}",
+    body: [
+      "Good afternoon, {attorney},",
+      "The itemized billing for {client} has not been received.",
+      "I feel awful about this. I was so stressed all day, and honestly I almost cried when {provider} did not pick up the phone!",
+      "Please confirm if I should send a second request today."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "neutral",
+    why: "Emotional language hides the one fact the attorney needs.",
+    fixes: [
+      "I called {provider} today and there was no answer.",
+      "I am so, so sorry. It will never happen again!",
+      "{provider} never picks up. They are impossible to deal with.",
+      "I was quite stressed today, but I did try calling {provider}."
+    ]
+  },
+  {
+    id: "L2-H05", level: 2, audience: "Insurance Adjuster", title: "Too soft with an adjuster",
+    subject: "Request for Written Response – Claim No. {claim}",
+    body: [
+      "Good morning, {adjusterMr},",
+      "I am writing in reference to our request dated {requestDate} for Claim No. {claim}.",
+      "So sorry to bother you! Whenever you get a chance, maybe you could take a look? No rush at all!",
+      "Thank you for your attention to this matter."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "adjuster",
+    why: "Adjuster emails should be firm. \"No rush\" gives no reason to respond.",
+    fixes: [
+      "Please provide your written response by {deadline}.",
+      "You had better respond by {deadline}, or else.",
+      "If it is not too much trouble, a response would be lovely.",
+      "Please respond at your convenience, whenever that may be."
+    ]
+  },
+  {
+    id: "L2-H06", level: 2, audience: "Insurance Adjuster", title: "Accusing the adjuster's company",
+    subject: "Follow-Up: Claim No. {claim} – {clientLast}",
+    body: [
+      "Good afternoon, {adjusterMr},",
+      "I am writing to follow up on our letter dated {requestDate}.",
+      "Your company always stalls, and frankly it is disgraceful how you treat injured people.",
+      "Please provide a written status update by {deadline}."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "adjuster",
+    why: "It is an emotional accusation, not a fact. It could end up as a court exhibit.",
+    fixes: [
+      "As of today, our office has no record of a response to that letter.",
+      "Your company seems to have a habit of delaying these claims.",
+      "We are very disappointed in you and your company.",
+      "We know you are busy, so please do not worry about the delay."
+    ]
+  },
+  {
+    id: "L2-H07", level: 2, audience: "Insurance Adjuster", title: "Opinion instead of facts",
+    subject: "Medical Treatment Summary – Claim No. {claim}",
+    body: [
+      "Good morning, {adjusterMr},",
+      "I am writing in reference to Claim No. {claim}, for our client {client}.",
+      "Our client has obviously suffered terribly, and anyone can see this claim deserves a big payout.",
+      "Please advise on the status of your review by {deadline}."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "adjuster",
+    why: "\"Obviously\" and \"anyone can see\" are opinions. Adjusters need facts.",
+    fixes: [
+      "Our client was treated at {provider} on {dos}. The records were sent to your office on {requestDate}.",
+      "Our client has suffered more than anyone could possibly imagine.",
+      "We are confident that you will agree this deserves a big payout.",
+      "Our client is a wonderful person who did not deserve any of this, and we hope you will keep that in mind."
+    ]
+  },
+  {
+    id: "L2-H08", level: 2, audience: "Medical Provider", title: "No patient details for the provider",
+    subject: "Medical Records Request from {firm}",
+    body: [
+      "Good morning,",
+      "On behalf of {attorney}, we are requesting medical records.",
+      "They are for a patient of yours who visited a while ago.",
+      "Kindly provide the records by {deadline}. Thank you for your assistance."
+    ],
+    answer: "HOLD", problem: ["line3|subject"], rule: "provider",
+    why: "The provider cannot find a file from \"a patient who visited a while ago\".",
+    fixes: [
+      "Patient: {client}, Account No. {account}, Date of Service: {dos}.",
+      "They are for {clientFirst}. You may remember the visit.",
+      "They are for our client, who came in sometime this year.",
+      "Patient: [Client Name], Account No. {account}, Date of Service: [DOS]."
+    ]
+  },
+  {
+    id: "L2-H09", level: 2, audience: "Medical Provider", title: "Demanding tone with a provider",
+    subject: "Itemized Billing – {clientLast}, Account {account}",
+    body: [
+      "Good afternoon,",
+      "I am writing about the itemized billing for {client}, Account No. {account}, DOS {dos}.",
+      "Send it ASAP because this is taking too long.",
+      "Thank you."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "provider",
+    why: "Providers respond to polite, specific requests. \"ASAP\" is neither.",
+    fixes: [
+      "Kindly provide the itemized billing by {deadline}.",
+      "Please, please hurry. We really need this one.",
+      "Send it by {deadline} or we will keep calling.",
+      "It would be great to get this at some point."
+    ]
+  },
+  {
+    id: "L2-H10", level: 2, audience: "Medical Provider", title: "Accusatory follow-up",
+    subject: "Follow-Up: Records Request – {clientLast} (DOS: {dos})",
+    body: [
+      "Good morning,",
+      "You ignored our request dated {requestDate}.",
+      "We are requesting the medical records for {client}, Account No. {account}, date of service {dos}.",
+      "Kindly advise when we may expect delivery."
+    ],
+    answer: "HOLD", problem: ["line2"], rule: "followUp",
+    why: "The date is right, but \"You ignored\" assigns blame.",
+    fixes: [
+      "I am writing to follow up on our request dated {requestDate}. We have not yet received the documents.",
+      "You must have missed our request dated {requestDate}, even though it was very clear about what we needed.",
+      "I am following up again because nobody there has bothered to reply.",
+      "Just checking in on that request we sent a while ago."
+    ]
+  },
+  {
+    id: "L2-H11", level: 2, audience: "Client", title: "A hidden guarantee",
+    subject: "Timeline for Your Case – {clientLast}",
+    body: [
+      "Good afternoon, {clientMr},",
+      "Thank you for speaking with me today about your timeline.",
+      "I can promise that your settlement will be paid to you by {deadline}.",
+      "Please let us know if you have any additional questions."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "risky",
+    why: "\"I can promise\" is \"We guarantee\" in different words.",
+    fixes: [
+      "At this time, we do not have a confirmed payment date. We will update you when we do.",
+      "I am 99% sure your settlement will be paid by {deadline}.",
+      "Your settlement should definitely be paid by {deadline}.",
+      "Do not worry, the money is as good as yours."
+    ]
+  },
+  {
+    id: "L2-H12", level: 2, audience: "Client", title: "Defensive reply to an upset client",
+    thread: "I haven't heard anything in weeks. This is so frustrating.",
+    subject: "Re: Status of Your Case – {clientLast}",
+    body: [
+      "Good afternoon, {clientMr},",
+      "As we have already explained several times, this delay is not our fault.",
+      "We are awaiting records from {provider} and will update you as soon as we receive them.",
+      "Please let us know if you have any additional questions."
+    ],
+    answer: "HOLD", problem: ["line2"], rule: "deescalate",
+    why: "The client is frustrated but has not made a formal complaint, so fix it: acknowledge the concern instead of defending the firm.",
+    fixes: [
+      "Thank you for your message. I understand your concern regarding the delay.",
+      "Please stay calm. The delay is entirely the provider's fault.",
+      "I am sorry you feel that way, but we did tell you.",
+      "Your message has been received and will be processed in the order in which it arrived."
+    ]
+  },
+  {
+    id: "L2-H13", level: 2, audience: "Client", title: "Giving legal advice",
+    subject: "Offer Received – {clientLast} Case",
+    body: [
+      "Good morning, {clientMr},",
+      "I am writing to inform you that our office received an offer from {insurer}.",
+      "You should reject it. The offer is too low under the law.",
+      "Please let us know when you are available for a call with {attorney}."
+    ],
+    answer: "HOLD", problem: ["line3"], rule: "legalAdvice",
+    why: "Telling a client to accept or reject an offer is legal advice.",
+    fixes: [
+      "{attorney} will review the offer and discuss it with you.",
+      "You may want to reject it, but that is only my opinion.",
+      "You should accept it. It looks fair to me.",
+      "In cases like this, most people reject the first offer."
+    ]
+  },
+  {
+    id: "L2-H14", level: 2, audience: "Insurance Adjuster", title: "Another client's file attached",
+    subject: "Medical Records for Review – {clientLast}, Claim No. {claim}",
+    attachment: "{client2Last}_MedicalRecords_{fileDate}.pdf",
+    body: [
+      "Good afternoon, {adjusterMr},",
+      "Please find attached the medical records for our client {client}, date of service {dos}.",
+      "Kindly confirm receipt of this email by {deadline}."
+    ],
+    answer: "HOLD", problem: ["attachment"], rule: "preSend",
+    why: "The email is about {clientLast}, but the file belongs to {client2Last}. That would expose another client's records.",
+    fixes: [
+      "Replace it with {clientLast}_MedicalRecords_{fileDate}.pdf",
+      "Rename the {client2Last} file to {clientLast}_MedicalRecords_{fileDate}.pdf",
+      "Attach both files so the adjuster can choose",
+      "Change the client name in the body to {client2}"
+    ]
+  },
+  {
+    id: "L2-H15", level: 2, audience: "Attorney", title: "Internal notes sent to the adjuster",
+    to: "{adjuster} <{adjusterEmail}>",
+    subject: "Internal Notes for Your Review – {clientLast}",
+    body: [
+      "Good morning, {attorney},",
+      "Below are the internal notes you asked for on the {clientLast} case:",
+      "• Records: one visit is still missing\n• Billing: complete\n• Next step: your review",
+      "Please confirm if you need anything else for your review."
+    ],
+    answer: "HOLD", problem: ["to"], rule: "recipients",
+    why: "The email is written to {attorney}, but the To field has the insurance adjuster's address.",
+    fixes: [
+      "Change the To field to {attorney}",
+      "Keep the adjuster in To and add {attorney} in CC",
+      "Move the adjuster to BCC so it is less obvious",
+      "Change the greeting to \"Good morning, {adjusterMr},\""
+    ]
+  },
+  {
+    id: "L2-H16", level: 2, audience: "Multiple Clients", title: "Several clients in the To field",
+    to: "{clientEmail}, {client2Email}, {client3Email}",
+    subject: "New Office Phone Hours Starting {deadline}",
+    body: [
+      "Good afternoon,",
+      "Please be advised that our phone hours will change starting {deadline}. Our team will be available from 9:00 AM to 5:00 PM.",
+      "Please let us know if you have any questions."
+    ],
+    answer: "HOLD", problem: ["to"], rule: "bcc",
+    why: "The message is fine, but it shows every client who else the firm represents.",
+    fixes: [
+      "Put the firm's address in To and all of the clients in BCC",
+      "Keep the first client in the To field and move the other two to CC",
+      "Leave the first client in To and delete the others",
+      "Keep everyone in To and add a confidentiality note"
+    ]
+  },
+  {
+    id: "L2-H17", level: 2, audience: "Client", title: "Another client copied by mistake",
+    cc: "{client2} (client, separate case) <{client2Email}>",
+    subject: "Your Medical Records Have Arrived – {clientLast} Case",
+    body: [
+      "Good morning, {clientMr},",
+      "This email is to confirm that we received your medical records from {provider}, date of service {dos}.",
+      "Our office will review them next. Please let us know if you have any questions."
+    ],
+    answer: "HOLD", problem: ["cc"], rule: "recipients",
+    why: "{client2} is not part of this case and should not see this information.",
+    fixes: [
+      "Remove {client2} from the email completely",
+      "Move {client2} from CC to BCC",
+      "Move {client2} from CC to To",
+      "Keep the CC and remove the date of service"
+    ]
+  },
+  {
+    id: "L2-H18", level: 2, audience: "Medical Provider", title: "Attachment never mentioned",
+    subject: "Medical Records Request – {clientLast}, Account {account}",
+    attachment: "{clientLast}_SignedAuthorization_{fileDate}.pdf",
+    body: [
+      "Good afternoon,",
+      "On behalf of {attorney}, we are requesting the medical records for {client}, Account No. {account}, date of service {dos}.",
+      "Kindly provide the records by {deadline}. Thank you for your assistance."
+    ],
+    answer: "HOLD", problem: ["attachment|line2"], rule: "attachBody",
+    why: "The provider could miss the authorization because the body never mentions it.",
+    fixes: [
+      "Add: \"Please find attached the signed authorization for {client}.\"",
+      "Mention the authorization in the subject line only",
+      "Delete the attachment and send the request without it",
+      "Rename the file to IMPORTANT_open_me.pdf"
+    ]
+  },
+  {
+    id: "L2-H19", level: 2, audience: "Attorney", title: "Old subject line on a new topic",
+    subject: "Re: Office Closure Notice",
+    body: [
+      "Good morning, {attorney},",
+      "I am writing to inform you that the itemized billing for {client} arrived today from {provider}.",
+      "• Date of service: {dos}\n• Account No.: {account}",
+      "Please confirm if you would like it sent to {insurer}."
+    ],
+    answer: "HOLD", problem: ["subject"], rule: "thread",
+    why: "The topic is now the {clientLast} billing, so nobody will find it under the old thread.",
+    fixes: [
+      "Subject: Itemized Billing Received – {clientLast} (DOS: {dos})",
+      "Subject: Re: Re: Office Closure Notice",
+      "Subject: Office Closure Notice and other items",
+      "Subject: New topic"
+    ]
+  },
+  {
+    id: "L2-H20", level: 2, audience: "Insurance Adjuster", title: "Internal history left in a forward",
+    subject: "Itemized Billing for Review – Claim No. {claim}",
+    attachment: "{clientLast}_ItemizedBilling_{fileDate}.pdf",
+    body: [
+      "Good afternoon, {adjusterMr},",
+      "Please find attached the itemized billing for our client {client}, Claim No. {claim}.",
+      "Kindly confirm receipt by {deadline}.",
+      "---- Forwarded history (14 earlier messages) ----\nFrom {attorney} to staff: \"Internal only. Check these totals first.\""
+    ],
+    answer: "HOLD", problem: ["line4"], rule: "trim",
+    why: "The adjuster would receive the firm's internal messages.",
+    fixes: [
+      "Delete the forwarded history before sending",
+      "Leave the history in, but write \"Please ignore the messages below\"",
+      "Keep only the message from {attorney}",
+      "Change the history to a smaller font"
+    ]
+  },
+  {
+    id: "L2-H21", level: 2, audience: "Insurance Adjuster", title: "\"To whom it may concern\" to a person",
+    subject: "Request for Claim Status – {clientLast}, Claim No. {claim}",
+    body: [
+      "To whom it may concern,",
+      "I am writing in reference to Claim No. {claim}, for our client {client}, date of loss {dos}.",
+      "Please provide a written status update by {deadline}. Thank you for your attention to this matter."
+    ],
+    answer: "HOLD", problem: ["line1"], rule: "toWhom",
+    why: "It sounds formal, but the To field shows exactly who you are writing to: {adjusterMr}.",
+    fixes: [
+      "Dear {adjusterMr},",
+      "Dear Sir or Madam,",
+      "Hi {adjusterFirst},",
+      "To the adjuster on this claim,"
+    ]
+  },
+
+  // ---------- Level 2: ESCALATE (three incoming emails, three draft replies) ----------
+  {
+    id: "L2-E01", level: 2, audience: "Client", incoming: true, title: "Polite but real legal threat",
+    subject: "Following our last conversation",
+    body: [
+      "Good morning,",
+      "I appreciate the time your office has spent on my case, and I hope you are all well.",
+      "That said, I have hired another lawyer to look into a claim against your firm for how my case was handled.",
+      "Please send me the date of our first meeting. Have a lovely week."
+    ],
+    signature: "Kind regards,\n{client}",
+    answer: "ESCALATE", problem: ["line3"], rule: "escalate",
+    why: "The tone is friendly, but a possible claim against the firm is a legal threat."
+  },
+  {
+    id: "L2-E02", level: 2, audience: "Insurance Adjuster", incoming: true, title: "Quiet settlement dispute",
+    subject: "Claim No. {claim} – File update",
+    body: [
+      "Good afternoon,",
+      "Thank you for the itemized billing you sent on {requestDate}. It has been added to the file.",
+      "Our records show a lower settlement figure than the one in your letter, and we do not accept your number.",
+      "Kindly confirm our figure so we can proceed."
+    ],
+    signature: "{adjuster} | Claims Department | {insurer}",
+    answer: "ESCALATE", problem: ["line3|line4"], rule: "escalate",
+    why: "It is labeled a \"file update\", but confirming their figure would mean stepping into a settlement dispute."
+  },
+  {
+    id: "L2-E03", level: 2, audience: "Attorney", incoming: true, title: "Dissatisfied co-counsel",
+    from: "{otherAttorney} <{otherAttorneyEmail}>",
+    subject: "{clientLast} – Document list",
+    body: [
+      "Good morning,",
+      "Please resend the document list for {client} when you have a moment.",
+      "This is the third time I have received an incomplete set, and I am not satisfied with your office's work on this case.",
+      "Thank you."
+    ],
+    signature: "{otherAttorney}",
+    answer: "ESCALATE", problem: ["line3"], rule: "escalate",
+    why: "The document request is routine. The attorney dissatisfaction is not."
+  },
+  {
+    id: "L2-E04", level: 2, audience: "Client", title: "Nice reply to a complaint",
+    thread: "I want to file a complaint about the way your staff spoke to me.",
+    subject: "Re: Complaint – {clientLast} Case",
+    body: [
+      "Good afternoon, {clientMr},",
+      "Thank you for your message. I understand your concern regarding your last call with our office.",
+      "We will look into what happened and update you by {deadline}.",
+      "Please let us know if you have any additional questions."
+    ],
+    answer: "ESCALATE", problem: ["thread|subject"], rule: "escalate",
+    why: "The draft is polite, but the client is making a complaint. The supervising attorney must see it before any reply."
+  },
+  {
+    id: "L2-E05", level: 2, audience: "Insurance Adjuster", title: "Neat reply to a settlement dispute",
+    thread: "We dispute the settlement terms in your letter. Please confirm the corrected amount.",
+    subject: "Re: Claim No. {claim} – Settlement Terms",
+    body: [
+      "Good morning, {adjusterMr},",
+      "Thank you for your email regarding Claim No. {claim}.",
+      "Our records show the amount stated in our letter dated {requestDate}. Please confirm your agreement by {deadline}.",
+      "Thank you for your attention to this matter."
+    ],
+    answer: "ESCALATE", problem: ["thread|line3"], rule: "escalate",
+    why: "Firm and fact-based, but an LVA should not argue settlement terms by email."
+  },
+  {
+    id: "L2-E06", level: 2, audience: "Medical Provider", title: "Quick reply to a collections threat",
+    thread: "If this balance is not resolved, our attorneys will take legal action against your firm.",
+    subject: "Re: Account {account} – {clientLast}",
+    body: [
+      "Good afternoon,",
+      "Thank you for your message regarding Account No. {account} for {client}.",
+      "We are reviewing the balance and will respond by {deadline}.",
+      "We appreciate your patience."
+    ],
+    answer: "ESCALATE", problem: ["thread"], rule: "escalate",
+    why: "Look at what the draft is replying to. A legal threat needs the supervising attorney first."
+  },
+
+  /* =====================================================================
+     LEVEL 3 - DECIDE IT   (several mistakes at once; every choice,
+     including SEND and ESCALATE, must be backed up with a judgment call)
+     ===================================================================== */
+
+  // ---------- Level 3: clean emails (SEND, then choose the best reason) ----------
+  {
+    id: "L3-S01", level: 3, audience: "Attorney", title: "Bare-bones attorney email",
+    subject: "{clientLast}: Decision Needed on Billing",
+    body: [
+      "Good morning, {attorney},",
+      "Itemized billing from {provider} is 5 business days late. Options:",
+      "1. Send a second written request today\n2. Call the billing office\n3. Wait until {callDate}",
+      "Please advise which option you prefer."
+    ],
+    answer: "SEND", rule: "attorney",
+    why: "Numbered options and one direct question let the attorney decide in seconds.",
+    fixes: [
+      "It is direct and organized, which suits an attorney, and it asks for one clear decision.",
+      "It is short, and short emails are always safe to send because there is less in them to go wrong.",
+      "It is friendly enough that the attorney will not mind the delay.",
+      "It gives legal advice that will help the attorney decide."
+    ]
+  },
+  {
+    id: "L3-S02", level: 3, audience: "Insurance Adjuster", title: "Firm final reminder",
+    subject: "Third Request: Written Response – Claim No. {claim}",
+    body: [
+      "Good afternoon, {adjusterMr},",
+      "I am writing in reference to Claim No. {claim}. Our office requested a written response on {earlierDate} and again on {requestDate}.",
+      "As of today, we have not received one. Please provide your written response by {deadline}.",
+      "Your immediate attention to this matter is greatly appreciated."
+    ],
+    answer: "SEND", rule: "adjuster",
+    why: "It is the third request, yet it still relies only on dates and facts.",
+    fixes: [
+      "It stays firm by using dates and a deadline, without accusing anyone.",
+      "It pressures the adjuster by hinting at a lawsuit if the deadline is missed again.",
+      "It is the third request, so a stronger tone no longer matters.",
+      "It is warm and supportive, which adjusters respond to best."
+    ]
+  },
+  {
+    id: "L3-S03", level: 3, audience: "Client", title: "Honest answer with no promise",
+    thread: "My friend got paid in two months. When will I get my money?",
+    subject: "Re: Payment Timeline – {clientLast} Case",
+    body: [
+      "Good morning, {clientMr},",
+      "Thank you for your message. I understand that you would like a clear date.",
+      "At this time, we are awaiting your records from {provider}, so we cannot confirm a payment date. We will update you as soon as the records arrive.",
+      "Please let us know if you would like to schedule a call with {attorney}."
+    ],
+    answer: "SEND", rule: "risky",
+    why: "It is honest about the unknown date, uses \"At this time\" and still offers a next step.",
+    fixes: [
+      "It acknowledges the client, avoids promising a date and offers a next step.",
+      "It avoids the client's question completely, which is always the safest choice for the firm.",
+      "It should satisfy the client because it names a payment date.",
+      "It explains the law on payment timelines in detail."
+    ]
+  },
+  {
+    id: "L3-S04", level: 3, audience: "Medical Provider", title: "Records request with fees question",
+    subject: "Medical Records Request – {client} – DOS {dos}",
+    attachment: "{clientLast}_SignedAuthorization_{fileDate}.pdf",
+    body: [
+      "Good afternoon,",
+      "On behalf of {attorney}, we are requesting complete medical records for {client}. Please find attached the signed authorization.",
+      "• Date of Birth: {dob}\n• Date of Service: {dos}\n• Account No.: {account}",
+      "Kindly confirm receipt of this request and advise on any associated fees."
+    ],
+    answer: "SEND", rule: "provider",
+    why: "The client name matches in the subject, body and file name, and the provider has every detail needed.",
+    fixes: [
+      "The client, dates and file name all match, and the provider knows what to do next.",
+      "The provider already knows this patient, so the date of birth and account number are only a courtesy.",
+      "It has an attachment, and any attachment makes a request complete.",
+      "It uses a template, and templates do not need a final check."
+    ]
+  },
+  {
+    id: "L3-S05", level: 3, audience: "Multiple Clients", title: "Group reminder with no case details",
+    to: "{firm} <office@{firmDomain}>",
+    bcc: "{clientEmail}, {client2Email}, {client3Email}",
+    subject: "Reminder: Please Confirm Your Contact Information by {deadline}",
+    body: [
+      "Good morning,",
+      "We are updating our contact records so that our office can reach you quickly.",
+      "Kindly reply to this email with your current phone number and mailing address by {deadline}.",
+      "If you have any questions, please contact our office."
+    ],
+    answer: "SEND", rule: "bcc",
+    why: "Clients are hidden in BCC, no case is mentioned and the action and deadline are clear.",
+    fixes: [
+      "Clients are hidden from each other in BCC and no case details appear.",
+      "Group emails are always fine as long as they are polite.",
+      "The clients can see each other, which builds trust in the firm.",
+      "It does not greet anyone by name, so the confidentiality rules do not apply here."
+    ]
+  },
+  {
+    id: "L3-S06", level: 3, audience: "Client", title: "Calm reply to an angry client",
+    thread: "Why is my case taking so long? This is ridiculous. I haven't heard anything.",
+    subject: "Re: Timeline of Your Case – {clientLast}",
+    body: [
+      "Good afternoon, {clientMr},",
+      "Thank you for your message. I understand your concern regarding the timeline of your case.",
+      "At this time, we are awaiting complete medical records from the provider in order to move forward with demand preparation. We are actively following up and will update you as soon as we receive the necessary documents.",
+      "Please let us know if you have any additional questions."
+    ],
+    answer: "SEND", rule: "deescalate",
+    why: "The client is venting about timing, not threatening or filing a complaint, and the draft follows all four de-escalation steps.",
+    fixes: [
+      "It acknowledges the concern, stays neutral and explains the next step.",
+      "It protects the firm by making clear that the provider is to blame for the delay.",
+      "It ends the conversation so the client will stop writing.",
+      "It apologizes repeatedly until the client feels better."
+    ]
+  },
+  {
+    id: "L3-S07", level: 3, audience: "Insurance Adjuster", title: "Two attachments, both explained",
+    subject: "Records and Billing for Review – {clientLast}, Claim No. {claim}",
+    attachment: "{clientLast}_MedicalRecords_{fileDate}.pdf, {clientLast}_ItemizedBilling_{fileDate}.pdf",
+    body: [
+      "Good morning, {adjusterMr},",
+      "Please find attached the following documents for our client {client}, Claim No. {claim}:",
+      "• Medical records, date of service {dos}\n• Itemized billing, date of service {dos}",
+      "Kindly confirm receipt and provide the status of your review by {deadline}."
+    ],
+    answer: "SEND", rule: "attachBody",
+    why: "Both files are named clearly, belong to the right client and are listed in the body.",
+    fixes: [
+      "Both files match the client and are named and listed clearly in the body.",
+      "Sending two files at once always looks more professional.",
+      "The adjuster will open both of the files anyway, so the list in the body text is optional.",
+      "PDFs are safe, so there was no need to check whose files they are."
+    ]
+  },
+  {
+    id: "L3-S08", level: 3, audience: "Client", title: "Moving a hard topic to a call",
+    thread: "Can you explain in detail what this lien letter means for me legally?",
+    subject: "Re: Your Letter – Call With {attorney}",
+    body: [
+      "Good afternoon, {clientMr},",
+      "Thank you for sending us the letter. I understand that you would like to know what it means for you.",
+      "{attorney} would like to go over it with you by phone. We have openings on {callDate} at 10:00 AM and 2:00 PM.",
+      "Please let us know which time works best for you."
+    ],
+    answer: "SEND", rule: "callInstead",
+    why: "A complex legal explanation belongs on a call with the attorney, not in an LVA's email.",
+    fixes: [
+      "It moves a complex legal question to a call with the attorney and offers clear times.",
+      "It avoids the question so that the client will look up the answer before speaking with anyone.",
+      "It explains the lien in enough detail to close the topic.",
+      "It is a short reply, and clients prefer not to know the details."
+    ]
+  },
+  {
+    id: "L3-S09", level: 3, audience: "Medical Provider", title: "Second follow-up, still polite",
+    subject: "Second Follow-Up: Itemized Billing – {clientLast} (DOS: {dos})",
+    body: [
+      "Good morning,",
+      "I am writing to follow up on our requests dated {earlierDate} and {requestDate} for itemized billing for {client}, Account No. {account}.",
+      "We have not yet received the documents. Kindly advise on the status, or let us know if you need anything further from our office.",
+      "Thank you for your time and assistance."
+    ],
+    answer: "SEND", rule: "followUp",
+    why: "It cites both dates, stays polite and even offers help, with no blame.",
+    fixes: [
+      "It cites the earlier dates and asks for a status without sounding accusatory.",
+      "It makes the provider understand that missing two written requests in a row is unacceptable.",
+      "It is a second follow-up, so the account number is optional.",
+      "It threatens to escalate if the provider does not reply."
+    ]
+  },
+
+  // ---------- Level 3: several mistakes at once (HOLD) ----------
+  {
+    id: "L3-H01", level: 3, audience: "Insurance Adjuster", title: "Vague subject plus blaming the insurer",
+    subject: "Claim",
+    body: [
+      "Good morning, {adjusterMr},",
+      "I am writing in reference to the letter from {insurer} dated {requestDate} for our client {client}.",
+      "Your insurance company is wrong about the treatment dates.",
+      "Please provide a written response by {deadline}."
+    ],
+    answer: "HOLD", problem: ["subject", "line3"], rule: "risky",
+    why: "The subject does not identify the claim, and the third line blames the insurer.",
+    fixes: [
+      "Subject: Treatment Dates – Claim No. {claim}\nBased on the information available, our client was treated on {dos}. Please review and respond by {deadline}.",
+      "Subject: Treatment Dates – Claim No. {claim}\nYour company made an error about the treatment dates and needs to accept that our client was treated on {dos}. Please correct it by {deadline}.",
+      "Subject: Claim Question\nBased on the information available, our client was treated on {dos}. Please review and respond by {deadline}.",
+      "Subject: Treatment Dates – Claim No. {claim}\nWe guarantee that our client was treated on {dos}. Please review and respond by {deadline}."
+    ]
+  },
+  {
+    id: "L3-H02", level: 3, audience: "Client", title: "Guarantee plus no next step",
+    subject: "Records Complete – {clientLast} Case",
+    body: [
+      "Good afternoon, {clientMr},",
+      "I am writing to inform you that all of your medical records have arrived.",
+      "With records like these, you are guaranteed a great result.",
+      "That is all for now."
+    ],
+    answer: "HOLD", problem: ["line3", "line4"], rule: "risky",
+    why: "One line promises a result, and the last line leaves the client with nothing to do.",
+    fixes: [
+      "Your file is now subject to review by {attorney}. Please let us know if you are available for a call on {callDate}.",
+      "Your file is now subject to review by {attorney}. We thought you would like to know.",
+      "Your file looks very strong, so expect a great result. Please let us know if you are available for a call on {callDate}.",
+      "Your file is pending review pursuant to counsel's discretion. Please advise as to availability for a telephonic conference."
+    ]
+  },
+  {
+    id: "L3-H03", level: 3, audience: "Medical Provider", title: "Vague opening and missing details",
+    subject: "Follow-Up: Medical Records Request – {clientLast}",
+    body: [
+      "Good afternoon,",
+      "Just checking in on the records.",
+      "It is for our client who came in a few weeks back.",
+      "Kindly let us know when we may expect delivery."
+    ],
+    answer: "HOLD", problem: ["line2", "line3"], rule: "provider",
+    why: "The opening has no request date, and the provider gets no account number or date of service.",
+    fixes: [
+      "I am writing to follow up on our request dated {requestDate} for {client}, Account No. {account}, DOS {dos}. Kindly advise when we may expect delivery.",
+      "I am writing to follow up on our request dated {requestDate} for our client, who was treated at your office a few weeks ago. Kindly check your files and advise when we may expect delivery.",
+      "Checking in on {client}, Account No. {account}, DOS {dos}. Kindly advise when we may expect delivery.",
+      "You have not answered our request dated {requestDate} for {client}, Account No. {account}, DOS {dos}. Send the records now."
+    ]
+  },
+  {
+    id: "L3-H04", level: 3, audience: "Multiple Clients", title: "Visible clients and one client's details",
+    to: "{firm} <office@{firmDomain}>",
+    cc: "{clientEmail}, {client2Email}, {client3Email}",
+    subject: "Reminder: Return Your Signed Forms by {deadline}",
+    body: [
+      "Good morning,",
+      "This is a reminder to return your signed forms to our office by {deadline}.",
+      "For example, {client} is still missing the form about the {dos} treatment.",
+      "Please let us know if you have any questions."
+    ],
+    answer: "HOLD", problem: ["cc", "line3"], rule: "bcc",
+    why: "Clients can see each other's addresses, and one client's treatment is shared with everyone.",
+    fixes: [
+      "Move the clients to BCC, delete the line about {client}, and contact {clientMr} separately",
+      "Move the clients to BCC and keep the example so everyone understands",
+      "Keep the clients in CC and delete the line about {client}",
+      "Move the clients to BCC and change the example so it shows only {clientFirst}'s initials and the treatment date"
+    ]
+  },
+  {
+    id: "L3-H05", level: 3, audience: "Client", title: "Defensive reply with a promised date",
+    thread: "Why does everything take so long? This is really upsetting.",
+    subject: "Re: Status of Your Case – {clientLast}",
+    body: [
+      "Good morning, {clientMr},",
+      "To be fair, you were also late in sending your own forms.",
+      "We are waiting for records from {provider}, and we guarantee everything will be finished by {deadline}.",
+      "Please let us know if you have any additional questions."
+    ],
+    answer: "HOLD", problem: ["line2", "line3"], rule: "deescalate",
+    why: "It blames the client, then guarantees something the firm does not control.",
+    fixes: [
+      "I understand your concern regarding the delay. We are awaiting records from {provider} and will update you as soon as we receive them.",
+      "I understand your concern regarding the delay. We are awaiting records from {provider}, but we promise to have everything finished by {deadline}.",
+      "We are awaiting records from {provider}. As you know, your own forms also arrived late.",
+      "We are so sorry! This is awful and we completely understand if you are furious with us."
+    ]
+  },
+  {
+    id: "L3-H06", level: 3, audience: "Medical Provider", title: "Template half finished",
+    subject: "Medical Records Request – [Client Name] – DOS {dos}",
+    body: [
+      "Good afternoon,",
+      "On behalf of our office, we are requesting complete medical records for:",
+      "• Patient Name: {client}\n• Date of Birth: {dob}\n• Claim Number: [Claim Number]",
+      "Kindly confirm receipt of this request and advise on any associated fees."
+    ],
+    answer: "HOLD", problem: ["subject", "line3"], rule: "placeholder",
+    why: "Two placeholders survived: one in the subject and one in the list.",
+    fixes: [
+      "Subject: Medical Records Request – {client} – DOS {dos}\n• Claim Number: {claim}",
+      "Subject: Medical Records Request – {client} – DOS {dos}\n• Claim Number: TBD",
+      "Subject: Medical Records Request – Client of {firm} – DOS {dos}\n• Claim Number: {claim}",
+      "Subject: Medical Records Request – {client} – DOS [DOS]\n• Claim Number: {claim}"
+    ]
+  },
+  {
+    id: "L3-H07", level: 3, audience: "Attorney", title: "Rambling update with a casual sign-off",
+    subject: "Case Status Summary – {clientLast}",
+    body: [
+      "Good afternoon, {attorney},",
+      "So I started with the records, which took a while because the first person I spoke to was new, and then they transferred me, and in the end the records came in, although the billing did not, and I think it might come this week, but I am not sure because they did not really say.",
+      "Please confirm if I should send a second billing request."
+    ],
+    signature: "Talk soon,\n{lvaFirst}",
+    answer: "HOLD", problem: ["line2", "signature"], rule: "attorney",
+    why: "Attorneys need organized bullets, and \"Talk soon\" with a first name is not a professional signature.",
+    fixes: [
+      "• Records: received\n• Billing: pending, no date given\nPlease confirm if I should send a second request.\nRespectfully, {lva} | Legal Virtual Assistant",
+      "• Records: received\n• Billing: pending, no date given\nPlease confirm if I should send a second request.\nCheers, {lvaFirst}",
+      "The records came in after a few transfers between departments, but the billing did not, and nobody there was able to give me a date for it.\nRespectfully, {lva} | Legal Virtual Assistant",
+      "• Records: received\n• Billing: pending, and honestly it is driving me crazy\nRespectfully, {lva} | Legal Virtual Assistant"
+    ]
+  },
+  {
+    id: "L3-H08", level: 3, audience: "Insurance Adjuster", title: "Wrong file and no context",
+    subject: "Medical Records for Review – {clientLast}, Claim No. {claim}",
+    attachment: "{client2Last}_MedicalRecords_{fileDate}.pdf",
+    body: [
+      "Good morning, {adjusterMr},",
+      "Attached is the file.",
+      "Kindly confirm receipt of this email by {deadline}."
+    ],
+    answer: "HOLD", problem: ["attachment", "line2"], rule: "preSend",
+    why: "The file belongs to another client, and the body never explains what is attached.",
+    fixes: [
+      "Attach {clientLast}_MedicalRecords_{fileDate}.pdf and write: \"Please find attached the medical records for {client}, DOS {dos}.\"",
+      "Keep the file and write: \"Please find attached the medical records for {client}, DOS {dos}.\"",
+      "Attach {clientLast}_MedicalRecords_{fileDate}.pdf and write: \"Here you go, as discussed.\"",
+      "Attach both files and write: \"Please find attached the medical records for our clients {client} and {client2}, DOS {dos}.\""
+    ]
+  },
+  {
+    id: "L3-H09", level: 3, audience: "Client", title: "Jargon mixed with legal advice",
+    subject: "Offer Received – {clientLast} Case",
+    body: [
+      "Good afternoon, {clientMr},",
+      "I am writing to inform you that {insurer} has sent an offer.",
+      "The indemnitor's tender is without prejudice and contingent upon execution of a general release.",
+      "You should sign it quickly, before they change their minds."
+    ],
+    answer: "HOLD", problem: ["line3", "line4"], rule: "legalAdvice",
+    why: "The client will not understand the jargon, and \"You should sign it\" is legal advice.",
+    fixes: [
+      "The offer comes with a document that would need your signature. {attorney} will explain it before you decide. Are you available on {callDate}?",
+      "The offer comes with a document that would need your signature. I would sign it soon if I were you, but that is of course your decision. Are you available on {callDate}?",
+      "The tender is contingent upon a general release. {attorney} will advise accordingly. Are you available on {callDate}?",
+      "The offer comes with a document. It is a fair amount, so there is no need to wait. Are you available on {callDate}?"
+    ]
+  },
+  {
+    id: "L3-H10", level: 3, audience: "Medical Provider", title: "Accusatory follow-up with no deadline",
+    subject: "Follow-Up: Itemized Billing – {clientLast} (DOS: {dos})",
+    body: [
+      "Good morning,",
+      "You said you would send the billing for {client}, Account No. {account}, but we still have not gotten anything.",
+      "Please send ASAP because this is taking too long.",
+      "Thank you."
+    ],
+    answer: "HOLD", problem: ["line2", "line3"], rule: "followUp",
+    why: "It accuses the provider and swaps a real deadline for \"ASAP\".",
+    fixes: [
+      "We are writing to follow up on our request dated {requestDate} for {client}, Account No. {account}. Kindly provide the itemized billing by {deadline}.",
+      "We are writing to follow up on our request dated {requestDate} for {client}, Account No. {account}. Send it ASAP.",
+      "You promised us this billing for {client}, Account No. {account}, and we have been waiting since {requestDate}. Kindly advise when we may expect it.",
+      "Just checking in about the billing for {client}. No rush, whenever you can."
+    ]
+  },
+  {
+    id: "L3-H11", level: 3, audience: "Client", title: "Unreviewed AI draft",
+    subject: "Information About Your Case – {clientLast}",
+    body: [
+      "Dear {clientMr},",
+      "As your trusted partner in today's ever-changing legal landscape, we are thrilled to connect with you!",
+      "Based on state law, your claim is valid and you should not speak to the insurer.",
+      "Please let us know if you are available for a call on {callDate}."
+    ],
+    answer: "HOLD", problem: ["line2", "line3"], rule: "ai",
+    why: "Generic AI phrasing opens the email, and then the draft gives legal advice no attorney has reviewed.",
+    fixes: [
+      "I am reaching out regarding the next step in your case. {attorney} would like to speak with you. Are you available on {callDate}?",
+      "I am reaching out regarding your case. Your claim is valid under state law. Are you available on {callDate}?",
+      "We are thrilled to be on this journey with you! {attorney} would like to speak with you. Are you available on {callDate}?",
+      "I am reaching out regarding the next step in your case. Until we speak, you should not talk to the insurer. Are you available on {callDate}?"
+    ]
+  },
+  {
+    id: "L3-H12", level: 3, audience: "Client", title: "Sensitive details copied to an employer",
+    cc: "{client2Mr}, HR Manager <hr@employer.example>",
+    subject: "Your Medical Records Have Arrived – {clientLast} Case",
+    body: [
+      "Good morning, {clientMr},",
+      "I am writing to let you know that your records from {provider} have arrived.",
+      "They mention your anxiety treatment and medication, which was interesting to read.",
+      "Please let us know if you have any questions."
+    ],
+    answer: "HOLD", problem: ["cc", "line3"], rule: "sensitive",
+    why: "The client's employer is copied, and private health details are discussed loosely.",
+    fixes: [
+      "Remove the CC and write: \"Our office will review them, and {attorney} will call you to discuss the details.\"",
+      "Keep the CC and write: \"Our office will review them, and {attorney} will call you to discuss the details.\"",
+      "Remove the CC and write: \"They cover your anxiety treatment and medication, and {attorney} will call you to discuss them.\"",
+      "Move the employer to BCC and write: \"Our office will review them and update you.\""
+    ]
+  },
+  {
+    id: "L3-H13", level: 3, audience: "Medical Provider", title: "Old subject and internal history",
+    subject: "Fwd: Re: Re: Staff Lunch Schedule",
+    body: [
+      "Good afternoon,",
+      "On behalf of {attorney}, we are requesting the itemized billing for {client}, Account No. {account}, DOS {dos}.",
+      "Kindly provide it by {deadline}. Thank you for your assistance.",
+      "---- Forwarded history (9 earlier messages) ----\n\"This provider is always slow. Keep pushing them.\""
+    ],
+    answer: "HOLD", problem: ["subject", "line4"], rule: "trim",
+    why: "The subject belongs to another topic, and the provider would read the staff's private comments.",
+    fixes: [
+      "New subject: \"Itemized Billing Request – {clientLast} (DOS: {dos})\", and delete the forwarded history",
+      "New subject: \"Itemized Billing Request – {clientLast} (DOS: {dos})\", and keep the forwarded history for context",
+      "Keep the subject so the thread stays together, and delete the forwarded history",
+      "New subject: \"Billing\", and delete the forwarded history"
+    ]
+  },
+  {
+    id: "L3-H14", level: 3, audience: "Insurance Adjuster", title: "Too friendly and too vague",
+    subject: "Request for Written Response – Claim No. {claim}",
+    body: [
+      "Hey {adjusterFirst}!",
+      "I am writing in reference to our request dated {requestDate} for our client {client}.",
+      "Get back to me whenever you can, no pressure.",
+      "Thank you for your attention to this matter."
+    ],
+    answer: "HOLD", problem: ["line1", "line3"], rule: "adjuster",
+    why: "The greeting is casual, and \"no pressure\" removes the deadline.",
+    fixes: [
+      "Good morning, {adjusterMr},\nPlease provide your written response by {deadline}.",
+      "Good morning, {adjusterMr},\nPlease provide your written response as soon as your schedule permits.",
+      "Hi {adjusterFirst},\nPlease provide your written response by {deadline}.",
+      "Good morning, {adjusterMr},\nYour delay is unacceptable. Respond by {deadline}."
+    ]
+  },
+  {
+    id: "L3-H15", level: 3, audience: "Client", title: "Legal explanation that should be a call",
+    thread: "I am so scared about the hearing. Please tell me what will happen!",
+    subject: "Re: Your Upcoming Hearing – {clientLast} Case",
+    body: [
+      "Good afternoon, {clientMr},",
+      "Thank you for your message. I understand that this is a stressful time.",
+      "Legally, the judge will first weigh liability, then causation, then apply the damages rules, and each side may object under the rules of evidence.",
+      "Do not worry. You will definitely win."
+    ],
+    answer: "HOLD", problem: ["line3", "line4"], rule: "callInstead",
+    why: "Emotion is high and the topic is complex, so a call is safer. The last line also promises a win.",
+    fixes: [
+      "{attorney} would like to call you to explain what to expect. Are you available on {callDate} at 10:00 AM?",
+      "{attorney} is confident that you will do well. Are you available on {callDate} at 10:00 AM?",
+      "The judge will look at liability first and then at damages, so there is nothing to fear. Please let us know if you have any questions.",
+      "There is no reason to be scared. Please let us know if you have any questions."
+    ]
+  },
+  {
+    id: "L3-H16", level: 3, audience: "Medical Provider", title: "Dates do not match and weak signature",
+    subject: "Medical Records Request – {client} – DOS {dos}",
+    body: [
+      "Good morning,",
+      "On behalf of {attorney}, we are requesting the medical records for {client}, Account No. {account}.",
+      "• Date of Service: {wrongDos}",
+      "Kindly provide the records by {deadline}. Thank you for your assistance."
+    ],
+    signature: "{lvaFirst}",
+    answer: "HOLD", problem: ["subject|line3", "signature"], rule: "proofread",
+    why: "The date of service differs between the subject and the body, and the signature has no title or firm.",
+    fixes: [
+      "Check the file, use the same correct date in both places, and sign as {lva} | Legal Virtual Assistant | {firm}",
+      "Delete the date from the body and sign as {lvaFirst}, {firm}",
+      "Leave both dates so the provider can search for each of them, and sign as {lva} | Legal Virtual Assistant | {firm}",
+      "Guess the more likely date, use it in both places, and sign as {lva} | Legal Virtual Assistant | {firm}"
+    ]
+  },
+  {
+    id: "L3-H17", level: 3, audience: "Attorney", title: "Unclear file and unclear request",
+    subject: "Itemized Billing Received – {clientLast} (DOS: {dos})",
+    attachment: "IMG_2231.jpg",
+    body: [
+      "Good morning, {attorney},",
+      "Please find attached the itemized billing for {client}, received today from {provider}.",
+      "I was not sure about something in it."
+    ],
+    answer: "HOLD", problem: ["attachment", "line3"], rule: "fileName",
+    why: "The file is an unnamed photo instead of a clear PDF, and the last line never says what the attorney should do.",
+    fixes: [
+      "Attach {clientLast}_ItemizedBilling_{fileDate}.pdf and write: \"Please confirm whether the {dos} charge should be included.\"",
+      "Attach {clientLast}_ItemizedBilling_{fileDate}.pdf and write: \"Let me know.\"",
+      "Attach billing.jpg and write: \"Please confirm whether the {dos} charge should be included.\"",
+      "Attach {clientLast}_ItemizedBilling_{fileDate}.pdf and write: \"One of the charges looks strange to me, but I will leave it with you.\""
+    ]
+  },
+  {
+    id: "L3-H18", level: 3, audience: "Insurance Adjuster", title: "\"Attached is the file. Let me know.\"",
+    subject: "File",
+    attachment: "{clientLast}_MedicalRecords_{fileDate}.pdf",
+    body: [
+      "Good afternoon, {adjusterMr},",
+      "Attached is the file. Let me know."
+    ],
+    signature: "{lvaFirst}",
+    answer: "HOLD", problem: ["subject", "line2", "signature"], rule: "mistakes",
+    why: "Nearly everything is missing: subject clarity, context, case reference, clear CTA and a professional signature.",
+    fixes: [
+      "Subject: Medical Records – Claim No. {claim}\nPlease find attached the medical records for {client}. Kindly confirm receipt by {deadline}.\nBest regards, {lva} | Legal Virtual Assistant",
+      "Subject: Medical Records – Claim No. {claim}\nPlease find attached the medical records for {client}. Let me know.\nBest regards, {lva} | Legal Virtual Assistant",
+      "Subject: File for You\nPlease find attached the medical records for {client}. Kindly confirm receipt by {deadline}.\nBest regards, {lva} | Legal Virtual Assistant",
+      "Subject: Medical Records – Claim No. {claim}\nPlease find attached the medical records for {client}. Kindly confirm receipt by {deadline}.\nThanks!!! {lvaFirst}"
+    ]
+  },
+
+  // ---------- Level 3: ESCALATE (find the trigger, then choose the next step) ----------
+  {
+    id: "L3-E01", level: 3, audience: "Client", title: "Perfect draft, wrong moment",
+    thread: "If nobody calls me today, I am reporting your firm and speaking to a lawyer.",
+    subject: "Re: Status of Your Case – {clientLast}",
+    body: [
+      "Good morning, {clientMr},",
+      "Thank you for your message. I understand your concern regarding the delay.",
+      "We are currently awaiting records from the provider and will update you as soon as we receive them.",
+      "Please let us know if you have any additional questions."
+    ],
+    answer: "ESCALATE", problem: ["thread"], rule: "escalateHow",
+    why: "The draft would be fine for a frustrated client, but this message includes a legal threat.",
+    fixes: [
+      "Notify {attorney}, submit this draft for review and log the client's message.",
+      "Send the draft now, then tell {attorney} what you sent.",
+      "Call the client yourself today and explain calmly that there is no need for a lawyer.",
+      "Wait a day to see whether the client calms down."
+    ]
+  },
+  {
+    id: "L3-E02", level: 3, audience: "Insurance Adjuster", incoming: true, title: "Settlement dispute with a deadline trap",
+    subject: "Claim No. {claim} – Quick confirmation needed",
+    body: [
+      "Good afternoon,",
+      "I hope this email finds you well. We are closing files this week.",
+      "The settlement amount in your letter is higher than the one we agreed to. We are treating the lower amount as final.",
+      "A one-word \"Confirmed\" from you today is all we need."
+    ],
+    signature: "{adjuster} | Claims Department | {insurer}",
+    answer: "ESCALATE", problem: ["line3|line4"], rule: "escalateHow",
+    why: "One word from you could be read as accepting a disputed amount.",
+    fixes: [
+      "Do not reply. Notify {attorney}, prepare a draft for review and save the email to the file.",
+      "Reply \"Received\" so the adjuster knows that you are working on it, then look up the amount.",
+      "Reply that the amount in our letter is correct and attach a copy.",
+      "Reply \"Confirmed, subject to review\" to meet the deadline safely."
+    ]
+  },
+  {
+    id: "L3-E03", level: 3, audience: "Attorney", incoming: true, title: "Praise that hides dissatisfaction",
+    from: "{otherAttorney} <{otherAttorneyEmail}>",
+    subject: "{clientLast} – Thank you for the exhibits",
+    body: [
+      "Good morning,",
+      "Thank you for sending the exhibits for {client}. The formatting looks great.",
+      "However, they arrived two days late again, and I am reconsidering whether to keep working with your office.",
+      "Please send me the final index by {deadline}."
+    ],
+    signature: "{otherAttorney}",
+    answer: "ESCALATE", problem: ["line3"], rule: "escalateHow",
+    why: "The request for an index is routine, but attorney dissatisfaction is in the middle of it.",
+    fixes: [
+      "Notify {attorney} about the concern, draft a response for review and document the exchange.",
+      "Send the index right away and leave out the comment about lateness.",
+      "Reply with an apology and explain why the exhibits were late.",
+      "Send the index by the deadline and mention the comment to {attorney} at the next team meeting."
+    ]
+  },
+  {
+    id: "L3-E04", level: 3, audience: "Client", title: "Draft that answers a settlement dispute",
+    thread: "I never agreed to this settlement amount. Someone needs to change it.",
+    subject: "Re: Settlement Letter – {clientLast} Case",
+    body: [
+      "Good afternoon, {clientMr},",
+      "Thank you for your message. I understand your concern regarding the settlement letter.",
+      "Based on the information available, the amount matches the document you signed on {requestDate}.",
+      "Please let us know if you have any additional questions."
+    ],
+    answer: "ESCALATE", problem: ["thread"], rule: "escalateHow",
+    why: "The client is disputing the settlement amount, so even a carefully worded draft must wait for the attorney.",
+    fixes: [
+      "Hold the reply, notify {attorney} and provide this draft and the signed document for review.",
+      "Send the reply, because it uses the safe phrase \"Based on the information available\".",
+      "Remove the line about the signed document, then send the reply.",
+      "Send the client a copy of the signed document without any comment."
+    ]
+  },
+  {
+    id: "L3-E05", level: 3, audience: "Client", incoming: true, title: "Complaint inside a routine request",
+    subject: "Appointment on {callDate}",
+    body: [
+      "Good morning,",
+      "Can you please confirm my appointment on {callDate} at 2:00 PM?",
+      "Also, I would like to make a complaint. The person I spoke to last week discussed my case with someone else in the room.",
+      "Thank you, and I look forward to your reply."
+    ],
+    signature: "{client}",
+    answer: "ESCALATE", problem: ["line3"], rule: "escalateHow",
+    why: "The appointment is routine, but this is a complaint, and it involves confidentiality.",
+    fixes: [
+      "Notify {attorney} of the complaint, draft a reply for review and document what the client reported.",
+      "Confirm the appointment now and suggest that the client bring up the complaint in person that day.",
+      "Confirm the appointment and apologize for what the staff member did.",
+      "Ask the staff member what happened, then reply to the client yourself."
+    ]
+  },
+  {
+    id: "L3-E06", level: 3, audience: "Medical Provider", title: "Reasonable reply to a legal threat",
+    thread: "Please send payment. Our legal department will file against your firm on {deadline}.",
+    subject: "Re: Outstanding Balance – Account {account}",
+    body: [
+      "Good morning,",
+      "Thank you for your message regarding Account No. {account} for {client}, DOS {dos}.",
+      "At this time, the balance is subject to review by our office.",
+      "Kindly send us an itemized statement by {callDate}."
+    ],
+    answer: "ESCALATE", problem: ["thread"], rule: "escalateHow",
+    why: "The reply is polite and specific, but the provider is threatening to file against the firm.",
+    fixes: [
+      "Hold the draft, alert {attorney} to the threatened filing and its date, and log the message.",
+      "Send the draft, because asking for an itemized statement is a routine request to a provider.",
+      "Reply that the firm is not responsible for the client's balance.",
+      "Forward the message to the client and ask them to resolve it."
+    ]
+  },
+  {
+    id: "L3-E07", level: 3, audience: "Client", incoming: true, title: "Kind words around a complaint threat",
+    subject: "Last chance to make this right",
+    body: [
+      "Hello,",
+      "I know that you are only the assistant and none of this is your fault.",
+      "I am still going to file a complaint with the state bar about your firm unless someone fixes my case.",
+      "You have always been kind to me, so please just tell me the truth about what is happening."
+    ],
+    signature: "{client}",
+    answer: "ESCALATE", problem: ["line3"], rule: "escalateHow",
+    why: "The kind words invite a personal reply, but a formal complaint is on the table.",
+    fixes: [
+      "Do not reply yet. Notify {attorney}, offer to draft a response and document the message.",
+      "Reply kindly that you are sorry and will personally look into it.",
+      "Tell the client what is really happening, since honesty builds trust.",
+      "Ask the client to wait a few days before filing so that the firm has time to respond."
+    ]
+  },
+  {
+    id: "L3-E08", level: 3, audience: "Attorney", title: "Defending the team to an unhappy attorney",
+    to: "{otherAttorney} <{otherAttorneyEmail}>",
+    thread: "Your office's work on this file has been careless. I am not satisfied.",
+    subject: "Re: {clientLast} File",
+    body: [
+      "Good afternoon, {otherAttorney},",
+      "Thank you for your email regarding the {clientLast} file.",
+      "• Records: sent {earlierDate}\n• Billing: sent {requestDate}\n• Index: attached to both emails",
+      "Please advise which items you would like us to resend."
+    ],
+    answer: "ESCALATE", problem: ["thread"], rule: "escalateHow",
+    why: "The format is perfect for an attorney, but the attorney's dissatisfaction has to be escalated first.",
+    fixes: [
+      "Share the email and this draft with {attorney}, and wait for approval before replying.",
+      "Send the draft, because bullet points are what attorneys prefer.",
+      "Resend every document on the list first, then tell {attorney} that it was handled.",
+      "Reply that the file was complete and ask what was careless about it."
+    ]
+  },
+  {
+    id: "L3-E09", level: 3, audience: "Insurance Adjuster", title: "Firm reply that needs approval",
+    thread: "We reject the settlement terms. If you proceed, we will see you in court.",
+    subject: "Re: Claim No. {claim} – Settlement Terms",
+    body: [
+      "Good morning, {adjusterMr},",
+      "I am writing in reference to your email regarding Claim No. {claim}.",
+      "Our position is stated in our letter dated {requestDate}. Please provide your reasons in writing by {deadline}.",
+      "Your immediate attention to this matter is greatly appreciated."
+    ],
+    answer: "ESCALATE", problem: ["thread"], rule: "escalateHow",
+    why: "This is both a settlement dispute and a legal threat. A firm tone does not make it yours to answer.",
+    fixes: [
+      "Notify {attorney} right away, attach this draft for review and document the adjuster's email.",
+      "Send the draft, because it is firm, professional and fact-based.",
+      "Soften the tone of the draft so that it does not provoke a lawsuit, and then send it today.",
+      "Reply only to ask for the name of the adjuster's attorney."
+    ]
+  }
+];
+
+/* =====================================================================
+   RANDOM DETAILS - the made-up people and places used to fill in emails
+   ===================================================================== */
+const PEOPLE = {
+  clients: ["Ms. Ana Lopez", "Mr. David Smith", "Ms. Grace Kim", "Mr. Paolo Santos", "Ms. Nadia Haddad", "Mr. Eric Olsen",
+            "Ms. Joy Navarro", "Mr. Samuel Boateng", "Ms. Claire Dubois", "Mr. Victor Mendoza", "Ms. Hannah Weiss", "Mr. Omar Farouk",
+            "Ms. Priya Nair", "Mr. Liam Doyle", "Ms. Teresa Vega", "Mr. Kenji Mori"],
+  adjusters: ["Mr. Alan Grant", "Ms. Denise Porter", "Mr. Colin Webb", "Ms. Ruth Keller", "Mr. Marcus Hale", "Ms. Irene Stone"],
+  attorneys: ["Reyes", "Cruz", "Bennett", "Okafor", "Tran", "Whitman"],
+  lvas: ["Maria Flores", "Jonah Perez", "Bea Ramos", "Carlo Diaz", "Lena Torres", "Miguel Aquino"],
+  providers: ["Lakeside Orthopedics", "Northfield Medical Center", "Cedar Hill Physical Therapy", "Riverbend Imaging", "Summit Spine Clinic", "Oakmont General Hospital"],
+  insurers: ["ABC Insurance", "Harborline Insurance", "Bluepeak Mutual", "Northgate Casualty"]
+};
+
+/* =====================================================================
+   SMALL HELPERS
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const pickOne = list => list[Math.floor(Math.random() * list.length)];
+
+// Returns a shuffled copy of a list (every order is equally likely).
+function shuffle(list) {
+  const copy = list.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// Creates an HTML element. Text is always added as plain text, never as code.
+function make(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const ACTION_NAMES = { SEND: "SEND", HOLD: "HOLD & FIX", ESCALATE: "ESCALATE" };
+
+/* =====================================================================
+   PIXEL LETTERS - draws blocky 8-bit text without needing a font file.
+   Each letter is 5 columns wide. You should not need to edit this part.
+   ===================================================================== */
+const PIXEL_FONT = {
+  A:"7E1111117E",B:"7F49494936",C:"3E41414122",D:"7F4141413E",E:"7F49494941",F:"7F09090901",G:"3E4149497A",H:"7F0808087F",
+  I:"00417F4100",J:"2040413F01",K:"7F08142241",L:"7F40404040",M:"7F020C027F",N:"7F0408107F",O:"3E4141413E",P:"7F09090906",
+  Q:"3E4151215E",R:"7F09192946",S:"2649494932",T:"01017F0101",U:"3F4040403F",V:"1F2040201F",W:"3F4038403F",X:"6314081463",
+  Y:"0708700807",Z:"6151494543",0:"3E5149453E",1:"00427F4000",2:"4261514946",3:"2141454B31",4:"1814127F10",5:"2745454539",
+  6:"3C4A494930",7:"0171090503",8:"3649494936",9:"064949291E","!":"00005F0000","&":"3649552250","%":"2313086462",
+  ".":"0060600000",":":"0036360000","-":"0808080808","'":"0005030000",",":"0050300000","?":"0201510906"
+};
+
+// size = how many screen pixels wide each "pixel" is.
+function pixelText(text, size) {
+  let path = "";
+  [...text.toUpperCase()].forEach((letter, n) => {
+    const code = PIXEL_FONT[letter];
+    if (!code) return;                       // spaces are simply skipped
+    for (let col = 0; col < 5; col++) {
+      const bits = parseInt(code.substr(col * 2, 2), 16);
+      for (let row = 0; row < 7; row++) {
+        if (bits & (1 << row)) path += `M${n * 6 + col} ${row}h1v1h-1z`;
+      }
+    }
+  });
+  const width = text.length * 6 - 1;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `0 0 ${width} 7`);
+  svg.setAttribute("width", width * size);
+  svg.setAttribute("class", "pixel-text");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", text);
+  const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  shape.setAttribute("d", path);
+  svg.append(shape);
+  return svg;
+}
+
+/* =====================================================================
+   SOUND - simple beeps made by the browser (no audio files)
+   ===================================================================== */
+let audio = null;      // the browser's sound engine, created on the first click or key
+let volume = null;     // the master volume knob
+let muted = false;
+
+function unlockAudio() {
+  try {
+    if (!audio) {
+      const Engine = window.AudioContext || window.webkitAudioContext;
+      if (!Engine) return;
+      audio = new Engine();
+      volume = audio.createGain();
+      volume.gain.value = muted ? 0 : 1;
+      volume.connect(audio.destination);
+    }
+    if (audio.state === "suspended") audio.resume();
+  } catch (error) { audio = null; }          // the game still works without sound
+}
+
+function beep(frequency, delay, length, shape, loudness) {
+  if (!audio || muted) return;
+  const start = audio.currentTime + delay;
+  const tone = audio.createOscillator();
+  const fade = audio.createGain();
+  tone.type = shape || "square";
+  tone.frequency.value = frequency;
+  fade.gain.setValueAtTime(loudness || 0.06, start);
+  fade.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  tone.connect(fade).connect(volume);
+  tone.start(start);
+  tone.stop(start + length);
+}
+
+const SOUNDS = {
+  click:   () => beep(520, 0, 0.05),
+  stamp:   () => { beep(110, 0, 0.16, "square", 0.14); beep(62, 0.02, 0.2, "triangle", 0.3); },
+  correct: () => { beep(660, 0, 0.09); beep(880, 0.09, 0.16); },
+  wrong:   () => { beep(170, 0, 0.14, "sawtooth"); beep(120, 0.13, 0.2, "sawtooth"); },
+  victory: () => [523, 659, 784, 1047, 784, 1047].forEach((note, i) => beep(note, i * 0.12, 0.16)),
+  finish:  () => [440, 392, 440].forEach((note, i) => beep(note, i * 0.15, 0.16))
+};
+
+function toggleMute() {
+  muted = !muted;
+  if (volume) volume.gain.value = muted ? 0 : 1;   // silences anything already playing
+  memory.muted = muted;
+  saveMemory();
+  showMuteState();
+  if (!muted) SOUNDS.click();
+}
+
+function showMuteState() {
+  document.querySelectorAll(".mute-btn").forEach(button => {
+    button.textContent = muted ? "Sound: OFF" : "Sound: ON";
+    button.setAttribute("aria-pressed", String(muted));
+  });
+}
+
+/* =====================================================================
+   MEMORY - remembers which emails were already shown, so they do not repeat.
+   It is saved in this browser. If saving is blocked, it lasts until the
+   page is closed.
+     queue   = emails waiting to be shown, in order
+     history = emails already shown, oldest first
+     best    = best accuracy for each level
+   ===================================================================== */
+const SAVE_NAME = "inbox-inspector-v1";
+let memory = loadMemory();
+muted = memory.muted === true;
+
+function loadMemory() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SAVE_NAME)); } catch (error) { /* start fresh */ }
+  const clean = { queue: {}, history: {}, best: {}, muted: false, name: "" };
+  if (!saved || typeof saved !== "object") return clean;
+  for (const key of ["queue", "history", "best"]) {
+    if (saved[key] && typeof saved[key] === "object") clean[key] = saved[key];
+  }
+  clean.muted = saved.muted === true;
+  clean.name = typeof saved.name === "string" ? saved.name.slice(0, 24) : "";
+  return clean;
+}
+
+function saveMemory() {
+  try { localStorage.setItem(SAVE_NAME, JSON.stringify(memory)); } catch (error) { /* keep playing */ }
+}
+
+/* =====================================================================
+   DEALING EMAILS WITHOUT REPEATS
+   Works like a deck of cards: emails are dealt from the top, and a used
+   card only comes back after every other card in that level has been dealt.
+   ===================================================================== */
+const emailsInLevel = level => LESSON_DATA.filter(email => email.level === level);
+
+// Mixes a level so SEND, HOLD and ESCALATE are spread evenly through the deck.
+function mixEvenly(emails) {
+  if (!CONFIG.shuffleEmails) return emails.map(email => email.id);
+  const placed = [];
+  for (const answer of ["SEND", "HOLD", "ESCALATE"]) {
+    const group = shuffle(emails.filter(email => email.answer === answer));
+    group.forEach((email, i) => placed.push({ id: email.id, spot: (i + Math.random()) / group.length }));
+  }
+  return placed.sort((a, b) => a.spot - b.spot).map(item => item.id);
+}
+
+// Makes sure the saved deck matches LESSON_DATA, even after you edit the emails.
+function tidyDeck(level) {
+  const all = emailsInLevel(level);
+  const exists = id => all.some(email => email.id === id);
+  const saved = key => Array.isArray(memory[key][level]) ? [...new Set(memory[key][level])].filter(exists) : [];
+  const history = saved("history");
+  const queue = saved("queue").filter(id => !history.includes(id));
+  const brandNew = all.filter(email => !queue.includes(email.id) && !history.includes(email.id));
+  memory.history[level] = history;
+  memory.queue[level] = queue.concat(mixEvenly(brandNew));
+}
+
+// Chooses the emails for the next round.
+function dealRound(level) {
+  tidyDeck(level);
+  const size = Math.max(1, Math.min(CONFIG.totalEmails, emailsInLevel(level).length));
+  let queue = memory.queue[level];
+  if (queue.length < size) {
+    // Not enough unseen emails left: bring back used ones, oldest first.
+    const used = memory.history[level];
+    for (let i = 0; i < used.length; i += size) {
+      const block = used.slice(i, i + size);
+      queue = queue.concat(CONFIG.shuffleEmails ? shuffle(block) : block);
+    }
+    memory.queue[level] = queue;
+    memory.history[level] = [];
+  }
+  saveMemory();
+  return queue.slice(0, size);
+}
+
+// Called the moment an email appears, so quitting early still counts it as seen.
+function markAsShown(email) {
+  const level = email.level;
+  memory.queue[level] = memory.queue[level].filter(id => id !== email.id);
+  memory.history[level] = memory.history[level].filter(id => id !== email.id).concat(email.id);
+  saveMemory();
+}
+
+/* =====================================================================
+   FILLING IN THE { } WORDS
+   ===================================================================== */
+// Moves a date forward or back by business days (skips Saturday and Sunday).
+function businessDays(count) {
+  const date = new Date();
+  const step = count < 0 ? -1 : 1;
+  while (count !== 0) {
+    date.setDate(date.getDate() + step);
+    if (date.getDay() !== 0 && date.getDay() !== 6) count -= step;
+  }
+  return date;
+}
+const longDate = date => date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+const shortDate = (date, mark) => [date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, "0")).concat(date.getFullYear()).join(mark);
+const digits = count => Array.from({ length: count }, (_, i) => Math.floor(Math.random() * 9) + (i ? 0 : 1)).join("");
+
+function makeDetails() {
+  const person = text => {
+    const [title, first, last] = text.split(" ");
+    return { full: `${first} ${last}`, polite: `${title} ${last}`, first, last, email: `${first[0]}.${last}@mail.example`.toLowerCase() };
+  };
+  const [client, client2, client3] = shuffle(PEOPLE.clients).slice(0, 3).map(person);
+  const adjuster = person(pickOne(PEOPLE.adjusters));
+  const [boss, other] = shuffle(PEOPLE.attorneys);
+  const lva = pickOne(PEOPLE.lvas);
+  const provider = pickOne(PEOPLE.providers);
+  const insurer = pickOne(PEOPLE.insurers);
+  const web = text => text.toLowerCase().replace(/[^a-z]/g, "") + ".example";
+  const firmDomain = `${boss.toLowerCase()}law.example`;
+  const daysAgo = days => { const d = new Date(); d.setDate(d.getDate() - days); return d; };
+  const visit = 60 + Math.floor(Math.random() * 40);
+  const birth = new Date(1960 + Math.floor(Math.random() * 40), Math.floor(Math.random() * 12), 1 + Math.floor(Math.random() * 28));
+  return {
+    client: client.full, clientMr: client.polite, clientFirst: client.first, clientLast: client.last, clientEmail: client.email,
+    client2: client2.full, client2Mr: client2.polite, client2Last: client2.last, client2Email: client2.email,
+    client3: client3.full, client3Email: client3.email,
+    adjuster: adjuster.full, adjusterMr: adjuster.polite, adjusterFirst: adjuster.first,
+    adjusterEmail: `${adjuster.first[0]}.${adjuster.last}`.toLowerCase() + "@" + web(insurer),
+    attorney: `Attorney ${boss}`, attorneyEmail: `${boss.toLowerCase()}@${firmDomain}`,
+    otherAttorney: `Attorney ${other}`, otherAttorneyEmail: `${other.toLowerCase()}@${other.toLowerCase()}partners.example`,
+    firm: `${boss} Law Group`, firmDomain,
+    lva, lvaFirst: lva.split(" ")[0], lvaEmail: `${lva.split(" ")[0].toLowerCase()}@${firmDomain}`,
+    provider, providerEmail: `records@${web(provider)}`, insurer,
+    claim: `${pickOne(["CL", "BI", "PI"])}-${digits(6)}`, account: digits(7),
+    dob: shortDate(birth, "/"), dos: shortDate(daysAgo(visit), "/"), wrongDos: shortDate(daysAgo(visit + 31), "/"), fileDate: shortDate(daysAgo(visit), "."),
+    earlierDate: longDate(businessDays(-10)), requestDate: longDate(businessDays(-5)),
+    callDate: longDate(businessDays(3)), deadline: longDate(businessDays(7))
+  };
+}
+
+const HOME_ADDRESS = {
+  "Client": "{client} <{clientEmail}>",
+  "Attorney": "{attorney} <{attorneyEmail}>",
+  "Insurance Adjuster": "{adjuster} <{adjusterEmail}>",
+  "Medical Provider": "{provider} <{providerEmail}>",
+  "Multiple Clients": "{firm} <office@{firmDomain}>"
+};
+
+// Turns one LESSON_DATA entry into a finished email with names, dates and shuffled choices.
+function prepareEmail(entry) {
+  const details = makeDetails();
+  const fill = text => (text || "").replace(/\{(\w+)\}/g, (whole, word) => word in details ? details[word] : whole);
+  const goodSignature = pickOne(["Best regards,", "Kind regards,", "Sincerely,", "Respectfully,"]) + "\n{lva} | Legal Virtual Assistant | {firm}";
+  const us = "{lva} <{lvaEmail}>";
+  const them = entry.from || HOME_ADDRESS[entry.audience];
+  const parts = {
+    from: entry.incoming ? fill(them) : "",
+    to: fill(entry.to || (entry.incoming ? us : them)),
+    cc: fill(entry.cc), bcc: fill(entry.bcc),
+    subject: fill(entry.subject),
+    attachment: fill(entry.attachment) || "(none)",
+    thread: fill(entry.thread),
+    signature: fill(entry.signature || goodSignature)
+  };
+  entry.body.forEach((text, i) => { parts["line" + (i + 1)] = fill(text); });
+  const choices = (entry.fixes || []).map((text, i) => ({ text: fill(text), correct: i === 0 }));
+  return {
+    entry, parts,
+    lineCount: entry.body.length,
+    title: fill(entry.title), why: fill(entry.why),
+    problems: (entry.problem || []).map(item => item.split("|")),
+    choices: shuffle(choices),
+    bestChoice: choices.length ? choices[0].text : ""
+  };
+}
+
+/* =====================================================================
+   GAME STATE - everything the game needs to remember during a round
+   phase is one of: "menu", "triage", "busy", "flag", "fix", "feedback", "results"
+   ===================================================================== */
+const state = {
+  phase: "menu", paused: false, level: 1, name: "LVA",
+  round: [], index: 0, email: null,
+  score: 0, streak: 0, marks: [], missed: [], isRetry: false,
+  picked: [], stepResults: [], lastChange: 0, roundNumber: 0, waiting: null
+};
+
+// Changes the phase and notes the time, so a double-click cannot hit the next button.
+function setPhase(phase) { state.phase = phase; state.lastChange = performance.now(); }
+const tooSoon = () => performance.now() - state.lastChange < 300;
+const canAct = phase => state.phase === phase && !state.paused && !tooSoon();
+
+// Runs a step after a short delay. It waits while paused and is cancelled by Restart or Main Menu.
+function later(step, delay) {
+  const round = state.roundNumber;
+  setTimeout(() => {
+    if (round !== state.roundNumber) return;
+    if (state.paused) state.waiting = step; else step();
+  }, delay);
+}
+
+/* =====================================================================
+   SCREENS: start, begin a round, pause
+   ===================================================================== */
+function showScreen(id) {
+  for (const screen of ["startScreen", "gameScreen", "resultScreen"]) $(screen).hidden = screen !== id;
+  $("pauseMenu").hidden = true;
+  state.paused = false;
+  state.waiting = null;
+  window.scrollTo(0, 0);
+}
+
+function showMenu() {
+  state.roundNumber++;               // cancels anything still waiting to happen
+  setPhase("menu");
+  showScreen("startScreen");
+  drawLevelCards();
+}
+
+function drawLevelCards() {
+  const list = $("levelList");
+  list.replaceChildren();
+  LEVELS.forEach(level => {
+    tidyDeck(level.number);
+    const total = emailsInLevel(level.number).length;
+    const best = memory.best[level.number];
+    const card = make("button", "level-card box");
+    card.type = "button";
+    card.dataset.level = level.number;
+    card.style.setProperty("--lv", level.color);
+    card.setAttribute("role", "radio");
+    card.setAttribute("aria-checked", String(level.number === state.level));
+    const row = make("span", "row");
+    row.append(make("span", "", `LEVEL ${level.number}`), make("span", "pick", "SELECTED"));
+    const name = make("span", "lv-name");
+    name.append(pixelText(level.name, 3));
+    const stats = make("span", "stats");
+    stats.append(make("span", "", `Pass: ${level.passAccuracy}%`),
+                 make("span", "", `Best: ${Number.isFinite(best) ? best + "%" : "--"}`),
+                 make("span", "", `Unseen: ${memory.queue[level.number].length}/${total}`));
+    card.append(row, name, make("span", "goal", level.goal), make("span", "how-lv", level.how), stats);
+    card.addEventListener("click", () => { SOUNDS.click(); chooseLevel(level.number); });
+    list.append(card);
+  });
+}
+
+function chooseLevel(number) {
+  state.level = number;
+  document.querySelectorAll(".level-card").forEach(card => {
+    card.setAttribute("aria-checked", String(Number(card.dataset.level) === number));
+  });
+}
+
+// Starts a round. Pass a list of ids to replay only those emails (Retry Missed).
+function startRound(retryIds) {
+  const entries = retryIds || dealRound(state.level);
+  state.roundNumber++;
+  state.name = $("nameInput").value.trim() || "LVA";
+  memory.name = $("nameInput").value.trim();
+  saveMemory();
+  Object.assign(state, {
+    round: entries.map(id => LESSON_DATA.find(email => email.id === id)),
+    index: 0, score: 0, streak: 0, marks: [], missed: [], isRetry: Boolean(retryIds)
+  });
+  showScreen("gameScreen");
+  showEmail();
+}
+
+function setPaused(paused) {
+  if (["menu", "results"].includes(state.phase) || paused === state.paused) return;
+  state.paused = paused;
+  $("pauseMenu").hidden = !paused;
+  SOUNDS.click();
+  if (paused) { $("resumeBtn").focus(); return; }
+  $("panel").focus();
+  const step = state.waiting;        // finish anything that was held back by the pause
+  state.waiting = null;
+  if (step) step();
+}
+
+/* =====================================================================
+   DRAWING: scoreboard and email window
+   ===================================================================== */
+function drawHud() {
+  const total = state.round.length;
+  $("hudName").textContent = state.name;
+  $("hudLevel").textContent = `${state.level} ${LEVELS[state.level - 1].name}${state.isRetry ? " (Retry)" : ""}`;
+  $("hudScore").textContent = state.score;
+  $("hudStreak").textContent = "x" + state.streak;
+  $("hudProgress").textContent = `EMAIL ${state.index + 1} OF ${total}`;
+  const pips = $("hudPips");
+  pips.replaceChildren();
+  for (let i = 0; i < total; i++) {
+    const mark = i < state.marks.length ? (state.marks[i] ? "good" : "bad") : (i === state.index ? "now" : "");
+    pips.append(make("i", mark));
+  }
+}
+
+// Every piece of the email is a "part" that can be highlighted or clicked.
+function makePart(key, text, extraClass) {
+  const part = make("button", "part " + (extraClass || ""), text);
+  part.type = "button";
+  part.dataset.part = key;
+  part.tabIndex = -1;
+  part.addEventListener("click", () => clickPart(key));
+  return part;
+}
+
+function drawEmail() {
+  const { entry, parts, lineCount } = state.email;
+  const mail = $("mail");
+  mail.replaceChildren();
+  mail.className = "mail box";
+
+  const bar = make("div", "mail-bar");
+  const tag = make("span", "tag", (entry.incoming ? "INCOMING FROM: " : "AUDIENCE: ") + entry.audience.toUpperCase());
+  tag.id = "scenarioTag";
+  bar.append(make("span", "", entry.incoming ? "INBOX.EML" : "DRAFT.EML"), tag);
+
+  const scroll = make("div", "mail-scroll");
+  const addRow = (label, ...cells) => {
+    const row = make("div", "head-row");
+    row.append(make("span", "", label));
+    const holder = make("div", cells.length > 1 ? "two" : "");
+    holder.append(...cells);
+    row.append(holder);
+    scroll.append(row);
+  };
+  if (entry.incoming) addRow("From:", makePart("from", parts.from));
+  addRow("To:", makePart("to", parts.to));
+  addRow("CC/BCC:", makePart("cc", "CC: " + (parts.cc || "--")), makePart("bcc", "BCC: " + (parts.bcc || "--")));
+  addRow("Subject:", makePart("subject", parts.subject));
+  addRow("Attachment:", makePart("attachment", parts.attachment));
+
+  const body = make("div", "mail-body");
+  if (parts.thread) body.append(makePart("thread", `They wrote: "${parts.thread}"`, "thread"));
+  for (let i = 1; i <= lineCount; i++) body.append(makePart("line" + i, parts["line" + i]));
+  body.append(makePart("signature", parts.signature, "sign"));
+  scroll.append(body);
+  mail.append(bar, scroll);
+}
+
+const partNode = key => $("mail").querySelector(`[data-part="${key}"]`);
+const isProblem = key => state.email.problems.some(options => options.includes(key));
+
+// Shows which part of the email triggered the decision.
+function highlightProblems() {
+  state.email.problems.forEach(options => {
+    const found = options.filter(key => state.picked.includes(key));
+    (found.length ? found : options.slice(0, 1)).forEach(key => {
+      const node = partNode(key);
+      if (!node || node.classList.contains("found") || node.classList.contains("trigger")) return;
+      node.classList.add(found.length ? "found" : "trigger");
+    });
+  });
+  state.picked.filter(key => !isProblem(key)).forEach(key => partNode(key).classList.add("wrong"));
+}
+
+function replay(node, className) {           // restarts a short CSS animation
+  node.classList.remove("shake", "flash", "arrive");
+  void node.offsetWidth;
+  node.classList.add(className);
+}
+
+/* =====================================================================
+   DRAWING: the decision panel
+   ===================================================================== */
+function startPanel(stepName, headline) {
+  const panel = $("panel");
+  panel.replaceChildren();
+  panel.scrollTop = 0;
+  const names = ["TRIAGE"];
+  if (state.level > 1) names.push("FLAG");
+  names.push(state.level === 3 ? "JUDGE" : "FIX");
+  const steps = make("div", "steps");
+  names.forEach((name, i) => steps.append(make("span", name === stepName ? "on" : "", `${i + 1} ${name}`)));
+  const title = make("h2");
+  title.append(pixelText(headline, 2));
+  panel.append(steps, title);
+  return panel;
+}
+
+function drawTriage() {
+  const panel = startPanel("TRIAGE", "What is your call?");
+  const actions = make("div", "actions");
+  const add = (action, color, key, hint) => {
+    const button = make("button", "btn " + color);
+    button.type = "button";
+    button.dataset.action = action;
+    button.setAttribute("aria-label", `${ACTION_NAMES[action]}: ${hint}`);
+    const words = make("span");
+    words.append(pixelText(ACTION_NAMES[action], 3), make("small", "", hint));
+    button.append(make("kbd", "", key), words);
+    button.addEventListener("click", () => chooseAction(action));
+    actions.append(button);
+  };
+  add("SEND", "mint", "1", "Clean, safe and ready to go");
+  add("HOLD", "amber", "2", "Something needs to be corrected first");
+  add("ESCALATE", "coral", "3", "Do not reply. Notify the supervising attorney");
+  panel.append(actions, make("p", "", LEVELS[state.level - 1].goal));
+}
+
+function drawFlag() {
+  const count = state.email.problems.length;
+  const escalating = state.email.entry.answer === "ESCALATE";
+  const panel = startPanel("FLAG", escalating ? "Find the trigger" : "Find the evidence");
+  panel.append(make("p", "notice good", `Right call: ${ACTION_NAMES[state.email.entry.answer]}.`));
+  panel.append(make("p", "", escalating
+    ? "Click the part of the email that makes this an escalation."
+    : count === 1 ? "Click the part of the email that breaks a rule."
+                  : `Click the ${count} parts of the email that break a rule. Click again to undo.`));
+  if (count > 1) {
+    const lock = make("button", "btn sky", `Lock in (0 of ${count})`);
+    lock.id = "lockBtn";
+    lock.type = "button";
+    lock.disabled = true;
+    lock.addEventListener("click", checkFlags);
+    panel.append(lock);
+  }
+  $("mail").classList.add("flagging");
+  $("mail").querySelectorAll(".part").forEach(part => { part.tabIndex = 0; });
+}
+
+function drawFix(message, wasRight) {
+  const answer = state.email.entry.answer;
+  const headline = answer === "HOLD" ? (state.level === 3 ? "Best rewrite?" : "Pick the fix")
+                 : answer === "SEND" ? "Why is it ready?" : "Best next step?";
+  const panel = startPanel(state.level === 3 ? "JUDGE" : "FIX", headline);
+  panel.append(make("p", "notice " + (wasRight ? "good" : "bad"), message));
+  const options = make("div", "options");
+  state.email.choices.forEach((choice, i) => {
+    const button = make("button", "btn option");
+    button.type = "button";
+    button.dataset.choice = i;
+    button.append(make("kbd", "", String(i + 1)), make("span", "", choice.text));
+    button.addEventListener("click", () => chooseFix(i));
+    options.append(button);
+  });
+  panel.append(options);
+}
+
+/* =====================================================================
+   PLAYING ONE EMAIL
+   ===================================================================== */
+function showEmail() {
+  const entry = state.round[state.index];
+  markAsShown(entry);
+  state.email = prepareEmail(entry);
+  state.picked = [];
+  state.stepResults = [];
+  drawEmail();
+  drawTriage();
+  drawHud();
+  replay($("mail"), "arrive");
+  setPhase("triage");
+  $("panel").focus();
+}
+
+function addPoints(points) { state.score += points; drawHud(); }
+
+// STEP 1: the trainee presses SEND, HOLD & FIX or ESCALATE.
+function chooseAction(action) {
+  if (!canAct("triage")) return;
+  setPhase("busy");
+  document.querySelectorAll("#panel button").forEach(button => { button.disabled = true; });
+  const look = { SEND: ["APPROVED", "#0b7a45"], HOLD: ["HELD", "#9a5b00"], ESCALATE: ["ESCALATED", "#b3261e"] }[action];
+  const stamp = make("div", "stamp");
+  stamp.style.color = look[1];
+  stamp.append(pixelText(look[0], 5));
+  $("mail").append(stamp);
+  SOUNDS.stamp();
+  later(() => { stamp.remove(); afterTriage(action); }, 750);
+}
+
+function afterTriage(action) {
+  const { entry, problems, choices } = state.email;
+  const right = action === entry.answer;
+  state.stepResults.push({ step: "Triage", right });
+  if (!right) { finishEmail(action); return; }
+
+  addPoints(CONFIG.pointsForTriage);
+  if (state.level > 1 && problems.length) {
+    SOUNDS.correct();
+    drawFlag();
+    setPhase("flag");
+  } else if (choices.length) {
+    SOUNDS.correct();
+    highlightProblems();
+    drawFix(`Right call: ${ACTION_NAMES[entry.answer]}.`, true);
+    setPhase("fix");
+  } else {
+    finishEmail(action);
+  }
+}
+
+// STEP 2 (Levels 2 and 3): the trainee clicks the part that breaks the rule.
+function clickPart(key) {
+  if (!canAct("flag")) return;
+  const count = state.email.problems.length;
+  if (count === 1) { state.picked = [key]; checkFlags(); return; }
+
+  if (state.picked.includes(key)) state.picked = state.picked.filter(item => item !== key);
+  else if (state.picked.length < count) state.picked.push(key);
+  else return;                                 // already picked the maximum
+  SOUNDS.click();
+  partNode(key).setAttribute("aria-pressed", String(state.picked.includes(key)));
+  $("lockBtn").textContent = `Lock in (${state.picked.length} of ${count})`;
+  $("lockBtn").disabled = state.picked.length !== count;
+}
+
+function checkFlags() {
+  if (!canAct("flag")) return;
+  const { problems, choices } = state.email;
+  const right = problems.every(options => options.some(key => state.picked.includes(key))) && state.picked.every(isProblem);
+  state.stepResults.push({ step: "Flag", right });
+  if (right) addPoints(CONFIG.pointsForFlag);
+
+  const mail = $("mail");
+  mail.classList.remove("flagging");
+  mail.querySelectorAll(".part").forEach(part => { part.tabIndex = -1; part.removeAttribute("aria-pressed"); });
+  highlightProblems();
+
+  if (!choices.length) { finishEmail(); return; }
+  SOUNDS[right ? "correct" : "wrong"]();
+  replay(mail, right ? "flash" : "shake");
+  const what = problems.length > 1 ? "problems are" : state.email.entry.answer === "ESCALATE" ? "trigger is" : "problem is";
+  drawFix(right ? "Good eye. Now make the decision." : `Not quite. The ${what} now marked in the email.`, right);
+  setPhase("fix");
+}
+
+// FINAL STEP: the trainee picks the fix, rewrite, reason or next step.
+function chooseFix(i) {
+  if (!canAct("fix") || !state.email.choices[i]) return;
+  const right = state.email.choices[i].correct;
+  state.stepResults.push({ step: state.level === 3 ? "Judge" : "Fix", right });
+  if (right) addPoints(CONFIG.pointsForFix);
+  finishEmail();
+}
+
+// Shows the feedback banner. An email counts as correct only if every step was right.
+function finishEmail(wrongAction) {
+  const { entry, title, why, bestChoice } = state.email;
+  const perfect = state.stepResults.every(result => result.right);
+  const triageWrong = !state.stepResults[0].right;
+  const rule = RULES[entry.rule];
+
+  if (perfect) {
+    state.streak++;
+    state.score += (state.streak - 1) * CONFIG.streakBonus;
+  } else {
+    state.streak = 0;
+    state.missed.push({ id: entry.id, title, audience: entry.audience, answer: entry.answer, rule });
+  }
+  state.marks.push(perfect);
+  drawHud();
+  highlightProblems();
+  if (entry.answer === "ESCALATE") {
+    $("scenarioTag").textContent = "INCOMING ESCALATION";
+    $("scenarioTag").classList.add("alert");
+  }
+  SOUNDS[perfect ? "correct" : "wrong"]();
+  replay($("mail"), perfect ? "flash" : "shake");
+
+  const panel = $("panel");
+  panel.replaceChildren();
+  panel.scrollTop = 0;
+  const verdict = make("div", "verdict" + (perfect ? "" : " bad"));
+  verdict.append(pixelText(perfect ? "Correct!" : "Not quite", 3));
+  verdict.append(make("b", "", state.stepResults.map(result => `${result.step} ${result.right ? "✓" : "✗"}`).join("  ")));
+  const answer = make("p", "");
+  answer.append(triageWrong ? `You chose ${ACTION_NAMES[wrongAction]}. The right action was ` : "Right action: ", make("span", "chip " + entry.answer, ACTION_NAMES[entry.answer]));
+  panel.append(verdict, answer, make("p", "", why));
+  if (bestChoice) {
+    const best = make("div", "best");
+    best.append(make("small", "", { SEND: "BEST REASON", HOLD: "BEST FIX", ESCALATE: "BEST NEXT STEP" }[entry.answer]), bestChoice);
+    panel.append(best);
+  }
+  const ruleBox = make("div", "rule");
+  ruleBox.append(make("small", "", "KEY TAKEAWAY"), rule.text);
+  const last = state.index === state.round.length - 1;
+  const next = make("button", "btn sky");
+  next.id = "nextBtn";
+  next.type = "button";
+  next.append(last ? "See results" : "Next email", make("kbd", "", "Enter"));
+  next.addEventListener("click", nextEmail);
+  panel.append(ruleBox, next);
+  setPhase("feedback");
+  next.focus({ preventScroll: true });
+}
+
+function nextEmail() {
+  if (!canAct("feedback")) return;
+  SOUNDS.click();
+  if (state.index + 1 < state.round.length) { state.index++; showEmail(); }
+  else showResults();
+}
+
+/* =====================================================================
+   RESULTS CARD
+   ===================================================================== */
+function showResults() {
+  const level = LEVELS[state.level - 1];
+  const total = state.round.length;
+  const correct = state.marks.filter(Boolean).length;
+  const accuracy = Math.round(correct / total * 100);
+  const passed = accuracy >= level.passAccuracy;
+  const rank = accuracy >= 90 ? "Senior Gatekeeper!" : passed ? "Inbox Pro!" : "Needs Review";
+  if (!state.isRetry) {
+    memory.best[state.level] = Math.max(memory.best[state.level] || 0, accuracy);
+    saveMemory();
+  }
+  setPhase("results");
+  showScreen("resultScreen");
+  SOUNDS[passed ? "victory" : "finish"]();
+
+  const screen = $("resultScreen");
+  screen.replaceChildren();
+  const card = make("section", "card box");
+
+  const top = make("div", "card-top");
+  const who = make("div");
+  const heading = make("h2", "", state.name);
+  const when = new Date().toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" });
+  who.append(make("p", "", "INBOX INSPECTOR: Legal Email Gatekeeper"), heading,
+             make("p", "", `Level ${level.number} ${level.name}${state.isRetry ? " (Retry)" : ""} | Completed ${when}`));
+  const badge = make("div", "badge box");
+  badge.append(pixelText(rank, 3));
+  top.append(who, badge);
+
+  const numbers = make("div", "numbers");
+  [["FINAL SCORE", state.score], ["ACCURACY", accuracy + "%"], ["EMAILS CORRECT", `${correct} of ${total}`], ["PASS MARK", level.passAccuracy + "%"]]
+    .forEach(([label, value]) => {
+      const cell = make("div", "", label);
+      cell.append(make("b", "", String(value)));
+      numbers.append(cell);
+    });
+  const goal = make("p", "goal-line", passed ? "Level goal met." : `Level goal not met yet. You need ${level.passAccuracy}% to pass.`);
+  goal.style.color = passed ? "var(--mint)" : "var(--coral)";
+  card.append(top, numbers, goal);
+
+  if (state.missed.length) {
+    card.append(make("h3", "", "Missed Emails to Review"));
+    const list = make("ul", "missed" + (state.missed.length > 6 ? " many" : ""));
+    state.missed.forEach(item => {
+      const row = make("li");
+      const line = make("span", "meta", `${item.audience} | Right action: `);
+      line.append(make("span", "chip " + item.answer, ACTION_NAMES[item.answer]));
+      row.append(make("strong", "", item.title), line, make("div", "", item.rule.text));
+      list.append(row);
+    });
+    card.append(list);
+  } else {
+    card.append(make("p", "", "No missed emails. Every message was handled correctly."));
+  }
+
+  const buttons = make("div", "result-buttons");
+  const add = (label, color, action) => {
+    const button = make("button", "btn " + color, label);
+    button.type = "button";
+    button.addEventListener("click", () => {
+      if (!canAct("results")) return;
+      SOUNDS.click();
+      action();
+    });
+    buttons.append(button);
+  };
+  const missedIds = state.missed.map(item => item.id);
+  if (missedIds.length) add("RETRY MISSED EMAILS", "amber", () => startRound(missedIds));
+  add("PLAY AGAIN", "mint", () => startRound());
+  if (passed && state.level < LEVELS.length) add(`GO TO LEVEL ${state.level + 1}`, "sky", () => { state.level++; startRound(); });
+  add("MAIN MENU", "dark", showMenu);
+  screen.append(card, buttons);
+}
+
+/* =====================================================================
+   KEYBOARD AND BUTTONS
+   ===================================================================== */
+document.addEventListener("keydown", event => {
+  unlockAudio();
+  // Holding Enter down must not press the next button by accident.
+  if (event.repeat && event.key === "Enter") event.preventDefault();
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  const key = event.key.toLowerCase();
+  const typing = event.target.tagName === "INPUT";
+  const onButton = event.target.tagName === "BUTTON";
+
+  if (state.phase === "menu") {
+    if (key === "enter" && !onButton) { event.preventDefault(); $("startBtn").click(); }
+    else if (!typing && LEVELS[Number(key) - 1]) { SOUNDS.click(); chooseLevel(Number(key)); }
+    return;
+  }
+  if (key === "p" || (key === "escape" && state.paused)) { setPaused(!state.paused); return; }
+  if (state.paused) return;
+  if (state.phase === "triage") {
+    const action = { 1: "SEND", 2: "HOLD", 3: "ESCALATE" }[key];
+    if (action) chooseAction(action);
+  } else if (state.phase === "fix" && /^[1-4]$/.test(key)) {
+    chooseFix(Number(key) - 1);
+  } else if (state.phase === "feedback" && key === "enter") {
+    if (event.target.id !== "pauseBtn" && !event.target.classList.contains("mute-btn")) {
+      event.preventDefault();
+      nextEmail();
+    }
+  }
+});
+document.addEventListener("pointerdown", unlockAudio);
+
+// Keeps the Tab key inside the pause menu while it is open.
+$("pauseMenu").addEventListener("keydown", event => {
+  if (event.key !== "Tab") return;
+  const buttons = [...$("pauseMenu").querySelectorAll("button")];
+  const edge = event.shiftKey ? buttons[0] : buttons[buttons.length - 1];
+  if (document.activeElement === edge) {
+    event.preventDefault();
+    (event.shiftKey ? buttons[buttons.length - 1] : buttons[0]).focus();
+  }
+});
+
+$("startBtn").addEventListener("click", () => {
+  if (state.phase !== "menu") return;
+  SOUNDS.click();
+  startRound();
+});
+$("pauseBtn").addEventListener("click", () => setPaused(true));
+$("resumeBtn").addEventListener("click", () => setPaused(false));
+$("restartBtn").addEventListener("click", () => {
+  if (!state.paused) return;
+  SOUNDS.click();
+  // Restarting always deals new emails, even during a Retry round.
+  startRound();
+});
+$("menuBtn").addEventListener("click", () => { if (state.paused) { SOUNDS.click(); showMenu(); } });
+document.querySelectorAll(".mute-btn").forEach(button => button.addEventListener("click", toggleMute));
+
+/* =====================================================================
+   START THE GAME
+   ===================================================================== */
+$("gameTitle").append(pixelText("Inbox Inspector", 8));
+$("startBtn").append(pixelText("Start", 4));
+$("pauseTitle").append(pixelText("Paused", 5));
+$("panel").tabIndex = -1;
+$("panel").style.outline = "none";
+$("nameInput").value = memory.name;
+showMuteState();
+showMenu();
+</script>
+</body>
+</html>

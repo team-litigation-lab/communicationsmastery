@@ -16,6 +16,7 @@
 .stage .game-frame:fullscreen{height:100%;}
 @media (min-width:1001px) and (min-height:560px){ .stage .frame-box .game-frame{width:100cqw;height:100cqh;} }
 
+@media (min-width:1280px){ .ice-hub .lab-grid{grid-template-columns:repeat(5,minmax(0,1fr));} }
 .ice-mic{margin:0;font-size:13.5px;font-weight:700;color:#8A4312;text-align:center;}
 .lab-grid .lab-card.ice-card .lab-card-h{background:linear-gradient(135deg,#1E2340 0%,#353C68 100%);border-bottom-color:#DB8437;}
 .ice-card .lab-card-h .mh-day{opacity:1;}
