@@ -610,7 +610,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 <link rel="stylesheet" href="/css/cs-dash.css?v=2026.11.27i-gold">
 <link rel="stylesheet" href="/css/cs-player.css?v=2026.11.27i">
 <link rel="stylesheet" href="/css/lsh-nexus.css?v=2026.12.04b">
-<link rel="stylesheet" href="/css/cm-lessons.css?v=1">
+<link rel="stylesheet" href="/css/cm-lessons.css?v=2">
 <script src="/js/portal-gate.js?v=2026.12.28"></script>
 <script src="/js/cs-decks.js?v=2026.11.27p"></script>
 <script src="/js/cs-practice.js?v=2026.12.04sa"></script>
@@ -848,7 +848,7 @@ main.main-cp, main.main-wide{max-width:none !important;padding-left:24px !import
    repo) expects of an engine: state, render(), goto(), authStatus(), logout(), setAdminToken(),
    setTraineeToken(), submitLogin() and resumeWhereLeftOff().
    ============================================================ */
-const APP_BUILD = "2026.12.29-1";
+const APP_BUILD = "2026.12.29-2";
 const PORTAL_HOME = "https://cm-training-activity.pages.dev/";
 const LOGO_FULL_SRC = "/js/lsh-logo-dark.png";
 const COURSE = window.LN_COURSE;
@@ -1408,7 +1408,7 @@ function viewPlayer(){
         <button class="btn btn-ghost pb-obj" onclick="goto('day',${d.day})">📋 Objectives</button>
         <button class="btn btn-orange" onclick="showSlideMap()">🗺 Slide Map</button>
         <span class="mono step-count">Step ${i + 1} of ${steps.length}</span>
-        <button class="btn btn-ghost pb-full" onclick="stageFullScreen()">⛶ Full screen</button>
+        ${s.module && s.module.kind === "deck" ? "" : `<button class="btn btn-ghost pb-full" onclick="stageFullScreen()">⛶ Full screen</button>`}
         <button class="btn btn-ghost pb-pres" onclick="openPresenter()">🖥 Presenter view</button>
         ${s.type === "activity" && i < steps.length - 1 ? `<button class="btn btn-primary next-btn" onclick="stepTo(${i + 1});startActivity('${s.module.id}',${i + 1})">🧪 Practice Lab →</button>` : i < steps.length - 1 ? `<button class="btn btn-primary next-btn" onclick="stepTo(${i + 1})">Next →</button>` : (kcDone(d) || (s.type === "module" && IS_KC(s.module)) ? `<button class="btn btn-primary next-btn" onclick="endModule()">🏁 END of Module</button>` : `<button class="btn btn-primary next-btn" onclick="endModule()">✍️ Knowledge Check first →</button>`)}
       </div>
@@ -1440,9 +1440,12 @@ function moduleBody(m){
     const link = linkOf(m), src = lnEmbed.embed(m.kind, link), page = lnEmbed.page(m.kind, link);
     if(!src) return `<div class="empty">This module isn't set up yet. ${state.isAdmin ? "Add its address in Admin → Course links." : "Please tell your trainer."}</div>`;
     const fid = "fr-" + m.id;
+    // a deck: the slides alone, with ⛶ Full screen at the top (css/cm-lessons.css) and nothing under them
+    if(m.kind === "deck") return `<button class="btn btn-sm btn-ghost deck-full" type="button" onclick="frameFull('${fid}')">⛶ Full screen</button>
+      <div class="frame-box"><div class="frame" id="${fid}"><iframe src="${esc(src)}" title="${esc(m.title)}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>`;
     return `<div class="frame-box"><div class="frame" id="${fid}"><iframe src="${esc(src)}" title="${esc(m.title)}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
-      <div class="frame-actions"><span>${m.kind === "video" ? "🎬 " + esc(m.title) + " · plays from Google Drive (sign in with your legalsupporthelp.com account if it asks)" : "📚 Use the arrows under the slides to page through the deck."}</span>
-        <span class="frame-btns"><button class="btn btn-sm btn-ghost" type="button" onclick="frameFull('${fid}')">⛶ Full screen</button>${m.kind === "video" ? `<a class="btn btn-sm btn-ghost viewer-link" data-kind="video" data-title="${esc(m.title)}" href="${esc(page)}">⧉ Pop out</a>` : ""}<a class="btn btn-sm btn-ghost" href="${esc(page)}" target="_blank" rel="noopener">${m.kind === "video" ? "Open in Drive" : "Open in Canva"} ↗</a></span></div>`;
+      <div class="frame-actions"><span>🎬 ${esc(m.title)} · plays from Google Drive (sign in with your legalsupporthelp.com account if it asks)</span>
+        <span class="frame-btns"><button class="btn btn-sm btn-ghost" type="button" onclick="frameFull('${fid}')">⛶ Full screen</button><a class="btn btn-sm btn-ghost viewer-link" data-kind="video" data-title="${esc(m.title)}" href="${esc(page)}">⧉ Pop out</a><a class="btn btn-sm btn-ghost" href="${esc(page)}" target="_blank" rel="noopener">Open in Drive ↗</a></span></div>`;
   }
   if(m.kind === "tools"){
     return `${m.note ? `<p class="vc-note">${esc(m.note)}</p>` : ""}<div class="tools-grid">${m.items.map((t) => `<div class="tool-card"><div class="tool-ic">${t.icon}</div><div><b>${esc(t.name)}</b><p>${esc(t.what)}</p><small>${esc(t.how)}</small>

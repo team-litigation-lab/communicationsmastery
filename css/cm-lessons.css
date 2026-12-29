@@ -1,9 +1,14 @@
 /* Communication Mastery: what this course needs beyond the standard LSH engine's styles. */
 
-/* A Canva deck's step: the slides are the lesson, so they take the height the chip and the stacked buttons would. */
+/* A Canva deck's step: the slides are the lesson, so they take the height the chip and the buttons would.
+   ⛶ Full screen sits at the top: beside the title on a laptop or desktop, above the slides on a phone. */
+.deck-full{display:block;margin:0 auto 10px;border-radius:999px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.28);box-shadow:none;}
+.deck-full:hover{background:rgba(255,255,255,.16);border-color:var(--dk-gold-soft);color:#fff;}
 @media (min-width:900px){
   .stage-module:has(.frame iframe) .stage-chiprow{display:none;}
-  .stage-module:has(.frame iframe) .frame-actions{flex-direction:row;justify-content:center;gap:18px;margin-top:8px;}
+  .stage-module:has(.deck-full) .stage-body{position:static;}
+  .stage-module:has(.deck-full) .stage-title{padding-left:150px;padding-right:150px;}
+  .deck-full{position:absolute;top:20px;right:26px;z-index:4;margin:0;}
 }
 
 /* 11 lessons sit in two rows on a laptop or desktop (--days is the cards per row): compact cards, so both rows fit. */
