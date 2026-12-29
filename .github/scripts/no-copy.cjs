@@ -22,7 +22,7 @@ const mark = (p) => p.evaluate(() => { const m = document.getElementById('lsh-no
   const errors = [];
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
-  await ctx.route(/canva\.com|drive\.google\.com|fonts\.(googleapis|gstatic)\.com|pages\.dev/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+  await ctx.route(/canva\.com|lshtraining\.workers\.dev|drive\.google\.com|fonts\.(googleapis|gstatic)\.com|pages\.dev/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
 

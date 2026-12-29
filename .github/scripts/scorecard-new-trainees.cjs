@@ -26,7 +26,7 @@ const T = (id, name, batch, extra) => Object.assign({ id, name, firstName: name.
 (async () => {
   const browser = await chromium.launch();
   const ctx = async () => { const c = await browser.newContext({ viewport: { width: 1366, height: 768 } });
-    await c.route(/canva\.com|drive\.google\.com|fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'stub' }));
+    await c.route(/canva\.com|lshtraining\.workers\.dev|drive\.google\.com|fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'stub' }));
     const p = await c.newPage(); p.on('pageerror', (e) => fail(`page error: ${e.message}`)); return p; };
 
   // the trainer signs in with the admin password

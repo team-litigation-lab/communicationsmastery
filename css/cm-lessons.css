@@ -11,6 +11,11 @@
   .deck-full{position:absolute;top:20px;right:26px;z-index:4;margin:0;}
 }
 
+/* 🎮 an activity takes the whole stage (it isn't a 16:9 slide); on a phone, most of the screen's height. */
+.stage .game-frame{width:100%;aspect-ratio:auto;height:72vh;}
+.stage .game-frame:fullscreen{height:100%;}
+@media (min-width:1001px) and (min-height:560px){ .stage .frame-box .game-frame{width:100cqw;height:100cqh;} }
+
 /* 11 lessons sit in two rows on a laptop or desktop (--days is the cards per row): compact cards, so both rows fit. */
 @media (min-width:1280px){
   main.main-dash .day-grid .dc-cm .module-head{padding:8px 10px;}

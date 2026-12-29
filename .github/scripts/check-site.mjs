@@ -52,9 +52,10 @@ for (const d of LN_COURSE.days) {
     n++;
     if (ids.has(m.id)) fail.push(`js/cs-course.js: module id ${m.id} repeats`);
     ids.add(m.id);
-    if (!['practice', 'slides', 'deck', 'video', 'files', 'questions', 'guide', 'lab', 'videos', 'tools', 'netsheet'].includes(m.kind)) fail.push(`js/cs-course.js: ${m.id} kind must be practice, slides, deck, video, files, questions, guide, lab, videos, tools or netsheet`);
+    if (!['practice', 'slides', 'deck', 'video', 'files', 'questions', 'guide', 'lab', 'videos', 'tools', 'netsheet', 'game'].includes(m.kind)) fail.push(`js/cs-course.js: ${m.id} kind must be practice, slides, deck, video, files, questions, guide, lab, videos, tools or netsheet`);
     if (m.kind === 'practice' && !(CS_PRACTICE || {})[m.sim]) fail.push(`js/cs-course.js: ${m.id} names sim "${m.sim}", which isn't in js/cs-practice.js`);
     if (m.kind === 'slides') { const dk = (CS_DECKS || {})[m.deck]; if (!dk || !dk.slides.length) fail.push(`js/cs-course.js: ${m.id} names deck "${m.deck}", which isn't in js/cs-decks.js`); else for (const sl of dk.slides) if (!fs.existsSync(path.join(ROOT, sl.img.replace(/^\//, '')))) fail.push(`js/cs-decks.js: ${m.deck} slide ${sl.n}: ${sl.img} doesn't exist`); }
+    if (m.kind === 'game' && !lnEmbed.game(m.link)) fail.push(`js/cs-course.js: ${m.id} is not an lshtraining.workers.dev activity: ${m.link}`);
     if (m.kind === 'netsheet' && !['initial', 'final'].includes(m.stage)) fail.push(`js/cs-course.js: ${m.id} (netsheet) needs stage "initial" or "final"`);
     if (m.kind === 'tools' && (!Array.isArray(m.items) || m.items.some((t) => !t.name || !t.what))) fail.push(`js/cs-course.js: ${m.id} needs items, each a name and what it does`);
     if (m.kind === 'questions' && m.questions && m.questions.some((q) => !Array.isArray(q.keys) || q.keys.length < 3 || q.keys.some((g) => !Array.isArray(g) || !g.length))) fail.push(`js/cs-course.js: ${m.id}: every question needs at least 3 key-concept groups for the automated grader`);

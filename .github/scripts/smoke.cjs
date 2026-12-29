@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 const BASE = process.argv[2] || 'http://localhost:8787/';
 const b64u = (b) => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const ticket = (t) => { const p = b64u(JSON.stringify(t)); return `${p}.${b64u(crypto.createHmac('sha256', 'portal-sso:ci-portal').update(p).digest())}`; };
-const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/, VIDEO = /^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/preview$/;
+const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/, VIDEO = /^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/preview$/, GAME = /^https:\/\/[a-z0-9-]+\.lshtraining\.workers\.dev\/$/;
 
 // ▶ Next: a 🎯 Skill Activity's Next opens that activity in the 🧪 Practice Lab (the step moves on), and the walk-through comes back to the lesson
 const nextStep = async (pg) => {
@@ -26,7 +26,7 @@ const nextStep = async (pg) => {
   const errors = [];
   const page = async (viewport) => {
     const ctx = await browser.newContext({ viewport });
-    await ctx.route(/canva\.com|drive\.google\.com|fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>stub</body></html>' }));
+    await ctx.route(/canva\.com|lshtraining\.workers\.dev|drive\.google\.com|fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>stub</body></html>' }));
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push(e.message));
     return p;
@@ -74,7 +74,7 @@ const nextStep = async (pg) => {
         await p.waitForSelector('.stage-module');
         assert.match(await p.textContent('.step-count'), new RegExp(`Step ${i} of ${total}`));
         const what = `${tag} day ${day} step ${i}`;
-        if (await p.locator('.frame iframe').count()) assert.match(await p.getAttribute('.frame iframe', 'src'), new RegExp(`${DECK.source}|${VIDEO.source}`), what);
+        if (await p.locator('.frame iframe').count()) assert.match(await p.getAttribute('.frame iframe', 'src'), new RegExp(`${DECK.source}|${VIDEO.source}|${GAME.source}`), what);
         if (await p.locator('.slide-frame').count()) {
           // a lesson deck kept on this site: the slide shows alone (no chip, caption or buttons), and its right half pages it
           const first = /\/01\.webp$/.test(await p.getAttribute('.slide-frame img', 'src'));
@@ -141,7 +141,7 @@ const nextStep = async (pg) => {
     await p.click('#day-3 .module-start-btn'); await p.waitForSelector('.obj-list li');
     await p.click('.stage-bar .btn-primary'); await p.waitForSelector('.stage');
     await p.click('text=Slide Map'); await p.click('#overlay .map-list li:nth-child(3) button');
-    await p.waitForSelector('.stage-module'); assert.match(await p.textContent('.step-count'), /Step 3 of 3/, 'the Slide Map jumps to a step');
+    await p.waitForSelector('.stage-module'); assert.match(await p.textContent('.step-count'), /Step 3 of 4/, 'the Slide Map jumps to a step');
     await p.click('.nav button:has-text("Dashboard")'); await p.waitForSelector('.day-card');
     await p.waitForTimeout(600);   // the save is debounced
     await p.reload();
