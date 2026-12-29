@@ -22,3 +22,4 @@ The Free Upskill course behind the Training Portal's **Communication Mastery Tra
 - **Hosting:** Cloudflare Worker `communicationsmastery` (`wrangler.json`). Storage is the shared `LSH_KV` namespace under the `comm:` prefix. Secrets on the Worker: `MASTER_ADMIN_PASSWORD` and `PORTAL_SSO_SECRET` (the same value the Training Portal signs its tickets with). Without `MASTER_ADMIN_PASSWORD` the Worker is open to anyone, so never deploy a new copy without it.
 - **The Portal side:** topic `FREE UPSKILL PROGRAMS`, id `comm`. The Worker follows the Portal's `COURSE-PROGRAMS.md`: a ticket for another program is refused, each ticket works once, and a trainee whose access is revoked is shut out.
 - **Checks:** `.github/workflows/checks.yml` (site check, sign-in rules, Worker build, browser tests).
+- **Deploys:** the repo is connected to the `communicationsmastery` Worker (Cloudflare Workers Builds): every push to `main` goes live by itself.
