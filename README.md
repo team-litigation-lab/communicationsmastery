@@ -1,6 +1,6 @@
 # LSH Communication Mastery Track
 
-The Free Upskill course behind the Training Portal's **Communication Mastery Track** card: 11 lessons, 15 Canva decks, on the standard LSH course engine (the Health Subro build). Lesson cards → a lesson's Objectives → its steps: Training Agenda, each deck, Knowledge Base.
+The Free Upskill course behind the Training Portal's **Communication Mastery Track** card: 11 lessons, 15 Canva decks, on the standard LSH course engine (the Health Subro build). Lesson cards → a lesson's Objectives → its steps: Training Agenda, each deck, then END of Module.
 
 | Lesson | Title | Decks (slides) |
 |---|---|---|

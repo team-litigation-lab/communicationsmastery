@@ -614,7 +614,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 <script src="/js/portal-gate.js?v=2026.12.28"></script>
 <script src="/js/cs-decks.js?v=2026.11.27p"></script>
 <script src="/js/cs-practice.js?v=2026.12.04sa"></script>
-<script src="/js/cs-presenter.js?v=2026.12.04ls"></script>
+<script src="/js/cs-presenter.js?v=2026.12.29"></script>
 <script src="/js/cs-videos.js?v=2026.11.27k"></script>
 <script src="/js/cs-scorecard.js?v=2026.11.28-std"></script>
 <script src="/js/cs-course.js?v=2026.12.03nohand"></script>
@@ -847,7 +847,7 @@ main.main-cp, main.main-wide{max-width:none !important;padding-left:24px !import
    repo) expects of an engine: state, render(), goto(), authStatus(), logout(), setAdminToken(),
    setTraineeToken(), submitLogin() and resumeWhereLeftOff().
    ============================================================ */
-const APP_BUILD = "2026.11.28-1";
+const APP_BUILD = "2026.12.29-1";
 const PORTAL_HOME = "https://cm-training-activity.pages.dev/";
 const LOGO_FULL_SRC = "/js/lsh-logo-dark.png";
 const COURSE = window.LN_COURSE;
@@ -1049,14 +1049,11 @@ function stepsOf(d){
     out.push(...modSteps(m)); });
   // ✍️ then the day's checks, all the questions in one place (the Knowledge Check, and the Process Questions where a day has them)
   mods.filter(IS_CHECK).forEach((m) => out.push(...modSteps(m)));
-  // 📚 then the Knowledge Base (its button opens it), and END of Module
-  out.push({ type: "kb", title: "Knowledge Base" });
+  // the last deck's button is 🏁 END of Module
   return out;
 }
 // the day's questions (the Knowledge Check, the Process Questions): they come last, together
 const IS_CHECK = (m) => (m.kind === "practice" && /knowledge check/i.test(m.title || "")) || m.kind === "questions";
-// 📚 the LSH Knowledge Base, opened through the Training Portal's sign-in (as the Foundational Training opens it)
-const KB_URL = "https://cm-training-activity.pages.dev/api/launch?tool=kb";
 // ✍️ The day's Knowledge Check: it is linked from the last step and must be finished before the module can end.
 const IS_KC = (m) => m.kind === "practice" && /knowledge check/i.test(m.title || "");
 function kcOf(d){ return stepMods(d).find(IS_KC); }
@@ -1188,7 +1185,7 @@ function openVideos(day, id){
   if(!state.isAdmin && state.trainee && CSVideos.unlocked(mm)){ const dp = state.trainee.dayProgress, q = Object.assign({}, dp[d.day] || {}); q.modules = Object.assign({}, q.modules || {}, { [m.id]: true }); dp[d.day] = q; saveTrainee(); }
 }
 function dayStatusLine(d, st, sc){
-  if(state.isAdmin) return `<b>${stepMods(d).length}</b> modules · <b>${d.topics.length}</b> topics`;
+  if(state.isAdmin) return `<b>${stepMods(d).length}</b> module${stepMods(d).length === 1 ? "" : "s"} · <b>${d.topics.length}</b> topics`;
   const x = sc && sc.days.find((y) => y.day === d.day);
   if(x && typeof x.score === "number") return `Lesson score <b>${x.score}%</b> · ${x.result === "Passed" ? "✓ passed" : x.result === "Needs work" ? `${CSScore.PASS}% to pass` : "in progress"}`;
   if(st === "open") return `<b>${dayCount(d)}/${stepMods(d).length}</b> modules done`;
@@ -1200,32 +1197,6 @@ function ktBanner(){
   const m = d.modules.find((x) => x.kind === "tools");
   return `<div class="kt-card"><span class="kt-card-ic" aria-hidden="true">🧰</span><div><b>Know Your Tools</b><small>Every tool the Closing Specialist uses, and the ones to open every time you log in.</small></div>
     <button type="button" class="btn btn-ghost" onclick="openModule(${d.day},'${m.id}')">Review</button></div>`;
-}
-function statsBand(sc){
-  const n = COURSE.days.length;
-  if(state.isAdmin){
-    const mods = COURSE.days.reduce((a, d) => a + d.modules.length, 0), px = COURSE.days.reduce((a, d) => a + d.modules.filter((m) => m.kind === "practice").length, 0);
-    return `<aside class="dash-band" aria-label="Course at a glance">
-      <div class="db-stat"><b>${n}</b><span>Lessons</span></div>
-      <div class="db-stat"><b>${mods}</b><span>Modules</span></div>
-      ${HAS_PRACTICE ? `<div class="db-stat"><b>${px}</b><span>Practice sessions &amp; simulations</span></div>
-      <div class="db-stat"><b>${CSScore.PASS}%</b><span>Pass mark</span><small>On every graded piece</small></div>` : ""}
-      <button type="button" class="db-stat db-score" onclick="CSScore.openAdmin()"><b>🏅 Scorecards</b><span>The batch</span><small>Each trainee's lessons and result →</small></button>
-    </aside>`;
-  }
-  const all = sc.days.flatMap((x) => x.pieces);
-  const avgOf = (k) => { const v = all.filter((p) => p.kind === k && typeof p.score === "number").map((p) => p.score); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
-  const px = all.filter((p) => p.kind === "practice"), pxRun = px.filter((p) => typeof p.score === "number").length;
-  const pct = Math.round(sc.daysDone / n * 100), pr = avgOf("practice"), cw = avgOf("case");
-  const pc = (v) => v == null ? "—" : v + "%";
-  return `<aside class="dash-band" aria-label="Your progress">
-    <div class="db-stat"><b>${pct}%</b><span>Program complete</span></div>
-    ${HAS_PRACTICE ? `<div class="db-stat"><b>${pc(sc.average)}</b><span>Average lesson score</span><small>Pass mark ${CSScore.PASS}%</small></div>` : ""}
-    <div class="db-stat"><b>${sc.daysDone} / ${n}</b><span>Lessons completed</span></div>
-    ${HAS_PRACTICE ? `<div class="db-stat"><b>${pc(pr)}</b><span>Practice &amp; simulations</span><small>${pxRun} of ${px.length} run · best scores</small></div>
-    <div class="db-stat"><b>${pc(cw)}</b><span>Lien Desk case work</span><small>Automated grader</small></div>` : ""}
-    <button type="button" class="db-stat db-score" onclick="goto('scorecard')"><b>${HAS_PRACTICE ? pc(sc.average) : `${sc.daysDone}/${n}`}</b><span>🏅 My Score Card</span><small>${esc(sc.result)}${HAS_PRACTICE ? ` · ${sc.piecesPassed}/${sc.piecesTotal} graded pieces passed` : ""} →</small></button>
-  </aside>`;
 }
 function viewDashboard(){
   const sc = state.isAdmin ? null : CSScore.compute(state.trainee, state.progress);
@@ -1245,7 +1216,7 @@ function viewDashboard(){
       </div>
       ${videoMods(d).length || labMods(d).length ? `<div class="dc-foot-row">${videoMods(d).length ? `<button class="dc-foot" onclick="openVideos(${d.day})">🎬 Videos <span>· ${videoMods(d).length}</span></button>` : ""}${labMods(d).length ? `<button class="dc-foot dc-lab" onclick="${labMods(d).length === 1 ? `goto('lab','${labMods(d)[0].id}')` : `goto('practice')`}">🧪 Practice Lab <span>· ${labMods(d).length}</span></button>` : ""}</div>` : ""}
     </article>`;
-  }).join("")}</div>` + statsBand(sc);
+  }).join("")}</div>`;
 }
 /* ---------- 🧪 the Practice Lab (as in EA / PA and CM): every day's simulations, on their own page ---------- */
 function labStatus(m){
@@ -1404,13 +1375,6 @@ function viewPlayer(){
     chipExtra = "";
   } else if(s.type === "activity"){
     const m = s.module; head = `Skill Activity: ${actTitle(m)}`; chip = "🎯 Skill Activity"; body = activityHtml(m, d, i);
-  } else if(s.type === "kb"){
-    head = "Knowledge Base"; chip = "📚 Knowledge Base";
-    body = `<div class="sa-link"><div class="sa-card kb-card">
-      <p class="sa-eye">📚 Knowledge Base · Lesson ${d.day}</p>
-      <h3>Look it up in the LSH Knowledge Base</h3>
-      <p class="sa-line">Procedures, templates and reference documents, and anything else the team knows. Press <b>📚 Knowledge Base ↗</b> below to open it in a new tab, then <b>🏁 END of Module</b>.</p>
-    </div></div>`;
   } else if(s.type === "module"){
     const m = s.module;
     if(s.slide != null){ state.slideAt = state.slideAt || {}; state.slideAt[m.id] = s.slide; }
@@ -1431,7 +1395,7 @@ function viewPlayer(){
   }
   return `<div class="player">
     <div class="player-main">
-      <section class="stage stage-${s.type === "activity" ? "module stage-activity" : s.type === "kb" ? "module stage-kb" : s.type}">
+      <section class="stage stage-${s.type === "activity" ? "module stage-activity" : s.type}">
         <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
         <h1 class="stage-title" title="${esc(head)}">${esc(head)}</h1>
         ${banner ? `<div class="stage-banner">${esc(banner)}</div>` : ""}
@@ -1445,7 +1409,6 @@ function viewPlayer(){
         <span class="mono step-count">Step ${i + 1} of ${steps.length}</span>
         <button class="btn btn-ghost pb-full" onclick="stageFullScreen()">⛶ Full screen</button>
         <button class="btn btn-ghost pb-pres" onclick="openPresenter()">🖥 Presenter view</button>
-        ${s.type === "kb" ? `<a class="btn btn-orange kb-btn" href="${KB_URL}" target="_blank" rel="noopener">📚 Knowledge Base ↗</a>` : ""}
         ${s.type === "activity" && i < steps.length - 1 ? `<button class="btn btn-primary next-btn" onclick="stepTo(${i + 1});startActivity('${s.module.id}',${i + 1})">🧪 Practice Lab →</button>` : i < steps.length - 1 ? `<button class="btn btn-primary next-btn" onclick="stepTo(${i + 1})">Next →</button>` : (kcDone(d) || (s.type === "module" && IS_KC(s.module)) ? `<button class="btn btn-primary next-btn" onclick="endModule()">🏁 END of Module</button>` : `<button class="btn btn-primary next-btn" onclick="endModule()">✍️ Knowledge Check first →</button>`)}
       </div>
     </div>
