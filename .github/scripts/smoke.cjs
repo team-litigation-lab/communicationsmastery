@@ -137,10 +137,10 @@ const nextStep = async (pg) => {
       await p.waitForSelector('.day-card');
       assert.equal(await p.locator(`#day-${day}.mc-done`).count(), hasLab ? 0 : 1, `day ${day} ${hasLab ? 'waits for its case activity' : 'shows as completed'}`);
     }
-    // 🧊 Ice Breakers: a tab of their own, nine cards, each playing its activity; no lesson has one.
+    // 🧊 Ice Breakers: a tab of their own, ten cards, each playing its activity; no lesson has one.
     await p.click('.nav button:has-text("Ice Breakers")'); await p.waitForSelector('.ice-card');
-    assert.equal(await p.locator('.ice-card').count(), 9); await noSideScroll(p, `${tag} ice breakers`);
-    for (let k = 0; k < 9; k++) {
+    assert.equal(await p.locator('.ice-card').count(), 10); await noSideScroll(p, `${tag} ice breakers`);
+    for (let k = 0; k < 10; k++) {
       await p.click(`.ice-card >> nth=${k}`);
       await p.frameLocator('#ice-frame iframe').locator('button').first().waitFor({ state: 'attached', timeout: 15000 });
       await noSideScroll(p, `${tag} ice breaker ${k + 1}`);

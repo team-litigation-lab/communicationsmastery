@@ -650,7 +650,8 @@ window.LN_COURSE.icebreakers = [
   { id: "wire-desk", icon: "💬", title: "Wire Desk", skill: "Reported Speech", note: "Turn direct quotes into reported speech, block by block." },
   { id: "speak-the-rhythm", icon: "🥁", title: "Speak the Rhythm", skill: "Rhythm & Stress", note: "Listen to a line, then say it with the same rhythm.", mic: true },
   { id: "cut-the-fluff", icon: "✂️", title: "Cut the Fluff", skill: "Thought Organization", note: "Plan three points and give a clear answer in 45 seconds.", mic: true },
-  { id: "inbox-inspector", icon: "📧", title: "Inbox Inspector", skill: "Email Writing", note: "Check each email before it leaves the firm: send it, fix it or escalate it." }
+  { id: "inbox-inspector", icon: "📧", title: "Inbox Inspector", skill: "Email Writing", note: "Check each email before it leaves the firm: send it, fix it or escalate it." },
+  { id: "air-burst", icon: "💨", title: "Air-Burst Arcade", skill: "Aspiration", note: "Spot the puff of air in a word, then say the sentence with it.", mic: true }
 ];
 
 /* The embeddable address for a share link. Returns "" for anything that isn't
