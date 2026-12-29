@@ -19,7 +19,7 @@ const signIn = async (p) => {
   const browser = await chromium.launch();
   const page = async () => {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
-    await ctx.route(/canva\.com|lshtraining\.workers\.dev|drive\.google\.com|fonts\.(googleapis|gstatic)\.com|pages\.dev/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+    await ctx.route(/canva\.com|drive\.google\.com|fonts\.(googleapis|gstatic)\.com|pages\.dev/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
     return ctx.newPage();
   };
   // a replacement address saved for one module (another module's own address, so it differs from the default)

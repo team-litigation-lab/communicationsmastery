@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verb Verdict - Subject-Verb Agreement Game</title>
+<!-- Tab icon: a small pixel gavel, stored right here as text so no image file is needed -->
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAAADFBMVEX/6qD/yTzpklY6Knqu+3J4AAAARElEQVR42mP8z4AKmBgGRICFIYyBgYGBYRVFZoQOEr9AACOU/j/A7vg/4OGxmoGBgQERO2SYwTjI0ik8pQ6QOwZLeAAAdfsI21fTCXgAAAAASUVORK5CYII=">
+<style>
+/* ===== 1. COLORS: change these to re-theme the whole game ===== */
+:root {
+  --night: #15102a;   /* page background */
+  --panel: #241b45;   /* game cabinet    */
+  --line:  #6c5ce0;   /* pixel borders   */
+  --text:  #f4f0ff;
+  --soft:  #bdb2e8;   /* quieter text    */
+  --pad:   #ffeaa0;   /* yellow legal pad */
+  --ink:   #1b1440;   /* dark text on bright colors */
+  --blue:  #5cc8ff;
+  --gold:  #ffc93c;
+  --green: #4be38a;
+  --red:   #ff7a7a;
+}
+
+/* ===== 2. PAGE AND CABINET ===== */
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body {
+  min-height: 100vh; display: grid; place-items: center; padding: 10px;
+  color: var(--text);
+  background: repeating-linear-gradient(0deg, #15102a 0 3px, #110c23 3px 6px);
+  font: bold 16px/1.4 Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace;
+}
+#cabinet {
+  position: relative; width: min(960px, 100%); min-height: min(620px, calc(100vh - 20px));
+  display: flex; flex-direction: column; padding: 18px 26px;
+  background: var(--panel); border: 6px solid var(--line);
+  box-shadow: inset 0 0 0 4px var(--night);
+}
+.screen { flex: 1; display: flex; flex-direction: column; }
+canvas { image-rendering: pixelated; display: block; }
+
+/* ===== 3. BUTTONS ===== */
+button {
+  font: inherit; color: var(--ink); background: var(--blue); cursor: pointer;
+  padding: 10px 18px; border: 4px solid var(--night);
+  box-shadow: 0 6px 0 var(--night); transition: transform .05s, box-shadow .05s;
+}
+button:hover:not(:disabled) { filter: brightness(1.12); }
+button:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--night); }
+button:focus-visible, input:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+button:disabled { cursor: default; }
+.gold { background: var(--gold); }
+.small { padding: 4px 10px; font-size: 14px; box-shadow: 0 4px 0 var(--night); }
+.row { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+/* ===== 4. START SCREEN ===== */
+#start { align-items: center; justify-content: center; gap: 14px; text-align: center; }
+#title { width: min(700px, 100%); height: auto; }
+#start p { max-width: 76ch; margin: 0 auto; }
+#start .topic { color: var(--gold); font-size: 20px; }
+input {
+  font: inherit; font-size: 18px; width: 260px; margin-top: 8px; padding: 8px 12px; text-align: center;
+  color: var(--ink); background: var(--pad); border: 4px solid var(--night);
+}
+#startBtn { font-size: 26px; padding: 12px 48px; animation: glow 1.4s steps(4) infinite alternate; }
+@keyframes glow {
+  from { box-shadow: 0 6px 0 var(--night), 0 0 0 4px var(--gold); }
+  to   { box-shadow: 0 6px 0 var(--night), 0 0 28px 8px var(--gold); }
+}
+#howTo { display: flex; align-items: center; gap: 24px; text-align: left; max-width: 640px; }
+#levelPick { gap: 12px; margin: 8px 0 10px; }
+#levelPick button { font-size: 14px; padding: 8px 14px; background: var(--night); color: var(--text); border-color: var(--line); }
+#levelPick button[aria-pressed="true"] { background: var(--blue); color: var(--ink); }
+#levelNote { color: var(--soft); font-size: 14px; }
+.keys { color: var(--soft); font-size: 14px; }
+
+/* ===== 5. THE GAVEL (slams when you answer) ===== */
+.gavel { position: relative; width: 84px; height: 62px; flex: none; }
+.gavel canvas { width: 78px; height: 36px; transform: rotate(12deg); transform-origin: 100% 60%; }
+.gavel::after { content: ""; position: absolute; left: 0; bottom: 0; width: 48px; height: 12px; background: var(--gold); }
+.gavel.slam canvas { animation: slam .35s steps(5); }
+@keyframes slam { 0% { transform: rotate(45deg); } 45% { transform: rotate(-9deg); } 100% { transform: rotate(12deg); } }
+
+/* ===== 6. GAMEPLAY SCREEN ===== */
+#hud { display: flex; align-items: center; gap: 22px; font-size: 15px; }
+#hudName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+#hud b { color: var(--gold); }
+#hud .push { margin-left: auto; }
+#bar { display: flex; gap: 8px; height: 12px; margin: 12px 0; }   /* one piece per level */
+#bar div { background: var(--night); }
+#bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .3s steps(6); }
+#levelRow { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
+#levelName { color: var(--blue); font-size: 15px; }
+#prompt { font-size: 18px; outline: none; }
+#pad {
+  min-height: 176px; margin: 14px 0 20px; padding: 16px 22px 16px 46px;
+  display: flex; flex-direction: column; justify-content: center;
+  color: var(--ink); font-size: 25px; line-height: 1.6; border: 4px solid var(--night);
+  background: linear-gradient(90deg, transparent 28px, #e0566b 28px 31px, transparent 31px), var(--pad);
+}
+#pad.word { text-align: center; }
+#pad.word #sentence { font-size: 46px; line-height: 1.3; }
+#clue { font-size: 16px; }
+.blank { display: inline-block; min-width: 90px; text-align: center; border-bottom: 4px solid var(--ink); line-height: 1.2; }
+.blank.filled { background: var(--green); padding: 0 8px; }
+.choice { font-size: 20px; min-width: 210px; position: relative; }
+.choice kbd { font: inherit; font-size: 13px; margin-right: 8px; }
+#pad .choice { min-width: 0; padding: 0 8px; font-size: inherit; line-height: 1.35; box-shadow: 0 4px 0 var(--night); }
+.choice.right { background: var(--green); }
+.choice.wrong { background: var(--red); text-decoration: line-through; }
+.choice.dim   { opacity: .55; }
+.shake { animation: shake .3s steps(6); }
+@keyframes shake { 25% { transform: translateX(-7px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+#feedback { margin-top: 18px; padding: 12px 18px; background: var(--night); border-left: 8px solid var(--green); display: flex; gap: 20px; align-items: center; }
+#feedback.bad { border-color: var(--red); }
+#feedback > div { flex: 1; }
+#verdict { font-size: 19px; color: var(--green); }
+.bad #verdict { color: var(--red); }
+#takeaway { font-weight: normal; }
+.pixel { position: fixed; width: 9px; height: 9px; pointer-events: none; z-index: 9; }
+
+/* The divider shown before each level */
+#divider { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+#dDone { background: var(--green); color: var(--ink); padding: 6px 18px; }
+#dNumber { color: var(--blue); font-size: 22px; }
+#dName { color: var(--gold); font-size: 42px; line-height: 1.2; }
+#dName::before, #dName::after { content: ""; display: block; height: 8px; margin: 16px auto; width: 420px; max-width: 80vw;
+  background: repeating-linear-gradient(90deg, var(--line) 0 16px, transparent 16px 24px); }
+
+/* ===== 7. PAUSE AND RESET BOXES ===== */
+.box { position: absolute; inset: 0; background: rgba(21, 16, 42, .95); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+.box h2 { font-size: 44px; color: var(--gold); }
+
+/* ===== 8. RESULTS CARD ===== */
+#results { gap: 14px; }
+#results .row { margin-top: auto; }   /* keeps the buttons at the bottom */
+#rHead { display: flex; justify-content: space-between; align-items: end; gap: 20px; border-bottom: 4px solid var(--line); padding-bottom: 8px; }
+#rName { font-size: 26px; overflow-wrap: anywhere; }
+#rDate { white-space: pre; text-align: right; }
+#rDate, #rTopic { color: var(--soft); font-size: 14px; }
+#rStats { display: flex; gap: 14px; text-align: center; }
+#rStats div { flex: 1; background: var(--night); padding: 8px; }
+#rStats strong { display: block; font-size: 32px; line-height: 1.2; color: var(--blue); }
+#rStats .badge { background: var(--gold); color: var(--ink); }
+#rStats .badge strong { color: var(--ink); }
+#results h3 { color: var(--gold); font-size: 17px; }
+#rMissed { list-style: square; padding-left: 20px; font-size: 14px; line-height: 1.35; }
+#rMissed li { margin-bottom: 5px; break-inside: avoid; }
+#rMissed span { font-weight: normal; }
+#rMissed.many { columns: 2; column-gap: 34px; }
+#rMissed.many li { margin-bottom: 3px; }
+#rMissed.many span { display: none; }  /* long list: titles only, so it fits one screenshot */
+
+/* short laptop screens: tighten the spacing so nothing scrolls */
+@media (max-height: 640px) and (min-width: 641px) {
+  #cabinet { padding: 10px 26px; } #bar { margin: 8px 0; } #levelRow { margin-top: 10px; }
+  #pad { min-height: 160px; margin: 8px 0 14px; padding-top: 10px; padding-bottom: 10px; font-size: 23px; }
+  #feedback { margin-top: 14px; padding: 8px 18px; } #start { gap: 9px; }
+  #results { gap: 8px; } #rMissed { line-height: 1.25; } #rMissed.many li { margin-bottom: 1px; }
+}
+/* phones */
+@media (max-width: 640px) { #cabinet { min-width: 0; } #hud .push { margin-left: 0; } #pad { padding-left: 38px; padding-right: 10px; }
+  #pad.word #sentence { font-size: 30px; } .choice { min-width: 130px; } #feedback { flex-direction: column; align-items: stretch; }
+  #dName { font-size: 28px; } #dName::before, #dName::after { width: 240px; } #rHead { flex-direction: column; align-items: start; } #rDate { text-align: left; }
+  #rStats div { flex: 1 1 100%; } #rMissed.many { columns: 1; }
+}
+@media (max-width: 640px) { #cabinet { padding: 12px; } #hud { flex-wrap: wrap; gap: 8px 14px; } #pad { font-size: 19px; } #rStats { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="cabinet">
+
+  <!-- START SCREEN -->
+  <section id="start" class="screen">
+    <h1 aria-label="Verb Verdict"><canvas id="title"></canvas></h1>
+    <p class="topic" id="topic"></p>
+    <div id="howTo">
+      <div class="gavel"><canvas></canvas></div>
+      <p>HOW TO PLAY: Read each case, find the true subject, and pick the answer that agrees with it.</p>
+    </div>
+    <label>TRAINEE NAME (optional)<br><input id="nameInput" maxlength="24" placeholder="Player" autocomplete="off"></label>
+    <div>
+      <p>START FROM</p>
+      <div id="levelPick" class="row"></div>
+      <p id="levelNote" aria-live="polite"></p>
+    </div>
+    <button id="startBtn" class="gold">START</button>
+    <p class="keys">Mouse, or number keys / arrows + Enter. P = pause, R = reset, M = mute</p>
+  </section>
+
+  <!-- GAMEPLAY SCREEN -->
+  <section id="game" class="screen" hidden>
+    <div id="hud">
+      <span id="hudName"></span>
+      <span>SCORE <b id="hudScore">0</b></span>
+      <span>CASE <b id="hudProgress"></b></span>
+      <span>STREAK <b id="hudStreak">0</b></span>
+      <button id="muteBtn" class="small push">SOUND: ON</button>
+      <button id="pauseBtn" class="small">PAUSE</button>
+      <button id="resetBtn" class="small">RESET</button>
+    </div>
+    <div id="bar"></div>
+
+    <!-- LEVEL DIVIDER (shown before each level) -->
+    <div id="divider" hidden>
+      <p id="dDone"></p>
+      <p id="dNumber"></p>
+      <h2 id="dName"></h2>
+      <p id="dInfo"></p>
+      <button id="beginBtn" class="gold"></button>
+    </div>
+
+    <div id="playArea">
+    <div id="levelRow">
+      <div class="gavel" id="gameGavel"><canvas></canvas></div>
+      <div><p id="levelName"></p><h2 id="prompt" tabindex="-1"></h2></div>
+    </div>
+    <div id="pad"><p id="sentence"></p><p id="clue"></p></div>
+    <div id="choices" class="row"></div>
+    <div id="feedback" hidden>
+      <div aria-live="polite"><p id="verdict"></p><p id="takeaway"></p></div>
+      <button id="nextBtn" class="gold">NEXT</button>
+    </div>
+    </div><!-- end of playArea -->
+  </section>
+
+  <!-- RESULTS CARD -->
+  <section id="results" class="screen" hidden>
+    <div id="rHead">
+      <div><p id="rTopic"></p><h2 id="rName"></h2></div>
+      <p id="rDate"></p>
+    </div>
+    <div id="rStats">
+      <div>SCORE<strong id="rScore"></strong><span id="rCount"></span></div>
+      <div>ACCURACY<strong id="rAccuracy"></strong><span id="rFirst"></span></div>
+      <div class="badge">RANK<strong id="rRank"></strong><span id="rRankNote"></span></div>
+    </div>
+    <div><h3 id="rMissedTitle"></h3><ul id="rMissed"></ul></div>
+    <div class="row">
+      <button id="retryBtn" class="gold">RETRY MISSED ITEMS</button>
+      <button id="againBtn">PLAY AGAIN</button>
+      <button id="resultsResetBtn">RESET</button>
+    </div>
+  </section>
+
+  <!-- PAUSE BOX (sits on top of the game) -->
+  <section id="pause" class="box" role="dialog" aria-label="Paused" hidden>
+    <h2>PAUSED</h2>
+    <div class="row">
+      <button id="resumeBtn" class="gold">RESUME</button>
+      <button id="restartBtn">RESTART</button>
+    </div>
+  </section>
+
+  <!-- RESET BOX (asks first, so a stray click can't wipe a score) -->
+  <section id="resetBox" class="box" role="dialog" aria-label="Reset the game?" hidden>
+    <h2>START OVER?</h2>
+    <p>Your score and progress will be cleared.</p>
+    <div class="row">
+      <button id="keepBtn" class="gold">KEEP PLAYING</button>
+      <button id="yesResetBtn">YES, RESET</button>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ======================================================================
+   LESSON_DATA  -  EDIT THIS PART TO CHANGE THE LESSON
+   ----------------------------------------------------------------------
+   concepts: the rules. Each has a title and a 1-sentence takeaway.
+   levels:   the rounds. "play" = how many cases are drawn each game.
+             The game uses cases this browser has not shown yet, and
+             covers different concepts first. For attempts with no
+             repeats, list at least 2 x "play" cases (3 x for three).
+   Case types:
+     sort    -> word + answer ("Singular" or "Plural")
+     subject -> put [square brackets] around each clickable word
+     verb    -> put ___ where the verb goes; list the RIGHT verb FIRST
+                (the game shuffles the buttons for you)
+   Optional on any case:  clue: "extra hint shown under the sentence"
+                          takeaway: "replaces the concept's takeaway"
+   ====================================================================== */
+const LESSON_DATA = {
+  topic: "Subject-Verb Agreement for Legal Virtual Assistants",
+
+  concepts: {
+    n1: { title: "Singular nouns that end in S", takeaway: "Some nouns end in S but are usually singular, so do not let the ending fool you into using a plural verb." },
+    n2: { title: "Plural-only nouns", takeaway: "Some nouns only have a plural form, with or without a final S, so they take a plural verb." },
+    n3: { title: "Plurals from other languages", takeaway: "Latin and Greek nouns often keep their original plural endings, such as criterion / criteria and crisis / crises." },
+    n4: { title: "Same form for singular and plural", takeaway: "Nouns like counsel, series, and headquarters look identical in singular and plural, so let the meaning decide." },
+    n5: { title: "Pronouns", takeaway: "He, she, and it are always singular, while we, they, and you follow plural verb forms." },
+    r1: { title: "Rule 1: Interrupting phrases", takeaway: "A phrase that comes between a subject and its verb does not affect the agreement." },
+    r2: { title: "Rule 2: Two singulars with or / nor", takeaway: "Two singular subjects joined by or, either/or, or neither/nor take a singular verb." },
+    r3: { title: "Rule 3: Closest subject wins", takeaway: "In an either/or or neither/nor sentence, the verb agrees with the noun or pronoun closest to it." },
+    r4: { title: "Rule 4: Subjects joined by and", takeaway: "Two or more subjects connected by and generally take a plural verb." },
+    r4x:{ title: "Rule 4 exceptions: Fixed pairs", takeaway: "Set phrases like breaking and entering, assault and battery, and law and order take a singular verb." },
+    r5: { title: "Rule 5: Portions", takeaway: "With portion words like a portion or a majority, the noun after 'of' decides the verb." },
+    r6: { title: "Rule 6: Here and there", takeaway: "When a sentence uses here or there, the true subject follows the verb." },
+    r7: { title: "Rule 7: Money, time, distance", takeaway: "Sums of money, periods of time, and distances take a singular verb when considered as one unit." },
+    r8: { title: "Rule 8: Collective nouns", takeaway: "A collective noun like jury is singular when it acts as one unit and plural when its members act as individuals." },
+    r9: { title: "Rule 9: Subjunctive mood", takeaway: "Wishes, requests, and contrary-to-fact statements pair a singular subject with what looks like a plural verb." },
+    r10:{ title: "Rule 10: One subject, many verbs", takeaway: "When one subject has more than one verb, every verb must agree with that subject." },
+    r11:{ title: "Rule 11: Each, neither, everyone", takeaway: "Words like each, either, neither, everyone, and no one are singular and need a singular verb." },
+    r12:{ title: "Rule 12: Abstract and uncountable nouns", takeaway: "Abstract and uncountable nouns, like evidence and information, count as singular subjects." },
+    r13:{ title: "Rule 13: The number vs. a number", takeaway: "'The number' is singular, but 'a number' works like 'several' and takes a plural verb." },
+    r14:{ title: "Rule 14: One of those who", takeaway: "After 'one of the' plus a plural noun, the verb following who, which, or that is plural." },
+    r15:{ title: "Rule 15: Together with, as well as", takeaway: "Additions like together with, as well as, and accompanied by do not make the subject plural the way 'and' does." },
+    r16:{ title: "Rule 16: Inverted sentences", takeaway: "After openers like 'in no event' or 'rarely', the verb comes first and must agree with the subject that follows it." },
+    r17:{ title: "Rule 17: Titles and business names", takeaway: "One title, business name, or nation takes a singular verb even if its name looks plural." },
+    r18:{ title: "Rule 18: The + adjective", takeaway: "'The' plus an adjective that names a whole group of people, like the injured, takes a plural verb." },
+    r19:{ title: "Rule 19: Actions as subjects", takeaway: "When an action (to + verb, or verb + -ing) is the subject, it takes a singular verb." },
+    r20:{ title: "Rule 20: Linking verbs", takeaway: "A linking verb agrees with its subject, not with the noun that comes after the verb." }
+  },
+
+  levels: [
+    { name: "NOUN DOCKET", type: "sort", play: 30,
+      prompt: "Does this word take a singular or a plural verb?",
+      cases: [
+        { concept: "n1", word: "TRESPASS", answer: "Singular", clue: "entering property without permission" },
+        { concept: "n1", word: "DURESS", answer: "Singular", clue: "unlawful pressure to act" },
+        { concept: "n1", word: "WITNESS", answer: "Singular" },
+        { concept: "n1", word: "PROCESS", answer: "Singular", clue: "as in service of process" },
+        { concept: "n1", word: "REDRESS", answer: "Singular", clue: "a remedy for a wrong" },
+        { concept: "n1", word: "ETHICS", answer: "Singular", clue: "the field of study" },
+        { concept: "n1", word: "HABEAS CORPUS", answer: "Singular" },
+        { concept: "n1", word: "STARE DECISIS", answer: "Singular", clue: "following precedent" },
+        { concept: "n1", word: "ACTUS REUS", answer: "Singular", clue: "the guilty act" },
+        { concept: "n1", word: "LIS PENDENS", answer: "Singular", clue: "notice of a pending lawsuit over property" },
+        { concept: "n2", word: "DAMAGES", answer: "Plural", clue: "meaning money awarded by a court" },
+        { concept: "n2", word: "PROCEEDS", answer: "Plural", clue: "meaning money from a sale" },
+        { concept: "n2", word: "PREMISES", answer: "Plural", clue: "meaning land and buildings" },
+        { concept: "n2", word: "ARREARS", answer: "Plural", clue: "meaning overdue payments" },
+        { concept: "n2", word: "GOODS", answer: "Plural", clue: "meaning merchandise" },
+        { concept: "n2", word: "ARMS", answer: "Plural", clue: "meaning weapons" },
+        { concept: "n2", word: "POLICE", answer: "Plural" },
+        { concept: "n2", word: "EARNINGS", answer: "Plural", clue: "meaning income" },
+        { concept: "n2", word: "BELONGINGS", answer: "Plural", clue: "meaning personal property" },
+        { concept: "n2", word: "VALUABLES", answer: "Plural", clue: "meaning items of worth" },
+        { concept: "n3", word: "MEMORANDUM", answer: "Singular" },
+        { concept: "n3", word: "MEMORANDA", answer: "Plural" },
+        { concept: "n3", word: "ADDENDUM", answer: "Singular" },
+        { concept: "n3", word: "ADDENDA", answer: "Plural" },
+        { concept: "n3", word: "DICTUM", answer: "Singular" },
+        { concept: "n3", word: "DICTA", answer: "Plural" },
+        { concept: "n3", word: "APPENDIX", answer: "Singular" },
+        { concept: "n3", word: "APPENDICES", answer: "Plural" },
+        { concept: "n3", word: "ERRATA", answer: "Plural", clue: "meaning errors to be corrected" },
+        { concept: "n3", word: "CRITERIA", answer: "Plural" },
+        { concept: "n3", word: "ANALYSES", answer: "Plural" },
+        { concept: "n3", word: "HYPOTHESIS", answer: "Singular" },
+        { concept: "n3", word: "SUBPOENA", answer: "Singular", takeaway: "Some Latin words have been anglicized and simply add S for the plural: one subpoena, two subpoenas." },
+        { concept: "n4", word: "COUNSEL", answer: "Singular", clue: "one attorney for the defense" },
+        { concept: "n4", word: "COUNSEL", answer: "Plural", clue: "all the attorneys for the defense" },
+        { concept: "n4", word: "HEADQUARTERS", answer: "Singular", clue: "one company's main office" },
+        { concept: "n4", word: "HEADQUARTERS", answer: "Plural", clue: "the main offices of two companies" },
+        { concept: "n4", word: "MEANS", answer: "Singular", clue: "a means of payment" },
+        { concept: "n4", word: "MEANS", answer: "Plural", clue: "all lawful means" },
+        { concept: "n4", word: "SERIES", answer: "Singular", clue: "a series of payments" },
+        { concept: "n4", word: "SERIES", answer: "Plural", clue: "two series of hearings" },
+        { concept: "n5", word: "IT", answer: "Singular", clue: "the court" },
+        { concept: "n5", word: "SHE", answer: "Singular", clue: "the judge" },
+        { concept: "n5", word: "THEY", answer: "Plural", clue: "the parties" },
+        { concept: "n5", word: "WE", answer: "Plural", clue: "the jurors, speaking together" },
+        { concept: "n5", word: "YOU", answer: "Plural", clue: "speaking to a witness" },
+        { concept: "r12", word: "LITIGATION", answer: "Singular" },
+        { concept: "r12", word: "PERJURY", answer: "Singular" },
+        { concept: "r12", word: "HEARSAY", answer: "Singular" },
+        { concept: "r12", word: "BAIL", answer: "Singular" },
+        { concept: "n1", word: "LACHES", answer: "Singular", clue: "unreasonable delay in bringing a claim" },
+        { concept: "n1", word: "CONSENSUS", answer: "Singular", clue: "general agreement" },
+        { concept: "n2", word: "QUARTERS", answer: "Plural", clue: "meaning lodgings" },
+        { concept: "n2", word: "CREDENTIALS", answer: "Plural", clue: "meaning proof of qualifications" },
+        { concept: "n3", word: "CRITERION", answer: "Singular" },
+        { concept: "n3", word: "PARENTHESES", answer: "Plural" },
+        { concept: "n4", word: "CROSSROADS", answer: "Singular", clue: "one crossroads where the crash happened" },
+        { concept: "n4", word: "CROSSROADS", answer: "Plural", clue: "several crossroads near the crime scene" },
+        { concept: "n5", word: "HE", answer: "Singular", clue: "the bailiff" },
+        { concept: "r12", word: "ADVICE", answer: "Singular", clue: "as in legal advice" }
+      ] },
+
+    { name: "FIND THE TRUE SUBJECT", type: "subject", play: 30,
+      prompt: "Which word is the true subject of the sentence?",
+      cases: [
+        { concept: "r1", text: "The [plaintiff], along with six corporate [subsidiaries], is filing for [relief].", answer: "plaintiff" },
+        { concept: "r6", text: "There are three outstanding [liens] on the [settlement].", answer: "liens" },
+        { concept: "r6", text: "Here are the verified [copies] for counsel's [signature].", answer: "copies" },
+        { concept: "r11", text: "[Each] of the named [defendants] has filed an [answer].", answer: "Each" },
+        { concept: "r13", text: "The [number] of [interrogatories] served by defense counsel exceeds the statutory [limit].", answer: "number" },
+        { concept: "r15", text: "The managing [partner], accompanied by two junior [associates], is attending the status [conference].", answer: "partner" },
+        { concept: "r16", text: "Rarely has the appellate [bench] overturned a discretionary [ruling] of this [nature].", answer: "bench" },
+        { concept: "r19", text: "[Reviewing] thousands of medical [pages] is tedious but necessary.", answer: "Reviewing" },
+        { concept: "r20", text: "The main [issue] during [depositions] was the [discrepancies] in the driver's logbook.", answer: "issue" },
+        { concept: "r7", text: "Individual dollar [bills] were recovered at the crime [scene].", answer: "bills", takeaway: "Individual bills are separate items, not one lump sum, so they take a plural verb." },
+        { concept: "r8", text: "The jury [members] are divided on [liability].", answer: "members", takeaway: "Adding the word members after a collective noun makes the subject clearly plural." },
+        { concept: "r8", text: "The staff [members] are deciding how they want to [vote].", answer: "members", takeaway: "Adding the word members after a collective noun makes the subject clearly plural." },
+        // The sentences below are extra practice, not from the slides
+        { concept: "r1", text: "Under the new [policy], the [terms] of the [settlement] are confidential.", answer: "terms" },
+        { concept: "r1", text: "At the [hearing], the [attorney] for the two [defendants] was late.", answer: "attorney" },
+        { concept: "r1", text: "In this [contract], the [signatures] on the last [page] are missing.", answer: "signatures" },
+        { concept: "r1", text: "In this [case], the [testimony] of both [witnesses] supports the claim.", answer: "testimony" },
+        { concept: "r6", text: "In the case [file], there is a signed [affidavit] from the [nurse].", answer: "affidavit" },
+        { concept: "r6", text: "For the [trial], here is the [list] of [exhibits].", answer: "list" },
+        { concept: "r6", text: "During the [deposition], there were several [objections] from opposing [counsel].", answer: "objections" },
+        { concept: "r11", text: "Before [trial], [everyone] on the defense [team] reviews the [contracts].", answer: "everyone" },
+        { concept: "r11", text: "During [discovery], [neither] of the [parties] was cooperative.", answer: "neither" },
+        { concept: "r13", text: "This [year], the [number] of new [filings] has increased.", answer: "number" },
+        { concept: "r15", text: "Before the [hearing], the [paralegals], together with the lead [attorney], are preparing the binder.", answer: "paralegals" },
+        { concept: "r15", text: "Under the [lease], the [tenant], as well as the [guarantors], is liable for unpaid rent.", answer: "tenant" },
+        { concept: "r15", text: "The [contract], including all [attachments], was sent to the [client].", answer: "contract" },
+        { concept: "r16", text: "During a [recess], under no circumstances is the [witness] allowed to discuss the [case].", answer: "witness" },
+        { concept: "r16", text: "Seldom do [judges] reverse their own [rulings].", answer: "judges" },
+        { concept: "r19", text: "In any [case], [filing] late [motions] creates problems for the [client].", answer: "filing" },
+        { concept: "r19", text: "Before [trial], [organizing] the [exhibits] takes several hours.", answer: "organizing" },
+        { concept: "r20", text: "At [trial], the strongest [evidence] was the [emails] between the two managers.", answer: "evidence" },
+        { concept: "r1", text: "The [judge] assigned to both [cases] is on [leave].", answer: "judge" },
+        { concept: "r1", text: "After [lunch], the [clerk] for the two [judges] files the order.", answer: "clerk" },
+        { concept: "r1", text: "In the [lobby], the [clients] of the senior [partner] are waiting.", answer: "clients" },
+        { concept: "r1", text: "On [Friday], the [deadline] for all [motions] expires.", answer: "deadline" },
+        { concept: "r6", text: "There is a [conflict] between the two [statutes].", answer: "conflict" },
+        { concept: "r6", text: "On the [docket], there are four [hearings] before [noon].", answer: "hearings" },
+        { concept: "r6", text: "In the [appendix], there are two [maps] of the accident [site].", answer: "maps" },
+        { concept: "r6", text: "Here are the [invoices] from the expert [witness].", answer: "invoices" },
+        { concept: "r11", text: "At the [firm], [everybody] in the two [departments] uses the same software.", answer: "everybody" },
+        { concept: "r11", text: "[Someone] from the [offices] upstairs has the signed [lease].", answer: "Someone" },
+        { concept: "r11", text: "After the [verdict], [nobody] on either [side] was surprised.", answer: "nobody" },
+        { concept: "r11", text: "[Either] of the proposed [dates] works for opposing [counsel].", answer: "Either" },
+        { concept: "r13", text: "In this [district], the [number] of pending [appeals] is growing.", answer: "number" },
+        { concept: "r13", text: "The [number] of [subpoenas] issued this [month] is unusual.", answer: "number" },
+        { concept: "r15", text: "The [landlord], along with his [lawyers], has signed the [agreement].", answer: "landlord" },
+        { concept: "r15", text: "At the [mediation], the [insurer], as well as both [drivers], was represented.", answer: "insurer" },
+        { concept: "r15", text: "The [witnesses], accompanied by a court [officer], were escorted from the [room].", answer: "witnesses" },
+        { concept: "r15", text: "In the [complaint], the [caption], in addition to two [exhibits], needs correction.", answer: "caption" },
+        { concept: "r16", text: "Rarely do the [parties] agree on every [term].", answer: "parties" },
+        { concept: "r16", text: "In no event is the [deposit] refundable after the [closing].", answer: "deposit" },
+        { concept: "r16", text: "In this [court], seldom does a [judge] grant such a [request].", answer: "judge" },
+        { concept: "r16", text: "Under no circumstances are the [files] to leave the [building].", answer: "files" },
+        { concept: "r19", text: "[Drafting] three [contracts] in one [day] is exhausting.", answer: "Drafting" },
+        { concept: "r19", text: "For new [assistants], [proofreading] legal [citations] takes practice.", answer: "proofreading" },
+        { concept: "r19", text: "During [trial], [tracking] the admitted [exhibits] is essential.", answer: "tracking" },
+        { concept: "r20", text: "The biggest [problem] was the missing [signatures].", answer: "problem" },
+        { concept: "r20", text: "In this [appeal], the main [focus] is the jury [instructions].", answer: "focus" },
+        { concept: "r8", text: "After the [recess], the committee [members] were ready to [vote].", answer: "members", takeaway: "Adding the word members after a collective noun makes the subject clearly plural." },
+        { concept: "r10", text: "The [bailiff] calls the [case] and swears in the [witness].", answer: "bailiff" },
+        { concept: "r10", text: "In this [letter], the [attorney] requests the [records] and sets a deadline.", answer: "attorney" }
+      ] },
+
+    { name: "VERB VERDICT", type: "verb", play: 30,
+      prompt: "Which verb agrees with the subject?",
+      cases: [
+        { concept: "r1", text: "The managing partner of three regional offices ___ traveling to the hearing.", verbs: ["is", "are"] },
+        { concept: "r2", text: "Neither the claimant nor the respondent ___ willing to arbitrate.", verbs: ["is", "are"] },
+        { concept: "r2", text: "Either the managing partner or the senior associate ___ signing the verified pleading.", verbs: ["is", "are"] },
+        { concept: "r3", text: "Neither the lead attorney nor the paralegals ___ available during trial.", verbs: ["are", "is"] },
+        { concept: "r3", text: "Neither the paralegals nor the lead attorney ___ available during trial.", verbs: ["is", "are"] },
+        { concept: "r4", text: "The brief and the exhibit ___ ready for e-filing.", verbs: ["are", "is"] },
+        { concept: "r4x", text: "Breaking and entering ___ a statutory felony.", verbs: ["is", "are"] },
+        { concept: "r4x", text: "Assault and battery ___ an intentional tort.", verbs: ["constitutes", "constitute"] },
+        { concept: "r4x", text: "Law and order ___ the policy objective.", verbs: ["remains", "remain"] },
+        { concept: "r5", text: "A portion of the testimony ___ redacted.", verbs: ["was", "were"] },
+        { concept: "r5", text: "A portion of the transcripts ___ destroyed.", verbs: ["were", "was"] },
+        { concept: "r5", text: "The majority of the shareholders ___ in favor.", verbs: ["vote", "votes"] },
+        { concept: "r6", text: "There ___ an outstanding lien on the settlement.", verbs: ["is", "are"] },
+        { concept: "r7", text: "Fifty thousand dollars ___ accepted as a full settlement.", verbs: ["was", "were"] },
+        { concept: "r7", text: "Ten years ___ the mandatory statutory penalty.", verbs: ["is", "are"] },
+        { concept: "r8", text: "The jury ___ reached its verdict.", verbs: ["has", "have"], clue: "The jury is acting as a single unit." },
+        { concept: "r8", text: "The jury ___ divided on liability.", verbs: ["are", "is"], clue: "The jurors are acting as divided individuals." },
+        { concept: "r9", text: "I wish it ___ Friday.", verbs: ["were", "was"], clue: "This is a wish, not a fact." },
+        { concept: "r9", text: "The court orders that the defendant ___ all tax returns.", verbs: ["produce", "produces"], clue: "This is an order, not a statement of fact.", takeaway: "Orders and requests, like 'she requested that he raise his hand', use the subjunctive: produce, not produces." },
+        { concept: "r10", text: "The complaint alleges breach of contract and ___ punitive damages.", verbs: ["seeks", "seek"] },
+        { concept: "r10", text: "The claimants assert strict liability and ___ a jury trial.", verbs: ["demand", "demands"] },
+        { concept: "r11", text: "Neither of the proposed witnesses ___ qualified to testify.", verbs: ["is", "are"] },
+        { concept: "r11", text: "Everyone associated with the transaction ___ deposed.", verbs: ["was", "were"] },
+        { concept: "r12", text: "Direct physical evidence ___ lacking in this matter.", verbs: ["is", "are"] },
+        { concept: "r12", text: "Privileged client information ___ confidential.", verbs: ["remains", "remain"] },
+        { concept: "r12", text: "Gross negligence ___ tort liability.", verbs: ["establishes", "establish"] },
+        { concept: "r13", text: "A number of critical exhibits ___ omitted from opposing counsel's production.", verbs: ["were", "was"] },
+        { concept: "r14", text: "Attorney Perez is one of those litigators who ___ to settle prematurely.", verbs: ["refuse", "refuses"] },
+        { concept: "r14", text: "This is one of the verified pleadings that ___ bad faith by the insurer.", verbs: ["demonstrate", "demonstrates"] },
+        { concept: "r14", text: "This brief is the only one of the filings that ___ with local court formatting rules.", verbs: ["complies", "comply"], takeaway: "'The only one of the' takes a singular verb because it refers back to one unique individual." },
+        { concept: "r15", text: "The lead defendant, together with three corporate subsidiaries, ___ moved to dismiss the action.", verbs: ["has", "have"] },
+        { concept: "r15", text: "The initial complaint, as well as both amended petitions, ___ served via certified mail.", verbs: ["was", "were"] },
+        { concept: "r16", text: "In no event ___ the carrier waive its contractual right to subrogation.", verbs: ["does", "do"] },
+        { concept: "r16", text: "Under no circumstances ___ the parties permitted to contact the sequestered jurors.", verbs: ["are", "is"] },
+        { concept: "r17", text: "The title of one single book, movie, or song takes a ___ verb, even if the title ends in S.", verbs: ["singular", "plural"] },
+        { concept: "r17", text: "The Smith & Associates litigation ___ our largest pending commercial matter.", verbs: ["represents", "represent"] },
+        { concept: "r18", text: "The accused ___ the constitutional right to effective assistance of counsel.", verbs: ["have", "has"], clue: "Here, 'the accused' means the whole class of accused persons." },
+        { concept: "r18", text: "The injured ___ transported to the emergency clinic following the collision.", verbs: ["were", "was"], clue: "Here, 'the injured' means a group of people." },
+        { concept: "r19", text: "Serving discovery responses to opposing counsel ___ strict docket tracking.", verbs: ["requires", "require"] },
+        { concept: "r19", text: "To interview multiple witnesses ___ thorough preparation.", verbs: ["demands", "demand"] },
+        { concept: "r20", text: "The firm's most valuable asset ___ its experienced paralegals.", verbs: ["is", "are"] },
+        { concept: "r20", text: "Experienced paralegals ___ the firm's most valuable asset.", verbs: ["are", "is"] },
+        // The sentences below are extra practice, not from the slides
+        { concept: "r1", text: "The box of sealed exhibits ___ missing from the evidence room.", verbs: ["is", "are"] },
+        { concept: "r1", text: "The attorneys for the insurance company ___ ready to proceed.", verbs: ["are", "is"] },
+        { concept: "r2", text: "Either the judge or the clerk ___ the exhibit list.", verbs: ["has", "have"] },
+        { concept: "r3", text: "Either the supervisor or the assistants ___ the filing deadlines.", verbs: ["track", "tracks"] },
+        { concept: "r4", text: "The plaintiff and the defendant ___ present in the courtroom.", verbs: ["are", "is"] },
+        { concept: "r4", text: "The summons and the complaint ___ served yesterday.", verbs: ["were", "was"] },
+        { concept: "r6", text: "There ___ several errors in the deposition transcript.", verbs: ["are", "is"] },
+        { concept: "r6", text: "Here ___ the signed copy of the retainer agreement.", verbs: ["is", "are"] },
+        { concept: "r7", text: "Thirty days ___ the time allowed to file a response.", verbs: ["is", "are"] },
+        { concept: "r8", text: "The committee ___ its report every Friday.", verbs: ["submits", "submit"], clue: "The committee is acting as a single unit." },
+        { concept: "r10", text: "The paralegal reviews the file and ___ the exhibits.", verbs: ["labels", "label"] },
+        { concept: "r11", text: "Each of the exhibits ___ been labeled.", verbs: ["has", "have"] },
+        { concept: "r13", text: "The number of pending cases ___ increased this year.", verbs: ["has", "have"] },
+        { concept: "r13", text: "A number of clients ___ asked for an update.", verbs: ["have", "has"] },
+        { concept: "r15", text: "The judge, along with two clerks, ___ reviewing the motion.", verbs: ["is", "are"] },
+        { concept: "r16", text: "Seldom ___ the court grant a second extension.", verbs: ["does", "do"] },
+        { concept: "r18", text: "The unemployed ___ entitled to apply for benefits.", verbs: ["are", "is"], clue: "Here, 'the unemployed' means a group of people." },
+        { concept: "r20", text: "The cause of the delay ___ the missing signatures.", verbs: ["was", "were"] }
+      ] }
+  ]
+};
+
+/* ===== SCORING: safe to change ===== */
+const SCORING = {
+  correct: 100,       // points for a right answer
+  streakBonus: 10,    // extra points per answer in a row...
+  maxBonus: 50,       // ...up to this much
+  retryCorrect: 50,   // points when a missed item is fixed on retry
+  ranks: [            // checked from top to bottom
+    { min: 90, name: "TOP GUN!",     note: "Ready to draft" },
+    { min: 70, name: "SOLID RUN!",   note: "Almost there" },
+    { min: 0,  name: "NEEDS REVIEW", note: "Review and retry" }
+  ]
+};
+
+/* ======================================================================
+   GAME LOGIC  -  you should not need to edit below this line
+   ====================================================================== */
+const $ = id => document.getElementById(id);   // shortcut to grab an element
+
+// Everything the game needs to remember while playing
+let queue = [], index = 0;               // the cases in this run, and where we are
+let score = 0, streak = 0;
+let total = 0, firstTryRight = 0;        // used for accuracy
+let missed = [];                         // cases answered incorrectly
+let retrying = false, answered = false, paused = false;
+let answeredAt = 0, focusBeforePause = null;
+let playerName = "Player";
+let startLevel = 0;                      // chosen on the start screen (0 = first level)
+let levelRight = 0;                      // right answers in the current level
+let dividerShownAt = 0;
+
+/* ----- Small helpers ----- */
+function shuffle(list) {                 // returns a mixed-up copy
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ----- Remembering which cases were already shown -----
+   The list is saved in this browser, so it survives a reset or closing the page.
+   If the browser blocks saving, the game still remembers until the page closes. */
+const SAVE_KEY = "verb-verdict-seen";
+let seen = [];                           // case ids, oldest first
+try {
+  const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+  if (Array.isArray(saved)) seen = saved;
+} catch (e) { /* nothing saved, or saving is blocked: start fresh */ }
+
+const caseId = c => (c.text || c.word) + "|" + (c.clue || "");
+function markSeen(c) {                   // moves this case to the "newest" end of the list
+  seen = seen.filter(id => id !== caseId(c));
+  seen.push(caseId(c));
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(seen)); } catch (e) { /* saving is blocked */ }
+}
+function pickCases(level) {              // draws the cases for one level
+  const fresh = shuffle(level.cases.filter(c => !seen.includes(caseId(c))));
+  const old = level.cases.filter(c => seen.includes(caseId(c)))
+    .sort((a, b) => seen.indexOf(caseId(a)) - seen.indexOf(caseId(b)));   // longest ago first
+  const picked = [], usedConcepts = new Set();
+  const take = (pool, c) => {
+    pool.splice(pool.indexOf(c), 1);
+    usedConcepts.add(c.concept);
+    picked.push({ ...c, level });
+  };
+  while (picked.length < level.play && fresh.length) {
+    // First a concept not used yet; after that, whichever concept has the most fresh cases left
+    const left = c => fresh.filter(f => f.concept === c.concept).length;
+    take(fresh, fresh.find(c => !usedConcepts.has(c.concept))
+      || fresh.reduce((best, c) => left(c) > left(best) ? c : best));
+  }
+  const freshCount = picked.length;
+  // Only when the fresh ones run out: bring back the ones shown longest ago
+  while (picked.length < level.play && old.length) take(old, old[0]);
+  // Fresh cases are played before any repeats
+  return [...shuffle(picked.slice(0, freshCount)), ...shuffle(picked.slice(freshCount))];
+}
+function showScreen(id) {
+  for (const s of ["start", "game", "results"]) $(s).hidden = s !== id;
+}
+
+/* ----- Sound: chiptune beeps made with the Web Audio API ----- */
+let audio = null, volume = null, muted = false;
+function unlockAudio() {                 // browsers only allow sound after a click or key
+  if (!audio) {
+    const AudioMaker = window.AudioContext || window.webkitAudioContext;
+    if (!AudioMaker) return;             // very old browser: play silently
+    audio = new AudioMaker();
+    volume = audio.createGain();
+    volume.gain.value = muted ? 0 : 0.12;
+    volume.connect(audio.destination);
+  }
+  if (audio.state === "suspended") audio.resume();
+}
+function play(notes, length = 0.09, wave = "square") {   // notes = pitches in Hz
+  if (!audio || muted) return;
+  notes.forEach((pitch, i) => {
+    const t = audio.currentTime + i * length;
+    const osc = audio.createOscillator(), fade = audio.createGain();
+    osc.type = wave; osc.frequency.value = pitch;
+    fade.gain.setValueAtTime(1, t);
+    fade.gain.exponentialRampToValueAtTime(0.01, t + length);
+    osc.connect(fade).connect(volume);
+    osc.start(t); osc.stop(t + length);
+  });
+}
+const sounds = {
+  click:   () => play([440], 0.05),
+  correct: () => play([523, 659, 784, 1047]),
+  wrong:   () => play([196, 147], 0.16, "sawtooth"),
+  victory: () => play([523, 523, 523, 698, 880, 784, 880, 1047], 0.13)
+};
+function toggleMute() {
+  muted = !muted;
+  if (volume) volume.gain.value = muted ? 0 : 0.12;      // silences instantly
+  $("muteBtn").textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+  sounds.click();
+}
+
+/* ----- Starting, restarting, retrying ----- */
+function startGame() {
+  playerName = $("nameInput").value.trim() || "Player";
+  queue = LESSON_DATA.levels.slice(startLevel).flatMap(pickCases);   // chosen level to the end
+  score = 0; firstTryRight = 0; missed = [];
+  total = queue.length; retrying = false;
+  beginRun();
+}
+function retryMissed() {
+  queue = shuffle(missed);
+  missed = []; retrying = true;
+  beginRun();
+}
+function beginRun() {
+  index = 0; streak = 0; paused = false;
+  closeBoxes();
+  $("hudName").textContent = playerName;
+  buildBar();
+  showScreen("game");
+  if (retrying) showCase(); else showDivider();   // the retry round is one mixed set
+}
+
+/* ----- Choosing the starting level ----- */
+function buildLevelPicker() {            // makes one button per level in LESSON_DATA
+  LESSON_DATA.levels.forEach((level, i) => {
+    const b = document.createElement("button");
+    b.textContent = (i + 1) + ". " + level.name;
+    b.onclick = () => { sounds.click(); chooseLevel(i); };
+    $("levelPick").append(b);
+  });
+  chooseLevel(0);
+}
+function chooseLevel(i) {
+  startLevel = i;
+  [...$("levelPick").children].forEach((b, n) => b.setAttribute("aria-pressed", n === i));
+  const cases = LESSON_DATA.levels.slice(i).reduce((sum, l) => sum + Math.min(l.play, l.cases.length), 0);
+  $("levelNote").textContent = "You will play " + levelsPlayed().toLowerCase() + " (" + cases + " cases)";
+}
+function levelsPlayed() {                // "Level 3" or "Levels 2 to 3"
+  const last = LESSON_DATA.levels.length, first = startLevel + 1;
+  return first === last ? "Level " + last : "Levels " + first + " to " + last;
+}
+
+/* ----- The divider between levels ----- */
+function showDivider(finished) {         // finished = the level just completed, if any
+  const level = queue[index].level, number = LESSON_DATA.levels.indexOf(level) + 1;
+  const count = queue.filter(c => c.level === level).length;
+  answered = false;
+  $("choices").textContent = ""; $("sentence").textContent = "";   // clear the old case
+  $("dDone").hidden = !finished;
+  if (finished) {
+    $("dDone").textContent = "LEVEL " + (LESSON_DATA.levels.indexOf(finished) + 1) + " COMPLETE: "
+      + levelRight + " of " + queue.filter(c => c.level === finished).length + " correct";
+  }
+  levelRight = 0;
+  $("dNumber").textContent = "LEVEL " + number + " OF " + LESSON_DATA.levels.length;
+  $("dName").textContent = level.name;
+  $("dInfo").textContent = count + " cases. " + level.prompt;
+  $("beginBtn").textContent = "BEGIN LEVEL " + number;
+  $("playArea").hidden = true; $("divider").hidden = false;
+  updateHud();
+  dividerShownAt = Date.now();
+  $("beginBtn").focus();
+}
+function beginLevel() {
+  if (Date.now() - dividerShownAt < 350) return;   // stops a double-click skipping it
+  sounds.click();
+  showCase();
+}
+
+/* ----- The progress bar: one piece per level ----- */
+function barGroups() {                   // the retry round counts as a single piece
+  return retrying ? [queue] : LESSON_DATA.levels.map(l => queue.filter(c => c.level === l)).filter(g => g.length);
+}
+function buildBar() {
+  $("bar").textContent = "";
+  for (const group of barGroups()) {
+    const piece = document.createElement("div");
+    piece.style.flex = group.length;     // longer levels get a wider piece
+    piece.append(document.createElement("i"));
+    $("bar").append(piece);
+  }
+}
+
+/* ----- Showing one case ----- */
+function makeChoice(text, number) {      // builds one answer button
+  const b = document.createElement("button");
+  b.className = "choice"; b.dataset.value = text;
+  const key = document.createElement("kbd");
+  key.textContent = number;
+  b.append(key, text);
+  b.onclick = () => answer(b);
+  return b;
+}
+function updateHud() {
+  $("hudScore").textContent = score;
+  $("hudStreak").textContent = streak;
+  let done = index + (answered ? 1 : 0), before = 0;
+  barGroups().forEach((group, i) => {
+    const filled = Math.max(0, Math.min(done - before, group.length));
+    $("bar").children[i].firstChild.style.width = filled / group.length * 100 + "%";
+    if (index >= before && index < before + group.length) {   // the level we are in now
+      $("hudProgress").textContent = (index - before + 1) + " of " + group.length;
+    }
+    before += group.length;
+  });
+}
+function showCase() {
+  const c = queue[index], type = c.level.type;
+  answered = false;
+  if (!retrying) markSeen(c);
+  $("divider").hidden = true; $("playArea").hidden = false;
+  updateHud();
+  $("levelName").textContent = retrying ? "RETRY ROUND: " + c.level.name
+    : "LEVEL " + (LESSON_DATA.levels.indexOf(c.level) + 1) + ": " + c.level.name;
+  $("prompt").textContent = c.level.prompt;
+  $("clue").textContent = c.clue ? "Clue: " + c.clue : "";
+  $("feedback").hidden = true;
+  const line = $("sentence");
+  line.textContent = ""; $("choices").textContent = "";
+  $("pad").className = type === "sort" ? "word" : "";    // single words are shown extra large
+
+  if (type === "sort") {                 // one word, Singular or Plural
+    line.textContent = c.word;
+    ["Singular", "Plural"].forEach((t, i) => $("choices").append(makeChoice(t, i + 1)));
+  } else if (type === "subject") {       // clickable words inside the sentence
+    let n = 0;
+    c.text.split(/\[(.+?)\]/).forEach((part, i) => line.append(i % 2 ? makeChoice(part, ++n) : part));
+  } else {                               // fill in the blank
+    const [before, after] = c.text.split("___");
+    const blank = document.createElement("span");
+    blank.className = "blank"; blank.textContent = "\u00a0";
+    line.append(before, blank, after);
+    shuffle(c.verbs).forEach((v, i) => $("choices").append(makeChoice(v, i + 1)));
+  }
+  $("prompt").focus();                   // so a stray Enter can't pick an answer
+}
+
+/* ----- Checking an answer ----- */
+function answer(button) {
+  if (answered || paused) return;        // ignore double-clicks
+  answered = true; answeredAt = Date.now();
+  const c = queue[index], concept = LESSON_DATA.concepts[c.concept];
+  const right = c.answer || c.verbs[0];
+  const isRight = button.dataset.value === right;
+  let points = 0;
+
+  if (isRight) {
+    streak++;
+    points = retrying ? SCORING.retryCorrect
+      : SCORING.correct + Math.min((streak - 1) * SCORING.streakBonus, SCORING.maxBonus);
+    score += points;
+    if (!retrying) { firstTryRight++; levelRight++; }
+    sounds.correct(); burst(button);
+  } else {
+    streak = 0; missed.push(c);
+    sounds.wrong(); replay($("pad"), "shake");
+  }
+  replay($("gameGavel"), "slam");
+
+  // Color the buttons and lock them
+  document.querySelectorAll(".choice").forEach(b => {
+    b.disabled = true;
+    b.classList.add(b.dataset.value === right ? "right" : b === button ? "wrong" : "dim");
+  });
+  const blank = document.querySelector(".blank");
+  if (blank) { blank.textContent = right; blank.classList.add("filled"); }
+
+  $("feedback").className = isRight ? "" : "bad";
+  $("verdict").textContent = isRight ? "CORRECT! +" + points : "OBJECTION! The answer is \"" + right + "\".";
+  $("takeaway").textContent = concept.title + ". " + (c.takeaway || concept.takeaway);
+  $("nextBtn").textContent = index + 1 < queue.length ? "NEXT" : "RESULTS";
+  $("feedback").hidden = false;
+  updateHud();
+  $("nextBtn").focus();
+}
+function nextCase() {
+  if (!answered || paused || Date.now() - answeredAt < 350) return;  // stops accidental skips
+  sounds.click();
+  index++;
+  if (index >= queue.length) return showResults();
+  const finished = queue[index - 1].level;
+  if (!retrying && queue[index].level !== finished) showDivider(finished); else showCase();
+}
+
+/* ----- Arcade effects ----- */
+function replay(element, className) {    // restarts a CSS animation
+  element.classList.remove(className);
+  void element.offsetWidth;              // tells the browser to notice the change
+  element.classList.add(className);
+}
+function burst(button) {                 // little squares fly out of the button
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = button.getBoundingClientRect();
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement("i");
+    p.className = "pixel";
+    p.style.left = box.left + box.width / 2 + "px";
+    p.style.top = box.top + box.height / 2 + "px";
+    p.style.background = ["#ffc93c", "#4be38a", "#5cc8ff"][i % 3];
+    document.body.append(p);
+    const angle = i / 18 * Math.PI * 2, far = 70 + Math.random() * 70;
+    p.animate([{ transform: "none" },
+      { transform: `translate(${Math.cos(angle) * far}px, ${Math.sin(angle) * far}px)`, opacity: 0 }],
+      { duration: 550, easing: "steps(9)" }).onfinish = () => p.remove();
+  }
+}
+
+/* ----- Pause and Reset boxes ----- */
+function openBox(id, firstButton) {      // freezes the game and shows one box
+  if ($("game").hidden) return;
+  if (!paused) focusBeforePause = document.activeElement;
+  paused = true;
+  $("pause").hidden = id !== "pause";
+  $("resetBox").hidden = id !== "resetBox";
+  $("game").inert = true;                // the game behind can't be clicked
+  sounds.click();
+  $(firstButton).focus();
+}
+function closeBoxes() {
+  paused = false;
+  $("pause").hidden = true; $("resetBox").hidden = true;
+  $("game").inert = false;
+}
+function resumeGame() {                  // carry on exactly where we left off
+  closeBoxes();
+  sounds.click();
+  if (focusBeforePause) focusBeforePause.focus();
+}
+const pauseGame = () => openBox("pause", "resumeBtn");
+const askReset = () => openBox("resetBox", "keepBtn");
+function resetGame() {                   // wipe everything, back to the start screen
+  closeBoxes();
+  queue = []; missed = []; index = 0;
+  score = 0; streak = 0; total = 0; firstTryRight = 0;
+  retrying = false; answered = false;
+  showScreen("start");
+  $("nameInput").focus(); $("nameInput").select();   // name stays, but typing replaces it
+}
+
+/* ----- Results card ----- */
+function showResults() {
+  const rightNow = total - missed.length;
+  const percent = n => Math.round(n / total * 100);
+  const rank = SCORING.ranks.find(r => percent(rightNow) >= r.min);
+  $("rTopic").textContent = "VERB VERDICT: " + LESSON_DATA.topic;
+  $("rName").textContent = playerName;
+  $("rDate").textContent = "Played: " + levelsPlayed() + "\nCompleted " + new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  $("rScore").textContent = score;
+  $("rCount").textContent = rightNow + " of " + total + " correct";
+  $("rAccuracy").textContent = percent(rightNow) + "%";
+  $("rFirst").textContent = retrying ? "First try: " + percent(firstTryRight) + "%" : "First try";
+  $("rRank").textContent = rank.name;
+  $("rRankNote").textContent = rank.note;
+
+  // List each missed concept once, even if it was missed twice
+  const concepts = [...new Set(missed.map(c => c.concept))].map(id => LESSON_DATA.concepts[id]);
+  $("rMissedTitle").textContent = concepts.length ? "MISSED CONCEPTS TO REVIEW" : "NO MISSED CONCEPTS. CASE CLOSED!";
+  $("rMissed").className = concepts.length > 5 ? "many" : "";
+  $("rMissed").textContent = "";
+  for (const c of concepts) {
+    const li = document.createElement("li"), tip = document.createElement("span");
+    tip.textContent = " - " + c.takeaway;
+    li.append(c.title, tip);
+    $("rMissed").append(li);
+  }
+  $("retryBtn").hidden = !missed.length;
+  showScreen("results");
+  sounds.victory();
+  (missed.length ? $("retryBtn") : $("againBtn")).focus();
+}
+
+/* ----- Mouse controls ----- */
+const onClick = (id, action) => $(id).onclick = () => { sounds.click(); action(); };
+document.addEventListener("pointerdown", unlockAudio);
+onClick("startBtn", startGame);
+onClick("againBtn", startGame);
+onClick("retryBtn", retryMissed);
+onClick("restartBtn", startGame);
+$("nextBtn").onclick = nextCase;
+$("beginBtn").onclick = beginLevel;
+$("muteBtn").onclick = toggleMute;
+$("pauseBtn").onclick = pauseGame;
+$("resumeBtn").onclick = resumeGame;
+$("resetBtn").onclick = askReset;
+$("keepBtn").onclick = resumeGame;
+onClick("yesResetBtn", resetGame);
+onClick("resultsResetBtn", resetGame);
+
+/* ----- Keyboard controls (Enter and Space press the focused button) ----- */
+document.addEventListener("keydown", e => {
+  unlockAudio();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;        // leave browser shortcuts alone
+  if (e.target === $("nameInput")) {                     // typing a name: Enter starts, Down goes to the levels
+    if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) startGame(); }
+    if (e.key === "ArrowDown") { e.preventDefault(); $("levelPick").children[startLevel].focus(); }
+    return;
+  }
+  if (e.repeat) {                                        // a held-down key counts once
+    if (e.key === "Enter" || e.key === " ") e.preventDefault();
+    return;
+  }
+  const key = e.key.toLowerCase();
+  if (key === "p") return paused ? resumeGame() : pauseGame();
+  if (key === "r" && $("start").hidden) {
+    e.preventDefault();                                  // so the "r" isn't typed into the name box
+    return $("results").hidden ? askReset() : resetGame();
+  }
+  if (key === "m") return toggleMute();
+  if ((key === "enter" || key === " ") && !$("game").hidden && !$("divider").hidden && !paused && document.activeElement.tagName !== "BUTTON") {
+    e.preventDefault();
+    return beginLevel();
+  }
+  // Enter or Space still means NEXT, even if a stray click moved the focus away
+  if ((key === "enter" || key === " ") && answered && !$("game").hidden && !paused && document.activeElement.tagName !== "BUTTON") {
+    e.preventDefault();                                  // so this same press can't also hit the next screen
+    return nextCase();
+  }
+
+  const choices = [...document.querySelectorAll(".choice")];
+  if (!$("game").hidden && !paused && !answered && choices[key - 1]) return choices[key - 1].click();
+
+  if (key.startsWith("arrow")) {                         // move between buttons
+    let list = choices;
+    if (paused) list = $("pause").hidden ? [$("keepBtn"), $("yesResetBtn")] : [$("resumeBtn"), $("restartBtn")];
+    else if (!$("results").hidden) list = [$("retryBtn"), $("againBtn"), $("resultsResetBtn")];
+    else if (!$("start").hidden) list = [...$("levelPick").children, $("startBtn")];
+    list = list.filter(b => !b.hidden && !b.disabled);
+    if (list.length) {
+      e.preventDefault();
+      const step = key === "arrowleft" || key === "arrowup" ? -1 : 1;
+      const now = list.indexOf(document.activeElement);
+      list[now < 0 ? (step > 0 ? 0 : list.length - 1) : (now + step + list.length) % list.length].focus();
+    }
+  }
+});
+
+/* ----- Pixel art: each letter or # is one square, . is empty ----- */
+const LETTERS = {
+  V: ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
+  E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+  R: ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+  B: ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+  D: ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+  I: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
+  C: [".####", "#....", "#....", "#....", "#....", "#....", ".####"],
+  T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  " ": ["...", "...", "...", "...", "...", "...", "..."]
+};
+const GAVEL = ["gggg.........", "wwww.........", "wwwwhhhhhhhhh", "wwwwhhhhhhhhh", "wwww.........", "gggg........."];
+function drawTitle(text) {
+  const rows = LETTERS.V.map((_, y) => [...text].map(ch => LETTERS[ch][y]).join("."));
+  const cv = $("title"), pen = cv.getContext("2d"), size = 10;
+  cv.width = (rows[0].length + 1) * size; cv.height = 8 * size;
+  [["#e0566b", 5], ["#ffc93c", 0]].forEach(([color, shift]) => {   // red shadow, then gold
+    pen.fillStyle = color;
+    rows.forEach((row, y) => [...row].forEach((c, x) => {
+      if (c === "#") pen.fillRect(x * size + shift, y * size + shift, size, size);
+    }));
+  });
+}
+function drawGavels() {
+  const colors = { g: "#ffc93c", w: "#d9824a", h: "#a85a34" };
+  document.querySelectorAll(".gavel canvas").forEach(cv => {
+    cv.width = 13; cv.height = 6;
+    const pen = cv.getContext("2d");
+    GAVEL.forEach((row, y) => [...row].forEach((c, x) => {
+      if (colors[c]) { pen.fillStyle = colors[c]; pen.fillRect(x, y, 1, 1); }
+    }));
+  });
+}
+
+/* ----- Get the start screen ready ----- */
+drawTitle("VERB VERDICT");
+drawGavels();
+buildLevelPicker();
+$("topic").textContent = LESSON_DATA.topic;
+$("nameInput").focus();
+</script>
+</body>
+</html>

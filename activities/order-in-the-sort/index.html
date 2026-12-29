@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Tab icon: a case file on the belt, drawn in code so no image file is needed -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><path fill='%2314172f' d='M0 0h16v16H0z'/><path fill='%23dcc894' d='M2 2h6v2H2z'/><path fill='%23fff4dc' d='M2 4h12v7H2z'/><path fill='%23ff9340' d='M4 6h8v3H4z'/><path fill='%238b94d6' d='M0 12h16v1H0z'/><path fill='%234a5290' d='M0 13h16v1H0zM2 14h2v2H2zM7 14h2v2H7zM12 14h2v2h-2z'/></svg>">
+<title>Order in the Sort: Parts of Speech</title>
+<style>
+/* ===== COLORS: change the look of the whole game here ===== */
+:root {
+  --night: #14172f;    /* page background */
+  --navy: #232850;     /* panels */
+  --steel: #4a5290;    /* borders and belt */
+  --paper: #fff4dc;    /* case files and main text */
+  --orange: #ff9340;   /* title, main buttons, highlighted word */
+  --right: #6ff2a8;    /* correct */
+  --wrong: #ff6b6b;    /* incorrect */
+  --bin1: #ffc83d;  --bin2: #6cc8ff;  --bin3: #ff9bd0;  --bin4: #b9a2ff;
+  --bin5: #ffb08a;  --bin6: #74e4e0;  --bin7: #e9e58c;  --bin8: #d3d9ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; display: flow-root; background: var(--night); color: var(--paper);
+  font: 600 16px/1.45 ui-monospace, "Cascadia Mono", Consolas, Menlo, "DejaVu Sans Mono", monospace;
+}
+h1, h2, p, ul { margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+/* Pixel lettering is drawn by the pixelText() function further down */
+.px { display: inline-flex; flex-wrap: wrap; gap: .5em .75em; }
+.px svg { height: 1em; display: block; fill: currentColor; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Blocky buttons and panels with notched pixel corners */
+.panel, button, input {
+  --edge: var(--steel); border: 0; border-radius: 0; margin: 4px;
+  box-shadow: 4px 0 0 var(--edge), -4px 0 0 var(--edge), 0 4px 0 var(--edge), 0 -4px 0 var(--edge);
+}
+.panel { background: var(--navy); }
+button {
+  font: inherit; color: var(--paper); background: var(--navy);
+  padding: 8px 14px; cursor: pointer;
+}
+button:hover { background: #333a70; }
+button:active { transform: translateY(4px); }
+button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
+button.main { background: var(--orange); --edge: #ffd0a3; color: var(--night); font-size: 18px; padding: 13px 26px; }
+button.main:hover { background: #ffab68; }
+
+/* ===== Start and shift-intro screens ===== */
+.screen {
+  min-height: 100vh; max-width: 1140px; margin: auto; padding: 20px 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(16px, 3.4vh, 32px); text-align: center;
+}
+#title { max-width: 8em; font-size: clamp(34px, min(7.4vw, 10.5vh), 84px); color: var(--orange); justify-content: center;
+  filter: drop-shadow(5px 5px 0 #8a3d12); }
+.lead { max-width: 92ch; font-size: 17px; }
+#startForm { display: flex; flex-wrap: wrap; gap: 20px; align-items: end; justify-content: center; }
+#startForm label { text-align: left; }
+#levels { width: 100%; border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+#levels legend { margin: 0 auto 10px; }
+#levels span { display: block; cursor: pointer; padding: 10px 16px; margin: 4px; background: var(--navy); --edge: var(--steel);
+  box-shadow: 4px 0 0 var(--edge), -4px 0 0 var(--edge), 0 4px 0 var(--edge), 0 -4px 0 var(--edge); }
+#levels span:hover { background: #333a70; }
+#levels input:checked + span { background: var(--bin1); --edge: #fff; color: var(--night); }
+#levels input:focus-visible + span { outline: 3px solid #fff; outline-offset: 6px; }
+input { display: block; font: inherit; font-size: 18px; width: 260px; padding: 12px; margin-top: 10px;
+  background: var(--paper); color: var(--night); }
+#startForm .main { animation: glow 1.4s steps(4) infinite alternate; }
+@keyframes glow { to { filter: drop-shadow(0 0 14px var(--orange)); } }
+
+.demo { width: 100%; overflow: hidden; }
+.demo-row { display: flex; width: max-content; animation: ride 32s linear infinite; }
+.demo-row span { background: var(--paper); color: var(--night); padding: 12px 18px; margin-right: 44px; font-size: 14px; }
+@keyframes ride { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+
+#introTitle { font-size: 32px; color: var(--orange); justify-content: center; }
+#introBins { display: flex; gap: 20px; width: 100%; }
+#introBins.eight { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#introBins .panel { flex: 1; padding: 20px; --edge: var(--c); }
+#introBins .px { font-size: 21px; color: var(--c); margin-bottom: 14px; }
+
+/* ===== Game screen ===== */
+#game {
+  height: 100vh; min-height: 560px; max-height: 800px; max-width: 1180px; margin: auto;
+  padding: 14px 24px 20px; display: flex; flex-direction: column; gap: 14px;
+}
+#hud { display: flex; align-items: center; gap: 28px; padding: 8px 16px; }
+#hud b { color: var(--bin1); }
+#hudName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hud .gap { flex: 1; }
+#beltArea { position: relative; flex: 1; min-height: 190px; display: flex; flex-direction: column; justify-content: flex-end; }
+#card { position: absolute; left: 0; bottom: 50px; width: min(520px, 60%); z-index: 5; will-change: transform; }
+#cardBody { background: var(--paper); color: var(--night); padding: 20px 22px; font-size: 20px; min-height: 104px;
+  display: flex; align-items: center; position: relative; box-shadow: inset 0 -6px 0 #dcc894; }
+#cardBody::before { content: ""; position: absolute; left: 0; top: -14px; width: 130px; height: 14px; background: #dcc894; }
+mark { background: none; color: inherit; }
+#cardBody p { line-height: 1.6; }
+#cardBody .now { background: var(--orange); color: var(--night); padding: 1px 6px; font-weight: 800; }      /* the word to work on */
+#cardBody .later { border-bottom: 3px dotted #a08a55; }                          /* other words in the same sentence */
+#cardBody .suspect { border-bottom: 4px solid var(--orange); cursor: pointer; }  /* could be the mistake */
+#cardBody .suspect:hover { background: #ffd9b0; }
+#cardBody .bad { background: #ffb3b3; padding: 1px 6px; text-decoration: line-through; }
+#cardBody .good { background: var(--right); padding: 1px 6px; font-weight: 800; }
+.chip { position: fixed; z-index: 8; background: var(--orange); color: var(--night); padding: 1px 8px; font-size: 20px; font-weight: 800;
+  pointer-events: none; transition: transform .45s steps(9), opacity .15s .4s; }
+#cardBody.shake { animation: shake .4s steps(8); }
+@keyframes shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+
+.belt { height: 24px; width: 100%; background: repeating-linear-gradient(90deg, var(--steel) 0 28px, #343b70 28px 36px);
+  border-top: 4px solid #8b94d6; }
+.rollers { height: 22px; width: 100%; background: repeating-linear-gradient(90deg, transparent 0 14px, #343b70 14px 34px, transparent 34px 72px); }
+.running .belt { animation: tread .8s linear infinite; }
+@keyframes tread { to { background-position: 36px 0; } }
+
+#banner { min-height: 116px; padding: 12px 18px; display: flex; align-items: center; gap: 20px; position: relative; }
+#banner.right { --edge: var(--right); }
+#banner.wrong { --edge: var(--wrong); }
+#bannerText { flex: 1; }
+#bannerHead { font-size: 18px; font-weight: 800; }
+.right #bannerHead { color: var(--right); }
+.wrong #bannerHead { color: var(--wrong); }
+#timer { position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: var(--steel); transform-origin: left; }
+
+#bins { display: flex; gap: 22px; }
+.bin { flex: 1; min-width: 0; overflow-wrap: anywhere; --edge: var(--c); padding: 26px 14px 14px; position: relative; text-align: center; min-height: 138px; }
+.bin::before { content: ""; position: absolute; inset: 0 0 auto; height: 14px; background: #0a0c1c; } /* the slot */
+.bin .px { font-size: 21px; color: var(--c); }
+.bin small { display: block; margin-top: 12px; font-size: 14px; line-height: 1.35; }
+.bin .key { display: inline-block; background: var(--c); color: var(--night); padding: 0 8px; margin-right: 10px; font-weight: 800; }
+.bin .word { font-size: 21px; font-weight: 800; color: var(--c); }
+#bins.eight { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 20px; }
+.eight .bin { min-height: 0; padding: 18px 2px 8px; }
+.eight .bin::before { height: 9px; }
+.eight .bin .px { font-size: 17px; }
+.eight .bin small { margin-top: 7px; font-size: 13px; }
+.bin.picked { background: #39417c; }
+.bin.answer { background: var(--right); --edge: #fff; color: var(--night); }
+.bin.answer .px, .bin.answer .word { color: var(--night); }
+.bin.miss { opacity: .4; }
+.bit { position: fixed; width: 10px; height: 10px; z-index: 9; pointer-events: none; animation: burst .6s steps(8) forwards; }
+@keyframes burst { to { transform: translate(var(--x), var(--y)); opacity: 0; } }
+
+#pauseBox { position: fixed; inset: 0; background: rgba(10, 12, 28, .9); z-index: 20; display: grid; place-content: center; justify-items: center; gap: 28px; }
+#pauseBox .px { font-size: 44px; color: var(--orange); }
+.row { display: flex; flex-wrap: wrap; gap: 16px; }
+
+/* ===== Results card ===== */
+#results { max-width: 1180px; margin: auto; padding: 20px 24px; min-height: 100vh; display: grid; align-content: center; }
+#resultCard { padding: 24px 28px; display: grid; gap: 18px; --edge: var(--orange); }
+#rank { font-size: clamp(26px, 4vw, 44px); color: var(--orange); }
+#stats { display: flex; flex-wrap: wrap; gap: 10px 48px; }
+#stats b { display: block; font-size: 30px; line-height: 1.2; color: var(--bin1); }
+#missedList { list-style: none; display: grid; grid-template-columns: 1fr; gap: 12px 30px; margin-top: 10px; }
+#missedList.two { grid-template-columns: 1fr 1fr; }
+#missedList li { border-left: 6px solid var(--c); padding-left: 12px; font-size: 14px; line-height: 1.4; }
+#missedList .now { color: var(--orange); font-weight: 800; }
+#missedList strong { color: var(--c); }
+
+/* Short laptop windows: tighten the spacing so everything fits without scrolling */
+@media (max-height: 640px) {
+  #game { gap: 9px; padding: 8px 24px 10px; }
+  #banner { min-height: 98px; padding: 8px 18px; }
+  .screen { padding: 10px 24px; gap: 12px; }
+}
+/* Narrower windows: smaller lettering so all eight bins fit */
+@media (max-width: 1100px) { .eight .bin .px, #introBins.eight .px { font-size: 12px; } .eight .bin small { font-size: 12px; } }
+@media (max-width: 1100px) and (max-height: 640px) { .eight .bin small { display: none; } }
+/* Tall screens: keep the game in the middle */
+@media (min-height: 801px) and (min-width: 761px) { #game { margin-top: calc(50vh - 400px); } }
+@media (max-width: 760px) {
+  #hud { flex-wrap: wrap; gap: 8px 16px; } #hud .gap { display: none; }
+  #game { height: auto; max-height: none; } #card { width: 88%; } #cardBody { font-size: 16px; }
+  #bins { gap: 12px; } .bin { padding: 24px 4px 10px; } .bin .px, #introBins .px { font-size: 10px; } .bin small { display: none; }
+  #bins.eight, #introBins.eight { grid-template-columns: repeat(2, minmax(0, 1fr)); } .eight .bin .px { font-size: 10px; } .bin .word { font-size: 15px; } .bin .key { margin-right: 4px; }
+  #introBins { flex-direction: column; } #missedList.two { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .running .belt, .demo-row, #startForm .main, #cardBody.shake { animation: none; }
+  .bit, .chip { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<main id="start" class="screen">
+  <h1 id="title" class="px"></h1>
+  <p class="lead" id="subtitle"></p>
+  <div class="demo running" aria-hidden="true">
+    <div class="demo-row" id="demoRow"></div>
+    <div class="belt"></div><div class="rollers"></div>
+  </div>
+  <p class="lead">How to play: click the right bin or press its number before the belt runs out.</p>
+  <form id="startForm">
+    <fieldset id="levels"><legend>Start from</legend></fieldset>
+    <label>Trainee name (optional)<input id="nameInput" maxlength="20" placeholder="Player" autocomplete="off"></label>
+    <button class="main">START</button>
+  </form>
+</main>
+
+<!-- SHIFT INTRO: shows the bins and what belongs in them -->
+<section id="intro" class="screen" hidden>
+  <h2 id="introTitle" class="px"></h2>
+  <p class="lead" id="introText"></p>
+  <div id="introBins"></div>
+  <button class="main" id="introBtn">Start the belt</button>
+</section>
+
+<!-- GAME SCREEN -->
+<section id="game" hidden>
+  <div id="hud" class="panel">
+    <span id="hudName"></span>
+    <span>Score <b id="hudScore">0</b></span>
+    <span>Item <b id="hudItem"></b></span>
+    <span>Streak <b id="hudStreak">0</b></span>
+    <span class="gap"></span>
+    <button id="pauseBtn">Pause (P)</button>
+    <button id="muteBtn" aria-pressed="false">Mute</button>
+  </div>
+  <div id="beltArea">
+    <div id="card"><div id="cardBody"><p id="cardText"></p></div></div>
+    <div class="belt"></div><div class="rollers"></div>
+  </div>
+  <div id="banner" class="panel">
+    <div id="bannerText" aria-live="polite"><p id="bannerHead"></p><p id="bannerBody"></p></div>
+    <button id="nextBtn">Next (Space)</button>
+    <div id="timer"></div>
+  </div>
+  <div id="bins"></div>
+</section>
+
+<!-- PAUSE BOX -->
+<div id="pauseBox" role="dialog" aria-label="Game paused" hidden>
+  <h2 id="pauseTitle" class="px"></h2>
+  <div class="row"><button class="main" id="resumeBtn">Resume</button><button class="main" id="restartBtn">Restart</button><button class="main" id="pauseMenuBtn">Main menu</button></div>
+</div>
+
+<!-- RESULTS CARD -->
+<section id="results" hidden>
+  <div id="resultCard" class="panel">
+    <div><p id="resultWho"></p></div>
+    <h2 id="rank" class="px"></h2>
+    <div id="stats"></div>
+    <div id="missedBox"><p id="missedHead"></p><ul id="missedList"></ul></div>
+    <div class="row"><button class="main" id="retryBtn">RETRY MISSED ITEMS</button><button class="main" id="againBtn">PLAY AGAIN</button><button class="main" id="menuBtn">MAIN MENU</button></div>
+  </div>
+</section>
+
+<script>
+/* =====================================================================
+   CONFIG: the numbers you are most likely to tweak
+   ===================================================================== */
+const CONFIG = {
+  SENTENCES_PER_SHIFT: [8, 8, 6],  // sentences drawn for shift 1, 2 and 3 (0 skips a shift)
+  SECONDS_TO_IDENTIFY: 17,    // belt time for each word in shift 1 (bigger = slower)
+  SECONDS_TO_COMPLETE: 23,    // belt time for each missing word in shift 2
+  SECONDS_TO_FIND: 24,        // belt time to find the mistake in shift 3
+  SECONDS_TO_FIX: 20,         // belt time to fix the mistake in shift 3
+  CORRECT_PAUSE_SECONDS: 6,   // how long feedback stays up after a correct sort
+  WRONG_PAUSE_SECONDS: 10,    // how long feedback stays up after a miss
+  POINTS_CORRECT: 100,        // points for each correct sort
+  POINTS_STREAK_BONUS: 10,    // extra points for each correct sort already in the streak
+  MAX_STREAK_BONUS: 50,       // the streak bonus never goes above this
+  MASTER_PERCENT: 90,         // accuracy needed for "Sorting Master!"
+  SOLID_PERCENT: 70,          // accuracy needed for "Solid Run!"
+  VOLUME: 0.12                // sound volume from 0 (silent) to 1 (very loud)
+};
+
+/* =====================================================================
+   LESSON_DATA: edit or replace this section to teach a new lesson
+   There are three kinds of shift. Each one has its own item format:
+
+   mode "identify": put [brackets] around each word to sort. List one entry in
+                    "words" for each bracket, in the same order. "bin" must
+                    exactly match a bin name.
+   mode "complete": put [brackets] around the correct word. The game hides it
+                    and mixes it with the "wrong" choices.
+   mode "correct":  put [brackets] around the words trainees can suspect.
+                    "mistake" is the bracketed word that is wrong, "fix" is the
+                    right replacement, and "wrong" lists the other choices.
+                    "clue" shows after finding it, "why" shows after fixing it.
+   ===================================================================== */
+const LESSON_DATA = {
+  title: "Order in the Sort",
+  subtitle: "Parts of speech for legal virtual assistants",
+  shifts: [
+    {
+      name: "Shift 1: Sort the words",
+      mode: "identify",
+      tip: "Send each highlighted word to its part of speech. Most sentences have two or three words to sort, one at a time.",
+      bins: [
+        { name: "Noun", hint: "names person, place, thing, idea" },
+        { name: "Pronoun", hint: "used in place of a noun" },
+        { name: "Verb", hint: "tells action or state of being" },
+        { name: "Adjective", hint: "describes a noun or pronoun" },
+        { name: "Adverb", hint: "modifies verb, adjective, adverb" },
+        { name: "Preposition", hint: "relates noun/pronoun to a word" },
+        { name: "Conjunction", hint: "joins words, phrases, clauses" },
+        { name: "Interjection", hint: "emotion, greeting, or pause" }
+      ],
+      items: [
+        { text: "[She] submitted the case file [to] the attorney.", words: [
+          { bin: "Pronoun", why: "Personal pronouns such as \"she\" refer to specific people or things and often replace proper names." },
+          { bin: "Preposition", why: "Prepositions of direction include to, in, into, on, and onto." }] },
+        { text: "The attorney explained the [procedure] [clearly] to the client.", words: [
+          { bin: "Noun", why: "A direct object receives the action of the verb and answers \"what?\" or \"who?\" after it." },
+          { bin: "Adverb", why: "Adverbs of manner tell how something happens, and many of them end in \"-ly.\"" }] },
+        { text: "[Everyone] in the office [attended] the training session.", words: [
+          { bin: "Pronoun", why: "\"Everyone\" is an indefinite pronoun, and it typically takes a singular verb." },
+          { bin: "Verb", why: "A transitive verb takes a direct object, here \"the training session.\"" }] },
+        { text: "The [pending] case requires immediate [attention].", words: [
+          { bin: "Adjective", why: "A participial adjective looks like the participle form of a verb, but it describes a noun." },
+          { bin: "Noun", why: "Abstract nouns name concepts, ideas, feelings, and processes that can't be physically located." }] },
+        { text: "The client [always] attends the legal [consultation] sessions.", words: [
+          { bin: "Adverb", why: "Adverbs of frequency tell how often something happens." },
+          { bin: "Noun", why: "\"Consultation\" is an attributive noun: it modifies \"sessions\" like an adjective would, but it is still a noun." }] },
+        { text: "The witness provided [testimony], [but] the evidence was insufficient.", words: [
+          { bin: "Noun", why: "\"Testimony\" is the direct object, so it answers \"what?\" after the verb \"provided.\"" },
+          { bin: "Conjunction", why: "The coordinating conjunctions spell FANBOYS: for, and, nor, but, or, yet, so." }] },
+        { text: "[Wow!] The settlement [was] approved faster than expected.", words: [
+          { bin: "Interjection", why: "Emotion interjections express strong feelings such as surprise, joy, anger, fear, or pain." },
+          { bin: "Verb", why: "Auxiliary verbs such as \"was\" help the main verb by adding information such as tense." }] },
+        { text: "[Hello!] [I] am the paralegal assigned to your case.", words: [
+          { bin: "Interjection", why: "Greeting interjections are used to greet or address someone." },
+          { bin: "Pronoun", why: "\"I\" is a singular, first-person personal pronoun." }] },
+        { text: "[Um...] I need to check the client's [signature] first.", words: [
+          { bin: "Interjection", why: "Hesitation interjections such as um, uh, and er indicate pauses or thinking." },
+          { bin: "Noun", why: "A noun names a person, place, thing, or idea, and here \"client's\" shows whose signature it is." }] },
+        { text: "The firm handled a [high-profile] [litigation] case last year.", words: [
+          { bin: "Adjective", why: "A compound adjective placed before its noun is typically joined with a hyphen." },
+          { bin: "Noun", why: "Attributive nouns modify another noun like an adjective would, but they are still classed as nouns." }] },
+        { text: "The attorney [reviewed] [several] contracts before the meeting.", words: [
+          { bin: "Verb", why: "Regular verbs such as \"reviewed\" form the simple past by adding \"-ed.\"" },
+          { bin: "Adjective", why: "Quantitative adjectives answer \"how much?\" or \"how many?\" about a noun." }] },
+        { text: "The client [sat] [between] the lawyer and the paralegal.", words: [
+          { bin: "Verb", why: "An intransitive verb does not need an object to act upon." },
+          { bin: "Preposition", why: "Prepositions of place such as by, near, next to, and between show that something is close to a point." }] },
+        { text: "The paralegal will [submit] the report [tomorrow].", words: [
+          { bin: "Verb", why: "A transitive verb takes a direct object, here \"the report.\"" },
+          { bin: "Adverb", why: "Adverbs of time tell when something happens." }] },
+        { text: "The agreement [is] [valid], [although] some clauses need revision.", words: [
+          { bin: "Verb", why: "A linking verb such as \"is\" connects the subject with more information about it, without showing action." },
+          { bin: "Adjective", why: "An adjective can follow a linking verb to describe the subject, here \"the agreement.\"" },
+          { bin: "Conjunction", why: "\"Although\" is a subordinating conjunction that joins a subordinate clause to a main clause." }] },
+        { text: "The client submitted the report [late], [so] the attorney requested an [extension].", words: [
+          { bin: "Adverb", why: "Adverbs of time tell when something happens, and \"late\" tells when the report was submitted." },
+          { bin: "Conjunction", why: "\"So\" is the S in FANBOYS, the seven main coordinating conjunctions." },
+          { bin: "Noun", why: "\"Extension\" is the direct object because it receives the action of \"requested.\"" }] },
+        { text: "[Bang!] The [gavel] hit the desk, signaling the end of the hearing.", words: [
+          { bin: "Interjection", why: "Onomatopoeic interjections represent sounds." },
+          { bin: "Noun", why: "The subject is the person, place, thing, or idea that performs the action." }] },
+        { text: "The contract was [extremely] [detailed] and thorough.", words: [
+          { bin: "Adverb", why: "Adverbs of degree describe intensity and often strengthen an adjective or another adverb." },
+          { bin: "Adjective", why: "\"Detailed\" looks like a verb form, but here it describes the noun \"contract.\"" }] },
+        { text: "[How] did the witness respond [during] the cross-examination?", words: [
+          { bin: "Adverb", why: "The interrogative adverbs why, where, how, and when go at the beginning of a question." },
+          { bin: "Preposition", why: "Prepositions such as during, since, for, and within refer to extended time." }] },
+        { text: "The client will attend the consultation [if] the documents are [ready].", words: [
+          { bin: "Conjunction", why: "Subordinating conjunctions such as \"if\" join a subordinate clause to a main clause." },
+          { bin: "Adjective", why: "An adjective describes a noun or pronoun, and \"ready\" describes \"documents.\"" }] },
+        { text: "The attorney reviewed the contract, [and] the paralegal [prepared] the summary.", words: [
+          { bin: "Conjunction", why: "A conjunction joins words, phrases, or clauses, and here \"and\" joins two clauses." },
+          { bin: "Verb", why: "A verb tells what action someone or something is doing." }] },
+        { text: "The documents were [there] [on] the secretary's desk.", words: [
+          { bin: "Adverb", why: "Adverbs of place tell where something happens." },
+          { bin: "Preposition", why: "Use the preposition \"on\" for a surface, \"at\" for a point, and \"in\" for an area or volume." }] },
+        { text: "The attorney moved [toward] the witness stand.", words: [
+          { bin: "Preposition", why: "Prepositions such as toward, across, along, and behind show a spatial relationship." }] },
+        { text: "The two paralegals helped [each other] prepare the reports.", words: [
+          { bin: "Pronoun", why: "Reciprocal pronouns show a mutual relationship, where each side gives and receives the same action." }] },
+        { text: "Mr. Santos reviewed the documents [himself].", words: [
+          { bin: "Pronoun", why: "An intensive pronoun refers back to the subject of the sentence to emphasize it." }] },
+        { text: "The [drafted] memorandum was submitted to the managing partner.", words: [
+          { bin: "Adjective", why: "A participial adjective is identical to the participle form of a verb, but it describes a noun." }] },
+        { text: "When I'm on vacation, [sunbathing] and reading are my favorite activities.", words: [
+          { bin: "Noun", why: "A gerund looks like the \"-ing\" form of a verb, but it is a noun that names an activity." }] },
+        { text: "The parties signed a binding [contract].", words: [
+          { bin: "Noun", why: "\"A binding contract\" uses the word as a noun, but \"to contract\" uses it as a verb, and that change can alter legal liability." }] },
+        { text: "[Ouch!] I [accidentally] cut my finger while opening the envelope.", words: [
+          { bin: "Interjection", why: "Emotion interjections express strong feelings such as surprise, joy, anger, fear, or pain." },
+          { bin: "Adverb", why: "Adverbs of manner tell how something happens, here how the finger was cut." }] },
+        { text: "[Whoa!] The opposing counsel presented [new] evidence.", words: [
+          { bin: "Interjection", why: "Surprise interjections such as ah, oh, and whoa express sudden reactions." },
+          { bin: "Adjective", why: "An adjective describes a noun and can answer \"what kind?\"" }] },
+        { text: "[No!] That clause cannot be included [in] the agreement.", words: [
+          { bin: "Interjection", why: "Disagreement interjections such as \"no\" and \"nope\" stand apart from the sentence that follows." },
+          { bin: "Preposition", why: "A preposition is placed before a noun or pronoun to form a phrase, here \"in the agreement.\"" }] },
+        { text: "[Ah!] Now I [understand] the discrepancy in the report.", words: [
+          { bin: "Interjection", why: "Surprise interjections such as ah, oh, and whoa express sudden reactions." },
+          { bin: "Verb", why: "A transitive verb takes a direct object, here \"the discrepancy.\"" }] },
+        { text: "[Yes!] I have [reviewed] all the documents.", words: [
+          { bin: "Interjection", why: "Agreement interjections such as \"yes\" and \"uh-huh\" show agreement or confirmation." },
+          { bin: "Verb", why: "The main verb is \"reviewed,\" and the auxiliary verb \"have\" helps it show tense." }] },
+        { text: "The lawyer gave [him] a [copy] of the contract.", words: [
+          { bin: "Pronoun", why: "\"Him\" is a personal pronoun used in place of a noun, here the person who receives the copy." },
+          { bin: "Noun", why: "A direct object answers \"what?\" after the verb: the lawyer gave a copy." }] },
+        { text: "The files are [in] the [cabinet].", words: [
+          { bin: "Preposition", why: "Use the preposition \"in\" for an area or volume, \"at\" for a point, and \"on\" for a surface." },
+          { bin: "Noun", why: "A noun can follow a preposition to complete a prepositional phrase." }] },
+        { text: "The paralegal will draft the motion, [or] the attorney will do [it].", words: [
+          { bin: "Conjunction", why: "\"Or\" is the O in FANBOYS, the seven main coordinating conjunctions." },
+          { bin: "Pronoun", why: "\"It\" is a personal pronoun that stands in for the task of drafting the motion." }] },
+        { text: "This is the [most critical] piece of [evidence] in the case.", words: [
+          { bin: "Adjective", why: "Superlative adjectives show that something has the most or least of a quality." },
+          { bin: "Noun", why: "\"Evidence\" follows the preposition \"of\" and completes the prepositional phrase." }] },
+        { text: "The witness [testified] [clearly] in court.", words: [
+          { bin: "Verb", why: "A verb tells what action someone or something is doing." },
+          { bin: "Adverb", why: "An adverb can describe a verb, and \"clearly\" tells how the witness testified." }] },
+        { text: "The [client], [who] signed the agreement, requested a copy.", words: [
+          { bin: "Noun", why: "A common noun refers to a class of person, place, or thing rather than to someone specific." },
+          { bin: "Pronoun", why: "A relative pronoun introduces a relative clause that describes a noun, here \"client.\"" }] },
+        { text: "The attorney [waited] [patiently] in the courtroom.", words: [
+          { bin: "Verb", why: "An intransitive verb such as \"waited\" does not need an object to act upon." },
+          { bin: "Adverb", why: "Adverbs of manner tell how something happens, and many of them end in \"-ly.\"" }] },
+        { text: "The law books are [next to] the [reference] desk.", words: [
+          { bin: "Preposition", why: "Prepositions of place such as by, near, next to, and between show that something is close to a point." },
+          { bin: "Noun", why: "\"Reference\" is an attributive noun: it modifies \"desk\" but is still classed as a noun." }] }
+      ]
+    },
+    {
+      name: "Shift 2: Fill the gap",
+      mode: "complete",
+      tip: "Each file is missing a word. Choose the one that belongs in the sentence.",
+      guide: [
+        { name: "Read it all", hint: "The words around the gap tell you which part of speech it needs." },
+        { name: "Watch for traps", hint: "Several choices can look right. Only one fits both the grammar and the meaning." }
+      ],
+      items: [
+        { text: "This is the associate [whom] the client gave the affidavit to.", wrong: ["who", "whose", "which"], why: "\"Whom\" is used as an object: the client gave the affidavit to them, and both \"them\" and \"whom\" end in M." },
+        { text: "We hired a paralegal [who] speaks Spanish.", wrong: ["whom", "which", "whose"], why: "\"Who\" is used as a subject: they speak Spanish, so \"who\" is right and \"whom\" is not." },
+        { text: "The firm updated [its] filing policy last week.", wrong: ["it's", "its'", "itself"], why: "\"Its\" is the possessive form of \"it,\" while \"it's\" is a contraction for \"it is.\"" },
+        { text: "The settlement agreement, [which] runs twelve pages, is ready for review.", wrong: ["that", "who", "whose"], why: "\"Which\" introduces nonessential information, and \"that\" introduces information the sentence needs." },
+        { text: "None of the evidence [is] missing from the file.", wrong: ["are", "were", "have"], why: "\"None\" often means \"not any\" and takes a singular verb, as in \"None of the spaghetti is left.\"" },
+        { text: "The deposition is [on] Wednesday at 9:00 AM.", wrong: ["in", "at", "since"], why: "Use \"on\" with days, \"at\" with the time of day, and \"in\" with months, years, and seasons." },
+        { text: "The attorney must file the response [within] 30 days.", wrong: ["until", "since", "during"], why: "\"Within\" sets a limit on extended time: it means not longer than 30 days." },
+        { text: "The firm has worked with this client [since] 2019.", wrong: ["for", "from", "until"], why: "\"Since\" marks when something began that is still true, while \"for\" goes with a length of time, such as \"for 3 weeks.\"" },
+        { text: "The plaintiff received neither an apology [nor] a payment.", wrong: ["or", "and", "but"], why: "\"Neither\" is paired with \"nor,\" and \"either\" is paired with \"or.\"" },
+        { text: "The second statement is [more detailed] than the first.", wrong: ["most detailed", "detailed", "as detailed"], why: "Comparative adjectives compare two things, and \"detailed\" forms its comparative with \"more,\" not \"most.\"" },
+        { text: "Of the five exhibits, this one is the [most persuasive].", wrong: ["more persuasive", "very persuasive", "persuasively"], why: "Superlative adjectives show that something has the most or least of a quality, usually after \"the.\"" },
+        { text: "The opposing counsel filed [fewer] exhibits than we did.", wrong: ["less", "little", "much"], why: "\"Fewer\" goes with nouns you can count, as in \"fewer cars,\" and \"less\" goes with ones you can't, as in \"less work.\"" },
+        { text: "The witness answered every question [precisely].", wrong: ["precise", "precision", "more precise"], why: "An adverb describes the verb, and \"precisely\" is an adverb of manner that tells how the witness answered." },
+        { text: "The filing was incomplete; [therefore], the clerk rejected it.", wrong: ["however", "because", "although"], why: "A conjunctive adverb connects two clauses, and \"therefore\" shows a result while \"however\" shows a contrast." },
+        { text: "The judge approved the agreement, [although] two clauses were still unclear.", wrong: ["because", "so", "therefore"], why: "A conjunction shows how the joined parts relate, and only \"although\" shows the contrast between the approval and the unclear clauses." },
+        { text: "Assistants must keep all client [information] confidential.", wrong: ["informations", "an information", "inform"], why: "\"Information\" is an uncountable noun, so it is never pluralized or used with \"a\" or \"an.\"" },
+        { text: "I drafted the entire memorandum [myself].", wrong: ["me", "mine", "I"], why: "An intensive pronoun such as \"myself\" refers back to the subject to emphasize it." },
+        { text: "Court rules require it: you [must] file the motion by Friday.", wrong: ["may", "could", "might"], why: "\"Must\" shows obligation or necessity, while may, could, and might do not show that something is required." },
+        { text: "Only one client has signed, and that [client's] signature is on page two.", wrong: ["clients'", "clients", "clients's"], why: "A singular noun shows possession with an apostrophe and \"s,\" while \"clients'\" would mean more than one client." },
+        { text: "I sent the memorandum to [both] the attorney and the paralegal.", wrong: ["either", "neither", "not only"], why: "\"Both\" pairs with \"and,\" \"either\" pairs with \"or,\" and \"not only\" pairs with \"but also.\"" },
+        { text: "[These] are the exhibits we filed this morning.", wrong: ["This", "That", "Them"], why: "\"These\" is a plural demonstrative pronoun, so it can point to more than one exhibit." },
+        { text: "Several of the exhibits [are] missing from the binder.", wrong: ["is", "was", "has"], why: "\"Several\" is a plural indefinite pronoun, so it takes a plural verb." },
+        { text: "Each of the contracts [needs] a signature.", wrong: ["need", "are needing", "needing"], why: "\"Each\" is a singular indefinite pronoun, so it takes a singular verb even when a plural noun comes between them." },
+        { text: "The hearing was held [at] noon.", wrong: ["in", "on", "since"], why: "Use \"at\" with the time of day, and also with noon, night, and midnight." },
+        { text: "The trial is scheduled to begin [in] March.", wrong: ["at", "on", "since"], why: "Use \"in\" with months, years, and seasons, \"on\" with days, and \"at\" with the time of day." },
+        { text: "The paralegal collected records [from] January to June.", wrong: ["since", "for", "by"], why: "\"From...to\" works as a pair to show when extended time starts and ends." },
+        { text: "The witness sat [between] the two attorneys.", wrong: ["among", "across", "during"], why: "The lesson uses \"between\" for two things, as in \"between the two trees,\" and \"among\" for a group, as in \"among the weeds.\"" },
+        { text: "The contract seems [complete].", wrong: ["completely", "completion", "completes"], why: "\"Seems\" is a linking verb, so an adjective follows it to describe the subject." },
+        { text: "The judge spoke [quietly] to the clerk.", wrong: ["quiet", "quietness", "more quiet"], why: "An adverb describes the verb, and \"quietly\" tells how the judge spoke." },
+        { text: "The filing fee was unpaid, [so] the court rejected the motion.", wrong: ["but", "although", "or"], why: "A conjunction shows how the joined parts relate, and only \"so\" shows that one caused the other." },
+        { text: "The evidence was strong, [yet] the jury was not convinced.", wrong: ["so", "for", "because"], why: "\"Yet\" is a coordinating conjunction that shows a contrast between the two clauses." },
+        { text: "The settlement will be paid either this month [or] next month.", wrong: ["nor", "and", "but"], why: "\"Either\" is paired with \"or,\" and \"neither\" is paired with \"nor.\"" },
+        { text: "You may call the client [after] you finish the report, not before.", wrong: ["before", "until", "than"], why: "A subordinating conjunction shows how two clauses relate, and \"not before\" tells you the report comes first." },
+        { text: "Of all the drafts, this one is the [tidiest].", wrong: ["tidier", "tidy", "most tidiest"], why: "For two-syllable adjectives that end in \"y,\" the superlative replaces the \"y\" with \"-iest.\"" },
+        { text: "The paralegal did not have [much] time before the hearing.", wrong: ["many", "several", "few"], why: "Quantitative adjectives answer \"how much?\" or \"how many?\" and time here is an amount, not a number." },
+        { text: "All three attorneys signed, so the [attorneys'] signatures are complete.", wrong: ["attorney's", "attorneys", "attorneys's"], why: "For a plural noun that ends in \"s,\" add only an apostrophe to show possession." },
+        { text: "[Who] approved the budget?", wrong: ["Whom", "Whose", "Him"], why: "\"Who\" is used as a subject: they approved the budget, so \"who\" fits." },
+        { text: "[Whom] did the attorney call as a witness?", wrong: ["Who", "Whose", "They"], why: "\"Whom\" is used as an object: the attorney called them, and both \"them\" and \"whom\" end in M." },
+        { text: "The [highly detailed] report impressed the judge.", wrong: ["highly-detailed", "high detailed", "highly detail"], why: "A compound adjective formed with an \"-ly\" adverb takes no hyphen, wherever it appears." },
+        { text: "We prepared the exhibits [ourselves].", wrong: ["us", "ours", "ourself"], why: "\"Ourselves\" is the plural intensive pronoun that refers back to \"we.\"" }
+      ]
+    },
+    {
+      name: "Shift 3: Fix the mistake",
+      mode: "correct",
+      tip: "Every file has one mistake. You get two turns with it.",
+      guide: [
+        { name: "First, find it", hint: "Choose the underlined part that is wrong. You can click it in the sentence too." },
+        { name: "Then, fix it", hint: "Choose the replacement that makes the sentence correct." }
+      ],
+      items: [
+        { text: "The firm [sent] the [client] [it's] final [invoice].", mistake: "it's", fix: "its", wrong: ["its'", "it is", "itself"], clue: "\"It's\" is a contraction, but this sentence needs a word that shows possession.", why: "Possessive pronouns such as \"its\" do not take an apostrophe." },
+        { text: "The [witness] [answered] the questions [clear] during the [hearing].", mistake: "clear", fix: "clearly", wrong: ["clearer", "more clear", "clarity"], clue: "\"Clear\" is an adjective, but this word has to describe the verb \"answered.\"", why: "Adverbs of manner such as \"clearly\" tell how something happens." },
+        { text: "My [previous] two [researches] [indicated] that the policy was [effective].", mistake: "researches", fix: "studies", wrong: ["research", "a research", "researching"], clue: "\"Research\" is an uncountable noun, so it can't be pluralized or follow a number.", why: "When an uncountable noun causes trouble, rephrase with a related word that can be counted, such as \"studies.\"" },
+        { text: "The attorney [gave] us some [useful] [advices] about the [contract].", mistake: "advices", fix: "advice", wrong: ["an advice", "advises", "advise"], clue: "This noun is uncountable, so it has no plural form.", why: "Uncountable nouns such as \"advice\" are never pluralized or used with \"a\" or \"an.\"" },
+        { text: "Ms. Reyes is the [client] [who] the attorney [gave] the [keys] to.", mistake: "who", fix: "whom", wrong: ["whose", "which", "whoever"], clue: "\"Who\" is used as a subject, but here the client receives the keys.", why: "If \"them\" makes sense, use \"whom\": the attorney gave the keys to them." },
+        { text: "This report is [most detailed] than the [previous] one, [but] it is [missing] a date.", mistake: "most detailed", fix: "more detailed", wrong: ["the most detailed", "as detailed", "very detailed"], clue: "The \"most\" form is superlative, but this sentence compares only two reports.", why: "Comparative adjectives compare two things using \"-er,\" \"more,\" or \"less.\"" },
+        { text: "A [highly-respected] [attorney] will [lead] the [training] session.", mistake: "highly-respected", fix: "highly respected", wrong: ["high-respected", "highly-respect", "high respected"], clue: "Look at the hyphen: this compound adjective starts with an adverb that ends in \"-ly.\"", why: "A compound adjective formed with an \"-ly\" adverb takes no hyphen, wherever it appears." },
+        { text: "The firm [hired] a [well known] [attorney] to [handle] the case.", mistake: "well known", fix: "well-known", wrong: ["wellknown", "well-know", "well-knowing"], clue: "This compound adjective comes before the noun it modifies.", why: "A compound adjective before its noun is typically hyphenated, but after the noun it often is not: \"Mark is well known.\"" },
+        { text: "Neither the [defendant] [or] the plaintiff [attended] the [session].", mistake: "or", fix: "nor", wrong: ["and", "but", "either"], clue: "\"Neither\" is half of a paired conjunction, and its partner is wrong.", why: "The pairs are \"either...or\" and \"neither...nor.\"" },
+        { text: "Both the paralegal and the attorney [was] [satisfied] [with] the [draft].", mistake: "was", fix: "were", wrong: ["is", "has been", "be"], clue: "The two subjects are connected by \"both...and,\" so check the verb.", why: "When \"both...and\" connects two subjects, use a plural verb such as \"are\" or \"were.\"" },
+        { text: "The [meeting] starts [on] 2 PM [in] the main [conference room].", mistake: "on", fix: "at", wrong: ["in", "since", "during"], clue: "\"On\" goes with days, but 2 PM is a time of day.", why: "Use \"at\" with the time of day, \"on\" with days, and \"in\" with months, years, and seasons." },
+        { text: "The [paralegal] [writed] the [summary] of the [deposition].", mistake: "writed", fix: "wrote", wrong: ["written", "write", "has wrote"], clue: "This is an irregular verb, so it does not form the simple past with \"-ed.\"", why: "Irregular verbs do not follow the \"-ed\" rule in the simple past, so \"write\" becomes \"wrote.\"" },
+        { text: "[This] are the [files] the [attorney] [requested] for review.", mistake: "This", fix: "These", wrong: ["That", "Them", "It"], clue: "\"This\" is singular, but the sentence points to more than one file.", why: "\"These\" and \"those\" are the plural demonstrative pronouns, and \"this\" and \"that\" are singular." },
+        { text: "The [signed] agreement [was] [more perfect] and [required] no revisions.", mistake: "more perfect", fix: "perfect", wrong: ["most perfect", "very perfect", "perfectly"], clue: "This adjective describes an absolute state, so it can't be compared.", why: "Absolute adjectives such as \"perfect\" stand alone, without \"more\" or \"most.\"" },
+        { text: "Both clients [signed], and the [client's] [signatures] are on [page two].", mistake: "client's", fix: "clients'", wrong: ["clients", "clients's", "client'"], clue: "The apostrophe shows one client, but the sentence says both clients signed.", why: "For a plural noun that ends in \"s,\" add only an apostrophe to show possession." },
+        { text: "Everyone in the [office] [have] [attended] the [training].", mistake: "have", fix: "has", wrong: ["are", "having", "were"], clue: "\"Everyone\" is an indefinite pronoun that is typically singular, so check the verb.", why: "Singular indefinite pronouns such as everyone, each, and nobody typically take a singular verb." },
+        { text: "The [attorney] was [exhausted]; [although], the [meeting] was postponed.", mistake: "although", fix: "therefore", wrong: ["because", "if", "unless"], clue: "The second clause is the result of the first, and this word doesn't show a result.", why: "A conjunctive adverb such as \"therefore\" connects two clauses, here a cause and its result." },
+        { text: "The [attorney] [who] I [emailed] replied this [morning].", mistake: "who", fix: "whom", wrong: ["whose", "which", "whomever"], clue: "\"Who\" is used as a subject, but \"I\" is already the subject of \"emailed.\"", why: "If \"them\" makes sense, use \"whom\": I emailed them." },
+        { text: "The [attorney] [whom] [argued] the case is [retired].", mistake: "whom", fix: "who", wrong: ["whose", "which", "whomever"], clue: "\"Whom\" is used as an object, but this word is the subject of \"argued.\"", why: "If \"they\" makes sense, use \"who\": they argued the case." },
+        { text: "The contract, [that] was [signed] in May, is [still] [valid].", mistake: "that", fix: "which", wrong: ["who", "whose", "what"], clue: "The commas show that this clause is extra information, not essential information.", why: "\"Which\" introduces nonessential information, and \"that\" introduces important information." },
+        { text: "Each of the [reports] [were] [reviewed] by the [attorney].", mistake: "were", fix: "was", wrong: ["are", "have been", "being"], clue: "The subject is \"each,\" not \"reports,\" so check the verb.", why: "\"Each\" is a singular indefinite pronoun, so it takes a singular verb." },
+        { text: "Many of the [witnesses] [was] [late] to the [hearing].", mistake: "was", fix: "were", wrong: ["is", "has been", "being"], clue: "\"Many\" is a plural indefinite pronoun, so check the verb.", why: "Plural indefinite pronouns such as both, few, many, and several use a plural verb." },
+        { text: "The trial [begins] [in] Monday [at] 9:00 AM in the main [courtroom].", mistake: "in", fix: "on", wrong: ["since", "into", "during"], clue: "\"In\" goes with months, years, and seasons, but Monday is a day.", why: "Use \"on\" with days, \"at\" with the time of day, and \"in\" with months, years, and seasons." },
+        { text: "The [firm] [moved] to this [office] [at] 2019.", mistake: "at", fix: "in", wrong: ["on", "for", "within"], clue: "\"At\" goes with the time of day, but 2019 is a year.", why: "Use \"in\" with parts of the day, months, years, and seasons." },
+        { text: "The [paralegal] has [worked] at this [firm] [for] 2021.", mistake: "for", fix: "since", wrong: ["from", "until", "at"], clue: "\"For\" goes with a length of time, but 2021 is a starting point.", why: "\"Since\" marks when something began that is still true, as in \"I have lived in Minneapolis since 2005.\"" },
+        { text: "Of all the [exhibits], this one is the [more critical] to [our] [case].", mistake: "more critical", fix: "most critical", wrong: ["critical", "critically", "very critical"], clue: "The \"more\" form compares two things, but this sentence singles out one from a whole group.", why: "Superlative adjectives show that something has the most or least of a quality." },
+        { text: "The second hearing was [more longer] than the [first], but [fewer] [people] attended.", mistake: "more longer", fix: "longer", wrong: ["longest", "more long", "most long"], clue: "This adjective is marked as comparative twice.", why: "Form a comparative with \"-er\" or with \"more,\" but not both." },
+        { text: "We received [less] [complaints] this year [than] [last].", mistake: "less", fix: "fewer", wrong: ["little", "much", "fewest"], clue: "Complaints can be counted, so this word doesn't fit.", why: "\"Fewer\" goes with nouns you can count, as in \"fewer cars and fewer accidents.\"" },
+        { text: "The paralegal [made] [many] [progress] on the [report].", mistake: "many", fix: "much", wrong: ["several", "few", "fewer"], clue: "\"Progress\" is uncountable, so a word that answers \"how many?\" doesn't fit.", why: "\"Much\" answers \"how much?\" and goes with nouns you can't count, as in \"much destruction.\"" },
+        { text: "Either the [attorney] [nor] the paralegal will [attend] the [meeting].", mistake: "nor", fix: "or", wrong: ["and", "but", "neither"], clue: "\"Either\" is half of a paired conjunction, and its partner is wrong.", why: "The pairs are \"either...or\" and \"neither...nor.\"" },
+        { text: "The firm [represents] not only tenants [and] small [businesses] [across] the state.", mistake: "and", fix: "but also", wrong: ["or", "nor", "both"], clue: "\"Not only\" is half of a paired conjunction, and its partner is wrong.", why: "\"Not only\" is paired with \"but also.\"" },
+        { text: "The attorney [drived] to the [courthouse] [before] the [hearing].", mistake: "drived", fix: "drove", wrong: ["driven", "drive", "has drove"], clue: "This is an irregular verb, so it does not form the simple past with \"-ed.\"", why: "Irregular verbs do not follow the \"-ed\" rule, so \"drive\" becomes \"drove.\"" },
+        { text: "The [client] has [speaked] with the [attorney] about the [settlement].", mistake: "speaked", fix: "spoken", wrong: ["spoke", "speak", "speaken"], clue: "This is an irregular verb, so its past participle does not end in \"-ed.\"", why: "Irregular verbs have their own past participles, so \"has\" is followed by \"spoken.\"" },
+        { text: "The [client] [gave] us three [informations] about the [accident].", mistake: "informations", fix: "pieces of information", wrong: ["information", "an information", "inform"], clue: "This noun is uncountable, so it can't be pluralized or follow a number.", why: "To count an uncountable noun, rephrase with something that can be counted, such as \"pieces.\"" },
+        { text: "[Those] is the [contract] that [needs] your [signature].", mistake: "Those", fix: "That", wrong: ["These", "Them", "They"], clue: "This pronoun is plural, but the sentence points to one contract.", why: "\"This\" and \"that\" are singular demonstrative pronouns, and \"these\" and \"those\" are plural." },
+        { text: "The [paralegals] [prepared] the exhibits [theirselves] [yesterday].", mistake: "theirselves", fix: "themselves", wrong: ["themself", "them", "their"], clue: "This word is meant to emphasize \"paralegals,\" but its form is wrong.", why: "The plural intensive pronouns are ourselves, yourselves, and themselves." },
+        { text: "The [report] is [yours'], so [please] [sign] it.", mistake: "yours'", fix: "yours", wrong: ["your's", "your", "you"], clue: "This is a possessive pronoun, so look at the apostrophe.", why: "Possessive nouns use apostrophes, but possessive pronouns do not." },
+        { text: "My [supervisors] office is on the [second] [floor], near the [elevator].", mistake: "supervisors", fix: "supervisor's", wrong: ["supervisors's", "supervisor", "supervise"], clue: "The office belongs to someone, but this noun doesn't show possession.", why: "A possessive noun is followed by an apostrophe and \"s,\" as in \"my father's house.\"" },
+        { text: "The [judge] was [extreme] [careful] with the [evidence].", mistake: "extreme", fix: "extremely", wrong: ["more extreme", "extremer", "extremity"], clue: "This word describes the adjective \"careful,\" so it can't be an adjective.", why: "Adverbs of degree such as \"extremely\" strengthen adjectives and other adverbs." },
+        { text: "The [client] seems [nervously] about the [trial] [date].", mistake: "nervously", fix: "nervous", wrong: ["nervousness", "more nervously", "nervouser"], clue: "\"Seems\" is a linking verb, and this word has to describe the client.", why: "A subject complement can be an adjective that follows a linking verb and describes the subject." }
+      ]
+    }
+  ]
+};
+
+/* =====================================================================
+   SMALL HELPERS
+   ===================================================================== */
+// Shortcut: $("start") finds the element with id="start"
+const $ = id => document.getElementById(id);
+
+// The pixel alphabet. Each letter is 7 rows; each character is one row of 5 dots.
+// You never need to edit this: it lets us draw 8-bit lettering without a font file.
+const PIXELS = {
+  A:"ehhvhhh", B:"uhhuhhu", C:"ehggghe", D:"uhhhhhu", E:"vgguggv", F:"vgguggg", G:"ehgnhhf", H:"hhhvhhh", I:"e44444e",
+  J:"72222ic", K:"hikokih", L:"ggggggv", M:"hrllhhh", N:"hpljhhh", O:"ehhhhhe", P:"uhhuggg", Q:"ehhhlid", R:"uhhukih",
+  S:"fgge11u", T:"v444444", U:"hhhhhhe", V:"hhhhha4", W:"hhhllrh", X:"hha4ahh", Y:"hha4444", Z:"v1248gv",
+  0:"ehjlphe", 1:"4c4444e", 2:"eh1248v", 3:"v2421he", 4:"26aiv22", 5:"vgu11he", 6:"68guhhe", 7:"v124888", 8:"ehhehhe", 9:"ehhf12c",
+  "!":"4444404", "?":"eh12404", "-":"000v000", ":":"0440440", "'":"4400000", ",":"0000448", "&":"cik8lid"
+};
+
+// Fills an element with pixel lettering (plus hidden plain text for screen readers)
+function pixelText(element, text) {
+  const words = text.toUpperCase().split(" ").map(word => {
+    let dots = "";
+    [...word].forEach((letter, i) => {
+      [...(PIXELS[letter] || PIXELS["?"])].forEach((row, y) => {
+        for (let x = 0; x < 5; x++) {
+          if (parseInt(row, 32) & (16 >> x)) dots += `M${i * 6 + x} ${y}h1.03v1.03h-1.03z`;
+        }
+      });
+    });
+    return `<svg viewBox="0 0 ${word.length * 6 - 1} 7" aria-hidden="true"><path d="${dots}"/></svg>`;
+  });
+  element.innerHTML = words.join("") + `<span class="sr"></span>`;
+  element.querySelector(".sr").textContent = text;
+}
+
+// Writes a sentence into an element. styleWord decides how each [bracketed] part
+// looks: it receives the part and its number, and returns [text to show, style name]
+function showSentence(element, text, styleWord) {
+  element.textContent = "";
+  text.split(/\[(.+?)\]/).forEach((part, i) => {
+    if (i % 2 === 0) return element.append(part); // even parts were outside the brackets
+    const mark = document.createElement("mark");
+    [mark.textContent, mark.className] = styleWord(part, (i - 1) / 2);
+    element.append(mark);
+  });
+}
+// Lists the bracketed parts of a sentence
+const bracketed = text => [...text.matchAll(/\[(.+?)\]/g)].map(match => match[1]);
+
+// Returns a randomly ordered copy of a list
+function shuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/* =====================================================================
+   SOUND: chiptune beeps made with the browser's Web Audio API
+   ===================================================================== */
+let audio = null, volumeKnob = null, muted = false;
+
+// Browsers only allow sound after a click or key press, so we unlock it then
+function unlockAudio() {
+  const AudioMaker = window.AudioContext || window.webkitAudioContext;
+  if (!AudioMaker) return;
+  if (!audio) {
+    audio = new AudioMaker();
+    volumeKnob = audio.createGain();
+    volumeKnob.gain.value = muted ? 0 : CONFIG.VOLUME;
+    volumeKnob.connect(audio.destination);
+  }
+  if (audio.state !== "running") audio.resume();
+}
+
+// Plays a list of notes [pitch, length in seconds] one after another
+function playNotes(notes, wave = "square") {
+  if (!audio || muted) return;
+  let time = audio.currentTime;
+  notes.forEach(([pitch, length]) => {
+    const tone = audio.createOscillator(), fade = audio.createGain();
+    tone.type = wave;
+    tone.frequency.value = pitch;
+    fade.gain.setValueAtTime(1, time);
+    fade.gain.exponentialRampToValueAtTime(0.01, time + length);
+    tone.connect(fade).connect(volumeKnob);
+    tone.start(time);
+    tone.stop(time + length);
+    time += length * 0.85;
+  });
+}
+const SOUNDS = {
+  click:   () => playNotes([[440, 0.06]]),
+  correct: () => playNotes([[660, 0.09], [880, 0.09], [1320, 0.2]]),
+  wrong:   () => playNotes([[160, 0.14], [110, 0.24]], "sawtooth"),
+  victory: () => playNotes([[523, 0.13], [659, 0.13], [784, 0.13], [1047, 0.26], [784, 0.13], [1047, 0.45]])
+};
+
+function toggleMute() {
+  muted = !muted;
+  if (volumeKnob) volumeKnob.gain.value = muted ? 0 : CONFIG.VOLUME; // silences sounds already playing
+  $("muteBtn").textContent = muted ? "Unmute" : "Mute";
+  $("muteBtn").setAttribute("aria-pressed", muted);
+}
+
+/* =====================================================================
+   GAME STATE: everything the game remembers while you play
+   ===================================================================== */
+let phase = "start";        // "start", "intro", "moving", "feedback" or "results"
+let paused = false;
+let playerName = "Player";
+let startShift = 0;         // shift chosen on the start screen (0 means Shift 1)
+let queue = [];             // every question in this run (makeQuestions builds them)
+let position = 0;           // which question in the queue we are on
+let score = 0, streak = 0, bestStreak = 0, correctCount = 0;
+let missed = [];            // questions missed in this run
+let isRetry = false;        // true while replaying missed items
+let mainRun = "";           // summary of the full run, shown on the retry card
+let clock = 0;              // seconds since the current item or feedback began
+let selected = 0;           // bin chosen with the arrow keys
+let options = [];           // the choices shown on the bins right now
+let feedbackSeconds = 0, cardX = 0, slideFrom = null, waitingToFly = false;
+
+// Counts how often each sentence has been shown, so new games pick unseen ones first.
+// It is saved in this browser, so it survives a refresh. If the browser blocks
+// saving (some private windows do), the game still works and just forgets on refresh.
+const MEMORY_NAME = "order-in-the-sort-seen";
+let timesSeen = {};
+try { timesSeen = JSON.parse(localStorage.getItem(MEMORY_NAME)) || {}; } catch (error) { timesSeen = {}; }
+function rememberSeen(item) {
+  timesSeen[item.text] = (timesSeen[item.text] || 0) + 1;
+  try { localStorage.setItem(MEMORY_NAME, JSON.stringify(timesSeen)); } catch (error) { /* saving is blocked */ }
+}
+
+const currentShift = () => LESSON_DATA.shifts[queue[position].shift];
+const colorOf = i => `var(--bin${i % 8 + 1})`;
+
+// Shows one screen and hides the others
+function showScreen(name) {
+  ["start", "intro", "game", "results"].forEach(id => { $(id).hidden = id !== name; });
+  document.querySelectorAll(".bit, .chip").forEach(bit => bit.remove()); // clear leftover effects
+  window.scrollTo(0, 0);
+}
+
+/* =====================================================================
+   STARTING A RUN
+   ===================================================================== */
+// Turns one lesson item into the questions it asks. An item can ask more than one:
+// a sentence with three highlighted words, or a mistake to find and then fix.
+function makeQuestions(shift, item) {
+  const mode = LESSON_DATA.shifts[shift].mode;
+  if (mode === "identify") {
+    return item.words.map((word, i) => ({
+      shift, item, kind: "identify", number: i, answer: word.bin, why: word.why,
+      seconds: CONFIG.SECONDS_TO_IDENTIFY,
+      ask: "Which part of speech is the highlighted word?" + (item.words.length > 1 ? ` (word ${i + 1} of ${item.words.length})` : "")
+    }));
+  }
+  if (mode === "complete") {
+    const answer = bracketed(item.text)[0];
+    return [{ shift, item, kind: "complete", answer, choices: [answer, ...item.wrong], why: item.why,
+      seconds: CONFIG.SECONDS_TO_COMPLETE, ask: "Which choice belongs in the gap?" }];
+  }
+  return [
+    { shift, item, kind: "find", answer: item.mistake, choices: bracketed(item.text), why: item.clue,
+      seconds: CONFIG.SECONDS_TO_FIND, ask: "Which underlined part is the mistake?" },
+    { shift, item, kind: "fix", answer: item.fix, choices: [item.fix, ...item.wrong], why: item.why,
+      seconds: CONFIG.SECONDS_TO_FIX, ask: `What should replace "${item.mistake}"?` }
+  ];
+}
+
+// Picks sentences for one shift, least-seen first. In shift 1 it also makes sure
+// that every part of speech turns up at least once.
+function pickItems(shift, shiftNumber) {
+  const amount = CONFIG.SENTENCES_PER_SHIFT[shiftNumber] ?? 8;
+  const pool = shuffle(shift.items).sort((a, b) => (timesSeen[a.text] || 0) - (timesSeen[b.text] || 0));
+  const picks = [];
+  const hasBin = (item, bin) => item.words.some(word => word.bin === bin.name);
+  if (shift.mode === "identify") shuffle(shift.bins).forEach(bin => {
+    if (picks.length >= amount || picks.some(item => hasBin(item, bin))) return;
+    const found = pool.find(item => hasBin(item, bin));
+    if (found) picks.push(found);
+  });
+  pool.forEach(item => {
+    if (picks.length < amount && !picks.includes(item)) picks.push(item);
+  });
+  return shuffle(picks);
+}
+
+// Starts a brand-new game from the chosen shift and plays through to the last one
+function newGame() {
+  isRetry = false;
+  mainRun = "";
+  const questions = LESSON_DATA.shifts.flatMap((shift, i) =>
+    i < startShift ? [] : pickItems(shift, i).flatMap(item => makeQuestions(i, item)));
+  if (questions.length) beginRun(questions); else goToMenu();
+}
+
+// Goes back to the start screen, where the trainee can pick another shift
+function goToMenu() {
+  phase = "start";
+  setPaused(false);
+  showScreen("start");
+}
+
+// Replays only the questions missed in the last run
+function retryMissed() {
+  if (!isRetry) mainRun = `Full run: ${score} points, ${accuracy()}% accuracy`;
+  isRetry = true;
+  beginRun([...missed]);
+}
+
+// Resets every counter, then opens the first shift
+function beginRun(newQueue) {
+  queue = newQueue;
+  position = score = streak = bestStreak = correctCount = 0;
+  missed = [];
+  setPaused(false);
+  showIntro();
+}
+
+// Explains the coming shift: its bins, or its guide if the bins change every time
+function showIntro() {
+  phase = "intro";
+  const shift = currentShift();
+  pixelText($("introTitle"), shift.name);
+  $("introText").textContent = shift.tip;
+  $("introBins").textContent = "";
+  const boxes = shift.bins || shift.guide;
+  $("introBins").className = boxes.length > 4 ? "eight" : "";
+  boxes.forEach((bin, i) => {
+    const box = document.createElement("div");
+    box.className = "panel";
+    box.style.setProperty("--c", colorOf(i));
+    box.innerHTML = `<div class="px"></div><p></p>`;
+    pixelText(box.querySelector(".px"), bin.name);
+    box.querySelector("p").textContent = bin.hint;
+    $("introBins").append(box);
+  });
+  showScreen("intro");
+  $("introBtn").focus();
+}
+
+// Builds the bin buttons for the current question
+function buildBins() {
+  $("bins").textContent = "";
+  $("bins").className = options.length > 4 ? "eight" : "";
+  options.forEach((option, i) => {
+    const button = document.createElement("button");
+    button.className = "bin";
+    button.style.setProperty("--c", colorOf(i));
+    button.innerHTML = `<span class="key">${i + 1}</span><span></span><small></small>`;
+    const label = button.children[1];
+    if (option.hint) {              // a part of speech: pixel lettering plus a hint
+      label.className = "px";
+      pixelText(label, option.name);
+      button.querySelector("small").textContent = option.hint;
+    } else {                        // a word choice: normal lettering, so apostrophes stay clear
+      label.className = "word";
+      label.textContent = option.name;
+    }
+    button.onclick = () => sortItem(i);
+    button.onfocus = () => selectBin(i);
+    $("bins").append(button);
+  });
+}
+
+// Draws the current sentence. "answered" is true once the feedback is showing.
+function drawCard(answered) {
+  const { item, kind, number, answer } = queue[position];
+  showSentence($("cardText"), item.text, (part, i) => {
+    if (kind === "identify") return [part, i === number ? "now" : "later"];
+    if (kind === "complete") return answered ? [part, "good"] : ["\u00a0\u00a0\u00a0?\u00a0\u00a0\u00a0", "now"];
+    if (kind === "find") return [part, !answered ? "suspect" : part === item.mistake ? "bad" : ""];
+    if (part !== item.mistake) return [part, ""];
+    return answered ? [answer, "good"] : [part, "bad"];
+  });
+  // While looking for the mistake, trainees can also click the word itself
+  $("cardText").querySelectorAll(".suspect").forEach((mark, i) => { mark.onclick = () => sortItem(i); });
+}
+
+// Marks a bin as the one the arrow keys have chosen
+function selectBin(i) {
+  const total = $("bins").children.length;
+  selected = (i + total) % total;
+  [...$("bins").children].forEach((bin, n) => bin.classList.toggle("picked", n === selected && phase === "moving"));
+}
+
+/* =====================================================================
+   PLAYING AN ITEM
+   ===================================================================== */
+// Puts the current question at the start of the belt
+function loadItem() {
+  const { item, kind, ask, choices } = queue[position];
+  const sameSentence = position > 0 && queue[position - 1].item === item;
+  if (!sameSentence) rememberSeen(item);
+  slideFrom = sameSentence ? cardX : null; // the same file slides back instead of dropping in again
+  options = kind === "identify" ? currentShift().bins : choices.map(name => ({ name }));
+  if (kind === "complete" || kind === "fix") options = shuffle(options);
+  phase = "moving";
+  clock = 0;
+  waitingToFly = false;
+  document.querySelectorAll(".chip").forEach(chip => chip.remove());
+  drawCard(false);
+  $("cardBody").className = "";
+  $("banner").className = "panel";
+  $("bannerHead").textContent = ask;
+  $("bannerBody").textContent = "Click a bin, press its number, or use the arrow keys and Enter.";
+  $("nextBtn").hidden = $("timer").hidden = true;
+  buildBins();
+  selectBin(selected);
+  updateHud();
+  moveCard();
+}
+
+function updateHud() {
+  $("hudName").textContent = playerName;
+  $("hudScore").textContent = score;
+  $("hudItem").textContent = `${position + 1} of ${queue.length}`;
+  $("hudStreak").textContent = streak;
+  $("beltArea").classList.toggle("running", phase === "moving" && !paused);
+}
+
+// How many seconds the current question gets on the belt
+const rideSeconds = () => queue[position].seconds;
+
+// Places the card on the belt based on how much time has passed
+function moveCard() {
+  const card = $("card");
+  const travel = $("beltArea").clientWidth - card.offsetWidth;
+  cardX = travel * Math.min(1, clock / rideSeconds());
+  const arrive = Math.min(1, clock / 0.3); // the first moments bring the card into place
+  if (slideFrom !== null) {
+    cardX += (slideFrom - cardX) * (1 - arrive);
+    card.style.opacity = 1;
+    card.style.transform = `translateX(${cardX}px)`;
+  } else {
+    card.style.opacity = arrive;
+    card.style.transform = `translate(${cardX}px, ${(arrive - 1) * 50}px)`;
+  }
+}
+
+// Called when the trainee picks a bin. choice = -1 means the belt ran out.
+function sortItem(choice) {
+  if (phase !== "moving" || paused) return; // blocks double-sorting
+  const { kind, answer: correct, why } = queue[position];
+  const answer = options.findIndex(option => option.name === correct);
+  const isCorrect = choice >= 0 && choice === answer;
+  clock = Math.max(clock, 0.3); // a very fast answer still lets the card finish arriving
+  moveCard();
+  phase = "feedback";
+  clock = 0;
+
+  if (isCorrect) {
+    const points = CONFIG.POINTS_CORRECT + Math.min(CONFIG.MAX_STREAK_BONUS, streak * CONFIG.POINTS_STREAK_BONUS);
+    score += points;
+    streak++;
+    correctCount++;
+    bestStreak = Math.max(bestStreak, streak);
+    feedbackSeconds = CONFIG.CORRECT_PAUSE_SECONDS;
+    $("bannerHead").textContent = (kind === "identify" ? `Correct! It's a${/^[aeiou]/i.test(correct) ? "n" : ""} ${correct.toLowerCase()}.` :
+      kind === "find" ? "Correct! You found the mistake." : `Correct! "${correct}" belongs here.`) + ` +${points}`;
+    SOUNDS.correct();
+    flyWord();
+    pixelBurst(answer);
+  } else {
+    streak = 0;
+    missed.push(queue[position]);
+    feedbackSeconds = CONFIG.WRONG_PAUSE_SECONDS;
+    $("bannerHead").textContent = (choice < 0 ? "The belt ran out." : kind === "identify" ? `Not ${options[choice].name.toLowerCase()}.` : `Not "${options[choice].name}."`) +
+      (kind === "identify" ? ` Correct bin: ${correct}` : kind === "find" ? ` The mistake is "${correct}"` : ` Correct bin: "${correct}"`);
+    SOUNDS.wrong();
+    $("cardBody").className = "shake";
+    waitingToFly = true; // after the shake, the right answer is shown moving
+  }
+
+  $("bannerBody").textContent = why;
+  $("banner").className = "panel " + (isCorrect ? "right" : "wrong");
+  $("nextBtn").hidden = $("timer").hidden = false;
+  [...$("bins").children].forEach((bin, i) => {
+    bin.classList.remove("picked");
+    bin.classList.add(i === answer ? "answer" : "miss");
+  });
+  updateHud();
+}
+
+// Moves a word between the sentence and the right bin. When sorting or finding, the
+// word goes into the bin. When filling or fixing, the word comes out of the bin.
+function flyWord() {
+  waitingToFly = false;
+  const { kind, answer } = queue[position];
+  if (!options.some(option => option.name === answer)) return; // a misspelled bin name in the lesson
+  const bin = $("bins").children[options.findIndex(option => option.name === answer)].getBoundingClientRect();
+  if (kind !== "identify") drawCard(true);
+  const word = $("cardText").querySelector(".now, .bad, .good");
+  const spot = word.getBoundingClientRect();
+  const chip = document.createElement("span");
+  chip.className = "chip";
+  chip.textContent = word.textContent;
+  document.body.append(chip);
+  const inBin = [bin.left + bin.width / 2 - chip.offsetWidth / 2, bin.top + 4], inText = [spot.left, spot.top];
+  const [from, to] = kind === "identify" || kind === "find" ? [inText, inBin] : [inBin, inText];
+  chip.style.left = from[0] + "px";
+  chip.style.top = from[1] + "px";
+  chip.getBoundingClientRect(); // makes the browser notice the starting point before it moves
+  chip.style.transform = `translate(${to[0] - from[0]}px, ${to[1] - from[1]}px)`;
+  chip.style.opacity = 0;
+  setTimeout(() => chip.remove(), 700);
+}
+
+// Sprays little squares out of a bin
+function pixelBurst(i) {
+  const bin = $("bins").children[i].getBoundingClientRect();
+  for (let n = 0; n < 18; n++) {
+    const bit = document.createElement("i");
+    bit.className = "bit";
+    bit.style.cssText = `left:${bin.left + bin.width / 2}px; top:${bin.top}px; background:${colorOf(n % 4)};` +
+      `--x:${Math.random() * 280 - 140}px; --y:${Math.random() * -150}px`;
+    bit.onanimationend = () => bit.remove();
+    document.body.append(bit);
+    setTimeout(() => bit.remove(), 1000); // safety net
+  }
+}
+
+// Leaves the feedback and moves to the next item, next shift, or results
+function nextItem() {
+  if (phase !== "feedback" || paused) return;
+  const lastShift = queue[position].shift;
+  position++;
+  if (position >= queue.length) showResults();
+  else if (queue[position].shift !== lastShift) showIntro();
+  else loadItem();
+}
+
+/* =====================================================================
+   GAME LOOP: runs about 60 times a second. Because all timing lives here,
+   pausing simply means we stop counting.
+   ===================================================================== */
+let lastFrame = 0;
+function gameLoop(now) {
+  const seconds = Math.min(0.1, (now - lastFrame) / 1000);
+  lastFrame = now;
+  if (!paused && phase === "moving") {
+    clock += seconds;
+    moveCard();
+    if (clock >= rideSeconds()) sortItem(-1);
+  } else if (!paused && phase === "feedback") {
+    clock += seconds;
+    if (waitingToFly && clock > 0.6) flyWord();
+    $("timer").style.transform = `scaleX(${Math.max(0, 1 - clock / feedbackSeconds)})`;
+    if (clock >= feedbackSeconds) nextItem();
+  }
+  requestAnimationFrame(gameLoop);
+}
+
+/* =====================================================================
+   PAUSE
+   ===================================================================== */
+function setPaused(value) {
+  paused = value;
+  $("pauseBox").hidden = !value;
+  $("game").inert = value; // stops clicks reaching the game behind the box
+  $("beltArea").classList.toggle("running", phase === "moving" && !paused);
+  if (value) $("resumeBtn").focus();
+}
+function togglePause() {
+  if (phase === "moving" || phase === "feedback") setPaused(!paused);
+}
+
+/* =====================================================================
+   RESULTS
+   ===================================================================== */
+const accuracy = () => Math.round(correctCount / queue.length * 100);
+
+function showResults() {
+  phase = "results";
+  const percent = accuracy();
+  let rank = percent >= CONFIG.MASTER_PERCENT ? "Sorting Master!" : percent >= CONFIG.SOLID_PERCENT ? "Solid Run!" : "Needs Review";
+  if (isRetry) rank = missed.length ? "Keep Practicing" : "All Cleared!";
+  pixelText($("rank"), rank);
+
+  const date = new Date().toLocaleString([], { dateStyle: "long", timeStyle: "short" });
+  $("resultWho").textContent = `${playerName} finished ${isRetry ? "a retry round" : "\"" + LESSON_DATA.title + "\""}${startShift ? ` (started from Shift ${startShift + 1})` : ""} on ${date}` + (mainRun ? `. ${mainRun}.` : "");
+  $("stats").innerHTML = `<span><b>${score}</b>Final score</span><span><b>${percent}%</b>Accuracy</span>` +
+    `<span><b>${correctCount} of ${queue.length}</b>Answered correctly</span><span><b>${bestStreak}</b>Best streak</span>`;
+
+  $("missedHead").textContent = missed.length ? "Missed Items to Review" : "No missed items. Every answer was right.";
+  $("missedList").textContent = "";
+  $("missedList").className = missed.length > 3 ? "two" : "";
+  missed.forEach(({ shift, item, kind, number, answer, why }) => {
+    const bins = LESSON_DATA.shifts[shift].bins;
+    const row = document.createElement("li");
+    row.style.setProperty("--c", colorOf(bins ? bins.findIndex(bin => bin.name === answer) : 0));
+    row.innerHTML = `<div></div><strong></strong> <span></span>`;
+    showSentence(row.querySelector("div"), item.text, (part, i) => {
+      if (kind === "identify") return [part, i === number ? "now" : ""];
+      if (kind === "complete") return [part, "now"];
+      return [kind === "fix" && part === item.mistake ? answer : part, part === item.mistake ? "now" : ""];
+    });
+    row.querySelector("strong").textContent = kind === "find" ? `Find the mistake, "${answer}":` : kind === "fix" ? `"${answer}," not "${item.mistake}":` :
+      kind === "complete" ? `"${answer}":` : answer + ":";
+    row.querySelector("span").textContent = why;
+    $("missedList").append(row);
+  });
+  $("retryBtn").hidden = !missed.length;
+  showScreen("results");
+  SOUNDS.victory();
+}
+
+/* =====================================================================
+   CONTROLS: mouse and keyboard
+   ===================================================================== */
+document.addEventListener("pointerdown", unlockAudio);
+document.addEventListener("pointerup", unlockAudio); // some phones only allow sound here
+document.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (!button.classList.contains("bin")) SOUNDS.click();
+  if (event.detail > 0) button.blur(); // after a mouse click, Space goes back to controlling the game
+});
+
+$("startForm").onsubmit = event => {
+  event.preventDefault();
+  playerName = $("nameInput").value.trim() || "Player";
+  startShift = Number(document.querySelector("#levels input:checked").value);
+  newGame();
+};
+$("introBtn").onclick = () => { showScreen("game"); selected = 0; loadItem(); };
+$("nextBtn").onclick = nextItem;
+$("pauseBtn").onclick = togglePause;
+$("muteBtn").onclick = toggleMute;
+$("resumeBtn").onclick = () => setPaused(false);
+$("restartBtn").onclick = newGame;
+$("retryBtn").onclick = retryMissed;
+$("againBtn").onclick = newGame;
+$("menuBtn").onclick = $("pauseMenuBtn").onclick = goToMenu;
+
+document.addEventListener("keydown", event => {
+  unlockAudio();
+  if (event.ctrlKey || event.metaKey || event.altKey) return; // leave browser shortcuts alone
+  const key = event.key;
+  const isGo = key === "Enter" || key === " ";
+  if (event.repeat && isGo && event.target.tagName !== "INPUT") return event.preventDefault(); // ignore held-down keys
+  if (event.repeat || (phase !== "moving" && phase !== "feedback")) return;
+
+  if (key.toLowerCase() === "p") return togglePause();
+  if (paused) return;
+  if (isGo && event.target.closest("#hud")) return; // let Pause and Mute work normally
+
+  if (isGo) {
+    event.preventDefault();
+    if (clock < 0.4) return; // ignores an accidental second press right after the screen changes
+    if (phase === "feedback") nextItem(); else sortItem(selected);
+  } else if (phase === "moving") {
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+      event.preventDefault();
+      selectBin(selected + (key === "ArrowLeft" ? -1 : 1));
+      if (event.target.closest("#bins")) $("bins").children[selected].focus(); // keep Tab focus and selection together
+    } else if (Number(key) >= 1 && Number(key) <= options.length) {
+      sortItem(Number(key) - 1);
+    }
+  }
+});
+// Stops the browser from also "clicking" a focused bin when Space is released
+document.addEventListener("keyup", event => {
+  if (event.key === " " && event.target.closest && event.target.closest("#bins, #nextBtn")) event.preventDefault();
+});
+// Pause automatically if the trainee switches to another tab
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && !paused) togglePause();
+});
+
+/* =====================================================================
+   STARTUP
+   ===================================================================== */
+// Checks your lesson edits and explains any problem in the browser console (F12)
+LESSON_DATA.shifts.forEach(shift => shift.items.forEach(item => {
+  const parts = bracketed(item.text);
+  const warn = problem => console.error(`${shift.name}: "${item.text}" ${problem}`);
+  if (shift.mode === "identify") {
+    if (parts.length !== item.words.length) warn("needs one entry in words for each [bracket]");
+    item.words.forEach(word => { if (!shift.bins.some(bin => bin.name === word.bin)) warn(`uses an unknown bin, "${word.bin}"`); });
+  }
+  if (shift.mode === "complete" && parts.length !== 1) warn("needs exactly one [bracket]");
+  if (shift.mode === "correct" && !parts.includes(item.mistake)) warn("needs its mistake inside [brackets]");
+}));
+
+pixelText($("title"), LESSON_DATA.title);
+pixelText($("pauseTitle"), "Paused");
+$("subtitle").textContent = LESSON_DATA.subtitle;
+// Build one "Start from" choice per shift, with Shift 1 already chosen
+LESSON_DATA.shifts.forEach((shift, i) => {
+  const choice = document.createElement("label");
+  choice.innerHTML = `<input class="sr" type="radio" name="level" value="${i}"><span></span>`;
+  choice.querySelector("input").checked = i === 0;
+  choice.querySelector("span").textContent = shift.name;
+  $("levels").append(choice);
+});
+const binNames = LESSON_DATA.shifts.flatMap(shift => (shift.bins || []).map(bin => bin.name));
+[...binNames, ...binNames, ...binNames, ...binNames].forEach(name => {
+  const tag = document.createElement("span");
+  tag.className = "px";
+  pixelText(tag, name);
+  $("demoRow").append(tag);
+});
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

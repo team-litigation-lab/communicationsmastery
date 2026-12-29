@@ -610,14 +610,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 <link rel="stylesheet" href="/css/cs-dash.css?v=2026.11.27i-gold">
 <link rel="stylesheet" href="/css/cs-player.css?v=2026.11.27i">
 <link rel="stylesheet" href="/css/lsh-nexus.css?v=2026.12.04b">
-<link rel="stylesheet" href="/css/cm-lessons.css?v=3">
+<link rel="stylesheet" href="/css/cm-lessons.css?v=4">
 <script src="/js/portal-gate.js?v=2026.12.28"></script>
 <script src="/js/cs-decks.js?v=2026.11.27p"></script>
 <script src="/js/cs-practice.js?v=2026.12.04sa"></script>
 <script src="/js/cs-presenter.js?v=2026.12.29"></script>
 <script src="/js/cs-videos.js?v=2026.11.27k"></script>
 <script src="/js/cs-scorecard.js?v=2026.11.28-std"></script>
-<script src="/js/cs-course.js?v=2026.12.30"></script>
+<script src="/js/cs-course.js?v=2026.12.30c"></script>
 <script src="/js/lsh-scorecard.js?v=2026.12.03-eapa"></script>
 <script src="/js/lsh-admin-shell.js?v=2026.12.03a"></script>   <!-- 🛡 Admin in the EA / PA sections -->
 <script src="/js/cs-scorecard-setup.js?v=2026.12.03-cmfeat"></script>
@@ -848,7 +848,7 @@ main.main-cp, main.main-wide{max-width:none !important;padding-left:24px !import
    repo) expects of an engine: state, render(), goto(), authStatus(), logout(), setAdminToken(),
    setTraineeToken(), submitLogin() and resumeWhereLeftOff().
    ============================================================ */
-const APP_BUILD = "2026.12.30-1";
+const APP_BUILD = "2026.12.30-3";
 const PORTAL_HOME = "https://cm-training-activity.pages.dev/";
 const LOGO_FULL_SRC = "/js/lsh-logo-dark.png";
 const COURSE = window.LN_COURSE;
@@ -945,6 +945,7 @@ function goto(view, arg){
   state.view = view;
   if(view === "day") state.dayNum = Number(arg) || state.dayNum;
   if(view === "lab"){ state.labId = arg || state.labId; if(!moduleById(state.labId)) state.view = "practice"; } else if(view !== "player") state.labFrom = null;
+  if(view === "icebreaker"){ state.iceId = arg || state.iceId; if(!iceById(state.iceId)) state.view = "icebreakers"; }
   if((view === "day" || view === "player") && !dayByNum(state.dayNum)) state.view = "dashboard";
   if(state.traineeId) store(TOKEN_KEYS.last, JSON.stringify({view: state.view, dayNum: state.dayNum, step: state.step}));
   render();
@@ -1013,7 +1014,6 @@ function linkOf(m){ const o = (state.courseLinks || {})[m.id]; return (o && o.li
 const KIND = {
   deck: { icon: "🎞", label: "Slide Deck", chip: "📚 The Slides" },
   slides: { icon: "🎞", label: "Slide Deck", chip: "📚 The Slides" },
-  game: { icon: "🎮", label: "Activity", chip: "🎮 The Activity" },
   practice: { icon: "🎯", label: "Simulation", chip: "🎯 Simulation" },
   video: { icon: "▶", label: "Recorded Session", chip: "🎬 The Video" },
   files: { icon: "📄", label: "Handouts", chip: "📄 The Handouts" },
@@ -1095,6 +1095,7 @@ function topbar(){
   const nav = [];
   if(state.isAdmin || state.traineeId){
     nav.push(`<button class="${state.view === "dashboard" ? "active" : ""}" onclick="goto('dashboard')">Dashboard</button>`);
+    if(ICE.length) nav.push(`<button class="${/^icebreaker/.test(state.view) ? "active" : ""}" onclick="goto('icebreakers')">🧊 Ice Breakers</button>`);
     if(HAS_DESK() && window.CSCaseProfile) nav.push(`<button class="${state.view === "caseprofile" ? "active" : ""}" onclick="goto('caseprofile')">📁 Case Profile</button>`);
     if(HAS_PRACTICE) nav.push(`<button class="${state.view === "practice" || state.view === "lab" ? "active" : ""}" onclick="goto('practice')">🧪 Practice Lab</button>`);
     if(HAS_DESK()) nav.push(`<button class="${state.view === "desk" ? "active" : ""}" onclick="goto('desk')">🗂 Lien Desk</button>`);
@@ -1219,6 +1220,35 @@ function viewDashboard(){
       ${videoMods(d).length || labMods(d).length ? `<div class="dc-foot-row">${videoMods(d).length ? `<button class="dc-foot" onclick="openVideos(${d.day})">🎬 Videos <span>· ${videoMods(d).length}</span></button>` : ""}${labMods(d).length ? `<button class="dc-foot dc-lab" onclick="${labMods(d).length === 1 ? `goto('lab','${labMods(d)[0].id}')` : `goto('practice')`}">🧪 Practice Lab <span>· ${labMods(d).length}</span></button>` : ""}</div>` : ""}
     </article>`;
   }).join("")}</div>`;
+}
+/* ---------- 🧊 the Ice Breakers: activities on a page of their own, apart from the lessons (js/cs-course.js icebreakers) ---------- */
+const ICE = COURSE.icebreakers || [];
+function iceById(id){ return ICE.find((x) => x.id === id); }
+function viewIceBreakers(){
+  return `<section class="lab-hub ice-hub"><p class="eyebrow">Ice Breakers</p><h1>Warm Up with an Ice Breaker</h1>
+    <p class="lab-lead">Quick games to loosen up and practice what the lessons teach. Play any of them, at any time, as often as you like. They don't count toward your lessons.</p>
+    <div class="lab-grid">${ICE.map((x) => `<div class="card lab-card ice-card" onclick="goto('icebreaker','${x.id}')">
+      <div class="lab-card-h"><div class="mh-day">${esc(x.skill)}</div><div class="mh-title">${esc(x.title)}</div></div>
+      <div class="lab-card-b"><div class="module-icon" aria-hidden="true">${x.icon}</div>
+        <p class="lab-desc">${esc(x.note)}</p>
+        <p class="ice-mic">${x.mic ? "🎤 Needs a microphone: use Chrome or Edge" : "&nbsp;"}</p>
+        <button class="btn btn-primary lab-open" onclick="event.stopPropagation(); goto('icebreaker','${x.id}')">Play →</button></div></div>`).join("")}</div></section>`;
+}
+// One ice breaker, on the stage. The microphone is for the speaking ones; the browser asks the trainee first.
+function viewIceBreaker(){
+  const x = iceById(state.iceId), i = ICE.indexOf(x), next = ICE[(i + 1) % ICE.length];
+  return `<div class="player"><div class="player-main">
+      <section class="stage stage-ice">
+        <h1 class="stage-title" title="${esc(x.title)}">${esc(x.title)}</h1>
+        <div class="stage-body"><button class="btn btn-sm btn-ghost deck-full" type="button" onclick="frameFull('ice-frame')">⛶ Full screen</button>
+          <div class="frame-box"><div class="frame game-frame" id="ice-frame"><iframe src="/activities/${x.id}/" title="${esc(x.title)}" allow="microphone; autoplay; fullscreen" allowfullscreen></iframe></div></div></div>
+      </section>
+      <div class="player-bar">
+        <button class="btn btn-ghost" onclick="goto('icebreakers')">← All Ice Breakers</button>
+        <span class="mono step-count">${i + 1} of ${ICE.length}</span>
+        <button class="btn btn-primary next-btn" onclick="goto('icebreaker','${next.id}')">Next: ${esc(next.title.replace(/[!:].*$/, ""))} →</button>
+      </div>
+    </div></div>`;
 }
 /* ---------- 🧪 the Practice Lab (as in EA / PA and CM): every day's simulations, on their own page ---------- */
 function labStatus(m){
@@ -1409,7 +1439,7 @@ function viewPlayer(){
         <button class="btn btn-ghost pb-obj" onclick="goto('day',${d.day})">📋 Objectives</button>
         <button class="btn btn-orange" onclick="showSlideMap()">🗺 Slide Map</button>
         <span class="mono step-count">Step ${i + 1} of ${steps.length}</span>
-        ${s.module && (s.module.kind === "deck" || s.module.kind === "game") ? "" : `<button class="btn btn-ghost pb-full" onclick="stageFullScreen()">⛶ Full screen</button>`}
+        ${s.module && s.module.kind === "deck" ? "" : `<button class="btn btn-ghost pb-full" onclick="stageFullScreen()">⛶ Full screen</button>`}
         <button class="btn btn-ghost pb-pres" onclick="openPresenter()">🖥 Presenter view</button>
         ${s.type === "activity" && i < steps.length - 1 ? `<button class="btn btn-primary next-btn" onclick="stepTo(${i + 1});startActivity('${s.module.id}',${i + 1})">🧪 Practice Lab →</button>` : i < steps.length - 1 ? `<button class="btn btn-primary next-btn" onclick="stepTo(${i + 1})">Next →</button>` : (kcDone(d) || (s.type === "module" && IS_KC(s.module)) ? `<button class="btn btn-primary next-btn" onclick="endModule()">🏁 END of Module</button>` : `<button class="btn btn-primary next-btn" onclick="endModule()">✍️ Knowledge Check first →</button>`)}
       </div>
@@ -1436,13 +1466,6 @@ function moduleBody(m){
         <button class="slide-nav prev" id="sl-prev-${m.id}" type="button" onclick="slideGo('${m.id}', -1)" aria-label="Previous slide"${i === 0 ? " disabled" : ""}></button>
         <button class="slide-nav next" id="sl-next-${m.id}" type="button" onclick="slideGo('${m.id}', 1)" aria-label="Next slide"${i === deck.slides.length - 1 ? " disabled" : ""}></button></div></div>
       <span class="sr-only" id="sl-cap-${m.id}" aria-live="polite">${slideCaption(deck, i)}</span>`;
-  }
-  // 🎮 an activity on its own site, played inside the lesson (the microphone is for the speaking ones; the browser asks first)
-  if(m.kind === "game"){
-    const src = lnEmbed.game(m.link), fid = "fr-" + m.id;
-    if(!src) return `<div class="empty">This activity isn't set up yet. Please tell your trainer.</div>`;
-    return `<button class="btn btn-sm btn-ghost deck-full" type="button" onclick="frameFull('${fid}')">⛶ Full screen</button>
-      <div class="frame-box"><div class="frame game-frame" id="${fid}"><iframe src="${esc(src)}" title="${esc(m.title)}" allow="microphone; autoplay; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>`;
   }
   if(m.kind === "deck" || m.kind === "video"){
     const link = linkOf(m), src = lnEmbed.embed(m.kind, link), page = lnEmbed.page(m.kind, link);
@@ -1717,11 +1740,13 @@ function render(){
   else if(state.view === "player" && dayByNum(state.dayNum)) main = viewPlayer();
   else if(state.view === "desk") main = LNDesk.view();
   else if(state.view === "practice") main = viewPracticeLab();
+  else if(state.view === "icebreaker" && iceById(state.iceId)) main = viewIceBreaker();
+  else if(state.view === "icebreakers" || state.view === "icebreaker") main = viewIceBreakers();
   else if(state.view === "caseprofile" && window.CSCaseProfile) main = CSCaseProfile.html();
   else if(state.view === "lab" && moduleById(state.labId)) main = viewLab();
   else if(state.view === "scorecard" && !state.isAdmin) main = CSScore.view();
   else { state.view = "dashboard"; main = viewDashboard(); }
-  app.innerHTML = (state.view === "pendingApproval" ? "" : topbar()) + `<main class="${state.view === "desk" ? "main-wide" : state.view === "player" || state.view === "day" ? "main-player" : state.view === "lab" ? "main-lab" : state.view === "practice" ? "main-dash main-practice" : state.view === "caseprofile" ? "main-dash main-practice main-cp" : state.view === "dashboard" ? "main-dash" : ""}">${main}</main>` + footer();
+  app.innerHTML = (state.view === "pendingApproval" ? "" : topbar()) + `<main class="${state.view === "desk" ? "main-wide" : state.view === "player" || state.view === "day" || (state.view === "icebreaker" && iceById(state.iceId)) ? "main-player" : state.view === "lab" ? "main-lab" : state.view === "practice" || state.view === "icebreakers" ? "main-dash main-practice" : state.view === "caseprofile" ? "main-dash main-practice main-cp" : state.view === "dashboard" ? "main-dash" : ""}">${main}</main>` + footer();
   if(window.CSPresenter) CSPresenter.refresh();
   if(document.querySelector(".ld-sheet")) LNDesk.after();   // the Lien Desk, or a Net Sheet embedded in a day's step
 }

@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WIRE DESK - Reported Speech Decoder</title>
+<!-- Tab icon: a small pixel speech bubble, drawn with code so no image file is needed -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23101d3a' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ffd23f' d='M2 2h12v9H8v1H7v1H6v1H4v-3H2z'/%3E%3Cpath fill='%23101d3a' d='M4 4h3v3H6v1H4zM9 4h3v3h-1v1H9z'/%3E%3C/svg%3E">
+
+<style>
+/* ==========================================================
+   1. COLORS  (change the arcade palette here)
+   ========================================================== */
+:root {
+  --night:  #101d3a;   /* page background */
+  --panel:  #0a1328;   /* darker boxes */
+  --line:   #3a5088;   /* borders */
+  --paper:  #fff3d1;   /* teletype paper and word blocks */
+  --ink:    #14172b;   /* text on paper */
+  --soft:   #b9c7ec;   /* quieter text */
+  --mint:   #4be3a0;   /* level 1, time/place shifts, correct */
+  --gold:   #ffd23f;   /* level 2, tense shifts */
+  --coral:  #ff6b57;   /* level 3, wrong */
+  --sky:    #5cc8ff;   /* pronoun shifts */
+  --pink:   #ff9ecb;   /* pattern shifts */
+  --accent: var(--mint); /* changes with each level */
+}
+
+/* ==========================================================
+   2. PAGE LAYOUT
+   ========================================================== */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background-color: var(--night);
+  /* faint pixel dots on the background */
+  background-image: radial-gradient(#1c2d57 1px, transparent 1px);
+  background-size: 12px 12px;
+  color: #fff;
+  font: bold 16px/1.45 "Cascadia Mono", Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace;
+}
+
+#cabinet {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  padding: 14px 20px 18px;
+  background: var(--night);
+  border: 4px solid var(--accent);
+  /* four offset shadows make the stepped "pixel" corner */
+  box-shadow: 0 -4px 0 -0px var(--panel), 0 8px 0 0 var(--panel),
+              -8px 0 0 0 var(--panel), 8px 0 0 0 var(--panel);
+}
+
+.hidden { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+
+button { font: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible {
+  outline: 4px solid var(--sky);
+  outline-offset: 2px;
+}
+
+/* These only take focus so screen readers read them out */
+#briefTitle:focus, #wireQuote:focus, #resRank:focus { outline: none; }
+
+/* Normal buttons */
+.btn {
+  padding: 9px 16px;
+  color: #fff;
+  background: #24386b;
+  border: 3px solid var(--line);
+  border-radius: 0;
+  box-shadow: 0 5px 0 #060b18;
+  text-transform: uppercase;
+}
+.btn:hover { background: #30498a; }
+.btn:active { transform: translateY(5px); box-shadow: none; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.main { color: var(--ink); background: var(--accent); border-color: #fff; }
+.btn.main:hover { filter: brightness(1.12); }
+.btn.big { font-size: 22px; padding: 13px 38px; }
+.btn.small { padding: 4px 10px; font-size: 14px; box-shadow: 0 3px 0 #060b18; }
+.btn.glow { animation: glow 1.4s steps(4) infinite alternate; }
+@keyframes glow {
+  from { box-shadow: 0 5px 0 #060b18, 0 0 0 0 var(--accent); }
+  to   { box-shadow: 0 5px 0 #060b18, 0 0 26px 5px var(--accent); }
+}
+
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; }
+
+/* ==========================================================
+   3. TOP BAR (HUD)
+   ========================================================== */
+#hud { display: flex; align-items: center; gap: 22px; min-height: 36px; font-size: 15px; }
+#hud .stats { display: flex; flex: 1; gap: 22px; align-items: center; white-space: nowrap; }
+#hud .stats span { color: var(--soft); }
+#hud .stats b { color: #fff; }
+#hudName { max-width: 190px; overflow: hidden; text-overflow: ellipsis; color: var(--accent) !important; }
+#hud .tools { display: flex; gap: 10px; margin-left: auto; }
+
+/* One small square per message */
+#pips { display: flex; gap: 4px; margin: 8px 0 12px; }
+#pips i { flex: 1; height: 8px; background: #26376a; }
+#pips i.gap { margin-left: 10px; }
+#pips i.right { background: var(--mint); }
+#pips i.wrong { background: var(--coral); }
+#pips i.now { background: #fff; }
+
+/* ==========================================================
+   4. START AND LEVEL SCREENS
+   ========================================================== */
+#startScreen, #briefScreen { text-align: center; padding: 10px 0 14px; }
+#title svg { width: min(620px, 90%); height: auto; display: block; margin: 0 auto 16px; }
+#startScreen h2 { font-size: 22px; color: var(--gold); margin-bottom: 14px; }
+#startScreen .how { max-width: 700px; margin: 0 auto 18px; color: var(--soft); }
+
+#chooseLabel { margin-bottom: 8px; color: #fff; }
+.levelCards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+.levelCards button {
+  padding: 10px 12px 12px; text-align: left; font-size: 15px;
+  color: #fff; background: var(--panel);
+  border: 3px solid var(--line); border-top: 8px solid var(--c); border-radius: 0;
+  box-shadow: 0 5px 0 #060b18;
+}
+.levelCards button:hover { background: #1b2c58; }
+.levelCards button:active { transform: translateY(5px); box-shadow: none; }
+.levelCards b { display: block; font-size: 17px; color: var(--c); }
+/* The chosen card is filled with its own color */
+.levelCards button[aria-pressed="true"] { color: var(--ink); background: var(--c); border-color: #fff; }
+.levelCards button[aria-pressed="true"] b { color: var(--ink); }
+
+#nameInput {
+  width: 230px; padding: 11px 12px;
+  font: inherit; color: var(--ink); background: var(--paper);
+  border: 3px solid #fff; border-radius: 0;
+}
+
+#nameInput::placeholder { color: #5f5638; opacity: 1; }
+
+#briefLast { color: var(--soft); margin-bottom: 10px; min-height: 1.4em; }
+#briefTitle { font-size: 38px; line-height: 1.2; color: var(--accent); }
+#briefRole { font-size: 20px; margin-bottom: 18px; }
+#briefBox { max-width: 740px; margin: 0 auto 22px; padding: 16px 22px; text-align: left; background: var(--panel); border: 3px solid var(--line); }
+#briefBox p + p { margin-top: 12px; }
+#briefBox b { color: var(--accent); }
+
+/* ==========================================================
+   5. GAME SCREEN
+   ========================================================== */
+.label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; font-size: 14px; color: var(--accent); }
+.label span { color: var(--soft); }
+
+/* Incoming message: teletype paper with punched holes at the sides */
+#wire {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 10px 44px;
+  min-height: 78px;
+  color: var(--ink);
+  background:
+    radial-gradient(circle, var(--night) 4px, transparent 4.5px) 6px 0 / 20px 20px repeat-y,
+    radial-gradient(circle, var(--night) 4px, transparent 4.5px) calc(100% - 6px) 0 / 20px 20px repeat-y,
+    var(--paper);
+  font-size: 23px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+#wireContext { font-size: 15px; color: #5a4c2c; }
+
+/* Assembly slot */
+#slot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  min-height: 76px; padding: 10px 12px 14px;
+  background: var(--panel);
+  border: 3px dashed var(--accent);
+  margin-bottom: 14px;
+}
+#slot.good { border-style: solid; border-color: var(--mint); }
+#slot .empty { color: var(--soft); }
+#slot .stop { font-size: 28px; line-height: 1; align-self: flex-end; }
+
+/* Word blocks */
+.tile {
+  padding: 7px 13px;
+  font-size: 18px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 -4px 0 #dcc38a, 0 5px 0 #060b18;
+}
+button.tile:hover { background: #fff; transform: translateY(-2px); }
+button.tile:active { transform: translateY(5px); box-shadow: inset 0 -4px 0 #dcc38a; }
+.tile.snap { animation: snap .16s steps(3); }
+@keyframes snap { from { transform: translateY(16px) scale(1.12); } to { transform: none; } }
+.tile.used { visibility: hidden; }
+.tile.bad { background: #ffb3a8; box-shadow: inset 0 -4px 0 var(--coral), 0 5px 0 #060b18; }
+
+/* The space left behind when a block is pulled out */
+.hole {
+  width: 58px; height: 38px;
+  color: var(--accent); background: transparent;
+  border: 3px dotted var(--accent);
+}
+
+#bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 10px; min-height: 84px; align-content: flex-start; margin-bottom: 12px; }
+#hintText { min-height: 24px; margin-bottom: 8px; text-align: center; color: var(--gold); }
+#keys { margin-top: 14px; text-align: center; font-size: 13px; color: var(--soft); }
+
+/* ==========================================================
+   6. FEEDBACK AFTER "CHECK ANSWER"
+   ========================================================== */
+#feedback { padding: 14px 18px 16px; background: var(--panel); border-left: 8px solid var(--mint); }
+#feedback.wrong { border-color: var(--coral); }
+#feedback h3 { font-size: 20px; color: var(--mint); margin-bottom: 8px; }
+#feedback.wrong h3 { color: var(--coral); }
+#feedback .note { margin: 12px 0 14px; }
+#compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+#compare h4 { margin: 0 0 6px; font-size: 14px; color: var(--soft); }
+#compare .strip { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 10px 14px; min-height: 100px; align-content: flex-start; background: var(--night); }
+#compare .tile { font-size: 16px; padding: 5px 9px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 4px 10px; font-size: 15px; background: var(--night); border-left: 6px solid var(--k); }
+.chip b { color: var(--k); }
+
+/* Color for each kind of shift (used by chips, quote and blocks) */
+.TENSE      { --k: var(--gold); }
+.PRONOUN    { --k: var(--sky); }
+.TIMEPLACE  { --k: var(--mint); }
+.PATTERN    { --k: var(--pink); }
+.KEEP       { --k: #ffffff; }
+.tile.shifted { background: var(--k); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 5px 0 #060b18; }
+#wire mark { padding: 0 4px; color: var(--ink); background: var(--k); box-shadow: 0 0 0 2px var(--ink); }
+
+/* ==========================================================
+   7. RESULTS CARD AND PAUSE WINDOW
+   ========================================================== */
+#resultsCard { padding: 4px 0 0; }
+.resTop { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; margin-bottom: 14px; }
+#resRank { font-size: 34px; line-height: 1.15; color: var(--gold); }
+#resName { font-size: 20px; overflow-wrap: anywhere; }
+#resDate { color: var(--soft); font-size: 15px; }
+.big2 { display: flex; gap: 14px; }
+.big2 div { min-width: 130px; padding: 8px 16px; text-align: center; background: var(--panel); border: 3px solid var(--line); color: var(--soft); font-size: 14px; }
+.big2 b { display: block; font-size: 30px; line-height: 1.2; color: #fff; }
+#resLevels { display: flex; gap: 14px; margin-bottom: 14px; }
+#resLevels div { flex: 1; padding: 8px 12px; font-size: 15px; background: var(--panel); border-top: 5px solid var(--c); }
+#resLevels b { float: right; color: var(--c); }
+#missedTitle { font-size: 17px; color: var(--coral); margin-bottom: 8px; }
+#missedList { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
+#missedList li { padding: 9px 13px; font-size: 14px; background: var(--panel); border-left: 5px solid var(--coral); }
+#missedList p:nth-child(1) { color: var(--soft); }
+#missedList p:nth-child(2) { color: var(--mint); }
+
+#pauseBox {
+  position: fixed; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+  background: rgba(10, 19, 40, .97);
+}
+#pauseBox h2 { font-size: 44px; color: var(--accent); }
+#pauseBox p { color: var(--soft); }
+
+/* Pixels that fly out on a correct answer */
+.pixel { position: absolute; width: 10px; height: 10px; z-index: 4; pointer-events: none; }
+
+@media (max-width: 760px) {
+  .levelCards, #compare, #missedList, .resTop { grid-template-columns: 1fr; }
+  #hud, #hud .stats, #resLevels { flex-wrap: wrap; gap: 8px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}
+</style>
+</head>
+
+<body>
+<main id="cabinet">
+
+  <!-- TOP BAR -->
+  <header id="hud">
+    <div class="stats" id="hudStats">
+      <b id="hudName"></b>
+      <span>Level <b id="hudLevel"></b></span>
+      <span>Message <b id="hudProgress"></b></span>
+      <span>Score <b id="hudScore"></b></span>
+      <span>Streak <b id="hudStreak"></b></span>
+    </div>
+    <div class="tools">
+      <button class="btn small" id="muteBtn">Sound: on</button>
+      <button class="btn small" id="pauseBtn">Pause</button>
+    </div>
+  </header>
+  <div id="pips" aria-hidden="true"></div>
+
+  <!-- START SCREEN -->
+  <section id="startScreen">
+    <h1 id="title" aria-label="Wire Desk"></h1>
+    <h2>Reported Speech Decoder</h2>
+    <p class="how">Read each direct quote, then click the word blocks in order to file it as reported speech.</p>
+    <p id="chooseLabel" aria-live="polite">Choose what to play</p>
+    <div class="levelCards" id="levelCards" role="group" aria-labelledby="chooseLabel"></div>
+    <div class="row">
+      <label for="nameInput">Trainee name</label>
+      <input id="nameInput" maxlength="24" placeholder="Player" autocomplete="off">
+      <button class="btn main big glow" id="startBtn">Start</button>
+    </div>
+  </section>
+
+  <!-- LEVEL INTRO SCREEN -->
+  <section id="briefScreen" class="hidden">
+    <p id="briefLast"></p>
+    <h2 id="briefTitle" tabindex="-1"></h2>
+    <p id="briefRole"></p>
+    <div id="briefBox">
+      <p><b>GOAL:</b> <span id="briefGoal"></span></p>
+      <p><b>HOW:</b> <span id="briefHow"></span></p>
+    </div>
+    <button class="btn main big" id="briefBtn">Start level</button>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <section id="playScreen" class="hidden">
+    <div class="label">INCOMING TRANSMISSION <span id="wireType"></span></div>
+    <div id="wire"><div id="wireQuote" tabindex="-1"></div><div id="wireContext"></div></div>
+
+    <div id="slotArea">
+      <div class="label"><b id="slotLabel"></b> <span id="slotTip"></span></div>
+      <div id="slot"></div>
+    </div>
+
+    <div id="workArea">
+      <div class="label" id="bankLabel"></div>
+      <div id="bank"></div>
+      <p id="hintText" aria-live="polite"></p>
+      <div class="row">
+        <button class="btn" id="undoBtn">Undo</button>
+        <button class="btn" id="clearBtn">Clear</button>
+        <button class="btn" id="hintBtn">Hint (half points)</button>
+        <button class="btn main" id="checkBtn">Check answer</button>
+      </div>
+      <p id="keys">Enter: check &nbsp; Backspace: undo &nbsp; Esc: clear &nbsp; P: pause</p>
+    </div>
+
+    <div id="feedback" class="hidden" aria-live="polite">
+      <h3 id="fbTitle"></h3>
+      <div id="compare">
+        <div><h4>YOUR VERSION</h4><div class="strip" id="fbYours"></div></div>
+        <div><h4>CORRECT REPORT</h4><div class="strip" id="fbCorrect"></div></div>
+      </div>
+      <div class="chips" id="fbChips"></div>
+      <p class="note" id="fbNote"></p>
+      <button class="btn main" id="nextBtn">Next (Enter)</button>
+    </div>
+  </section>
+
+  <!-- RESULTS CARD -->
+  <section id="resultsScreen" class="hidden">
+    <div id="resultsCard">
+      <div class="resTop">
+        <div>
+          <h2 id="resRank" tabindex="-1"></h2>
+          <p id="resName"></p>
+          <p id="resDate"></p>
+        </div>
+        <div class="big2">
+          <div><b id="resScore"></b>Final score</div>
+          <div><b id="resAccuracy"></b>Accuracy</div>
+        </div>
+      </div>
+      <div id="resLevels"></div>
+      <h3 id="missedTitle"></h3>
+      <ul id="missedList"></ul>
+    </div>
+    <div class="row">
+      <button class="btn main" id="retryBtn">Retry missed sentences</button>
+      <button class="btn" id="againBtn">Play again</button>
+      <button class="btn" id="resultsMenuBtn">Main menu</button>
+    </div>
+  </section>
+
+  <!-- PAUSE WINDOW -->
+  <div id="pauseBox" class="hidden" role="dialog" aria-modal="true" aria-label="Game paused">
+    <h2>PAUSED</h2>
+    <div class="row">
+      <button class="btn main big" id="resumeBtn">Resume</button>
+      <button class="btn big" id="restartBtn">Restart</button>
+      <button class="btn big" id="pauseMenuBtn">Main menu</button>
+    </div>
+    <p>Restart and Main menu end the current game.</p>
+  </div>
+</main>
+
+<script>
+/* ==========================================================
+   CONFIG - change these numbers and true/false settings freely
+   ========================================================== */
+const CONFIG = {
+  includeDistractors: true, // true = add wrong "decoy" blocks, false = no decoys
+                            // (Level 3 drafts still contain mistakes, because fixing them is the goal)
+  showHintsButton: true,    // true = show the Hint button (a hint halves the points)
+  pointsPerCorrect: 100,    // Level 1 pays this, Level 2 pays x2, Level 3 pays x3
+  streakBonus: 20,          // extra points for each correct answer in a row (up to 5)
+  totalRounds: 18           // messages in a full game, shared equally between the 3 levels
+                            // (choosing one level on the start screen plays that level's share)
+};
+
+/* ==========================================================
+   LEVELS - the name, goal and instructions of each level
+   ========================================================== */
+const LEVELS = [
+  {
+    name: "Cub Reporter", short: "Shift the sentence", color: "var(--mint)",
+    goal: "Apply the basic shifts. Change the pronoun and move the verb one step back in the past.",
+    how: "Click the blocks in order to build the reported statement. Always shift the verb in this level: one block may be a verb that was not shifted back, so leave it out. The word 'that' is optional."
+  },
+  {
+    name: "Field Correspondent", short: "Choose the right pattern", color: "var(--gold)",
+    goal: "Analyze the message. Is it a statement, question, order, request or suggestion? Each one is reported with a different pattern.",
+    how: "Work out the message type first, then build the pattern that fits. Shift the verb, time and place words too, and leave out the blocks that belong to the wrong pattern."
+  },
+  {
+    name: "Editor-in-Chief", short: "Judge and fix the draft", color: "var(--coral)",
+    goal: "Evaluate another reporter's work. Decide whether the draft is accurate, including when the verb should NOT shift.",
+    how: "Click a wrong block to pull it out, then click a spare block to fill the gap. Click a gap to close it. If the draft is already accurate, just check the answer."
+  }
+];
+
+/* ==========================================================
+   LESSON_DATA - every sentence in the game. Edit freely!
+
+   id          a different number for every item
+   level       1, 2 or 3
+   type        message type. The game mixes types within each level
+   source      the lesson slide it comes from (only for you, never shown)
+   direct      the direct quote. Write quote marks as \"
+   context     (optional) a short extra line under the quote
+   blocks      the correct answer, in order. No full stop needed
+   acceptedAlts  other correct answers. Any extra words used here
+                 (such as "whether") get a block automatically
+   distractors decoy blocks that are always wrong
+   draft       LEVEL 3 ONLY: the sentence the trainee has to check
+   shifts      the key changes shown after each answer.
+               kind = TENSE, PRONOUN, TIMEPLACE, PATTERN or KEEP
+   note        the one-sentence explanation
+   ========================================================== */
+const LESSON_DATA = [
+
+  /* ---------- LEVEL 1: SHIFT THE SENTENCE ---------- */
+  { id: 1, level: 1, type: "Present simple", source: "Slide 5",
+    direct: "\"I love pizza,\" said Anna.",
+    blocks: ["Anna said", "that", "she", "loved", "pizza"],
+    acceptedAlts: [["Anna said", "she", "loved", "pizza"]],
+    distractors: ["loves"],
+    shifts: [{ kind: "TENSE", from: "love", to: "loved" }, { kind: "PRONOUN", from: "I", to: "she" }],
+    note: "Present simple shifts to past simple, so 'love' becomes 'loved', and 'I' becomes 'she'." },
+
+  { id: 2, level: 1, type: "Present simple", source: "Slides 6 and 9",
+    direct: "John said, \"I am hungry.\"",
+    blocks: ["John said", "that", "he", "was", "hungry"],
+    acceptedAlts: [["John said", "he", "was", "hungry"]],
+    distractors: ["is"],
+    shifts: [{ kind: "TENSE", from: "am", to: "was" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "Present simple shifts to past simple, so 'am' becomes 'was', and 'I' becomes 'he'." },
+
+  { id: 3, level: 1, type: "Present simple", source: "Slide 8",
+    direct: "He said, \"I am sick.\"",
+    blocks: ["He said", "that", "he", "was", "sick"],
+    acceptedAlts: [["He said", "he", "was", "sick"]],
+    distractors: ["am"],
+    shifts: [{ kind: "TENSE", from: "am", to: "was" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "Change two things in a reported statement: the pronoun ('I' to 'he') and the tense ('am' to 'was')." },
+
+  { id: 4, level: 1, type: "Present progressive", source: "Slide 10",
+    direct: "John said, \"I am eating.\"",
+    blocks: ["John said", "that", "he", "was", "eating"],
+    acceptedAlts: [["John said", "he", "was", "eating"]],
+    distractors: ["is"],
+    shifts: [{ kind: "TENSE", from: "am", to: "was" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "Present progressive shifts to past progressive, so 'am eating' becomes 'was eating'." },
+
+  { id: 5, level: 1, type: "Past simple", source: "Slide 11",
+    direct: "John said, \"I ate dinner.\"",
+    blocks: ["John said", "that", "he", "had eaten", "dinner"],
+    acceptedAlts: [["John said", "he", "had eaten", "dinner"]],
+    distractors: ["ate"],
+    shifts: [{ kind: "TENSE", from: "ate", to: "had eaten" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "Past simple shifts to past perfect, so 'ate' becomes 'had eaten'." },
+
+  { id: 6, level: 1, type: "Present perfect", source: "Slide 12",
+    direct: "John said, \"I have eaten dinner.\"",
+    blocks: ["John said", "that", "he", "had eaten", "dinner"],
+    acceptedAlts: [["John said", "he", "had eaten", "dinner"]],
+    distractors: ["has eaten"],
+    shifts: [{ kind: "TENSE", from: "have eaten", to: "had eaten" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "Present perfect shifts to past perfect, so 'have eaten' becomes 'had eaten'." },
+
+  { id: 7, level: 1, type: "Past progressive", source: "Slide 13",
+    direct: "John said, \"I was eating dinner.\"",
+    blocks: ["John said", "that", "he", "had been eating", "dinner"],
+    acceptedAlts: [["John said", "he", "had been eating", "dinner"]],
+    distractors: ["was eating"],
+    shifts: [{ kind: "TENSE", from: "was eating", to: "had been eating" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "Past progressive shifts to past perfect progressive, so 'was eating' becomes 'had been eating'." },
+
+  { id: 8, level: 1, type: "Modal verb", source: "Slide 14",
+    direct: "John said, \"I can dance.\"",
+    blocks: ["John said", "that", "he", "could", "dance"],
+    acceptedAlts: [["John said", "he", "could", "dance"]],
+    distractors: ["can"],
+    shifts: [{ kind: "TENSE", from: "can", to: "could" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "The modal 'can' shifts to 'could' in reported speech." },
+
+  { id: 9, level: 1, type: "Modal verb", source: "Slide 14",
+    direct: "John said, \"I may dance.\"",
+    blocks: ["John said", "that", "he", "might", "dance"],
+    acceptedAlts: [["John said", "he", "might", "dance"]],
+    distractors: ["may"],
+    shifts: [{ kind: "TENSE", from: "may", to: "might" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "The modal 'may' shifts to 'might' in reported speech." },
+
+  { id: 10, level: 1, type: "Modal verb", source: "Slide 14",
+    direct: "John said, \"I will dance.\"",
+    blocks: ["John said", "that", "he", "would", "dance"],
+    acceptedAlts: [["John said", "he", "would", "dance"]],
+    distractors: ["will"],
+    shifts: [{ kind: "TENSE", from: "will", to: "would" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "The modal 'will' shifts to 'would' in reported speech." },
+
+  { id: 11, level: 1, type: "Modal verb", source: "Slide 14",
+    direct: "John said, \"I shall dance.\"",
+    blocks: ["John said", "that", "he", "should", "dance"],
+    acceptedAlts: [["John said", "he", "should", "dance"]],
+    distractors: ["shall"],
+    shifts: [{ kind: "TENSE", from: "shall", to: "should" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "The modal 'shall' shifts to 'should' in reported speech." },
+
+  /* ---------- LEVEL 2: CHOOSE THE RIGHT PATTERN ---------- */
+  { id: 12, level: 2, type: "Question", source: "Slide 22",
+    direct: "She said, \"Are you cold?\"",
+    blocks: ["She asked me", "if", "I", "was", "cold"],
+    acceptedAlts: [["She asked me", "whether", "I", "was", "cold"]],
+    distractors: ["that", "are"],
+    shifts: [{ kind: "PATTERN", from: "yes/no question", to: "if / whether" }, { kind: "PRONOUN", from: "you", to: "I" }, { kind: "TENSE", from: "Are", to: "was" }],
+    note: "Report a yes/no question with 'asked' + 'if' or 'whether', then use normal statement word order." },
+
+  { id: 13, level: 2, type: "Question", source: "Slide 22",
+    direct: "He said, \"Where is my pen?\"",
+    blocks: ["He asked", "where", "his pen", "was"],
+    acceptedAlts: [],
+    distractors: ["is", "my pen"],
+    shifts: [{ kind: "PATTERN", from: "question word order", to: "where + subject + verb" }, { kind: "PRONOUN", from: "my pen", to: "his pen" }, { kind: "TENSE", from: "is", to: "was" }],
+    note: "Keep the question word, but put the subject before the verb: 'where his pen was', not 'where was his pen'." },
+
+  { id: 14, level: 2, type: "Question", source: "Slide 23 (direct quote written from the reported sentence)",
+    direct: "He said, \"Do you want some coffee?\"",
+    blocks: ["He asked me", "if", "I", "wanted", "some coffee"],
+    acceptedAlts: [["He asked me", "whether", "I", "wanted", "some coffee"]],
+    distractors: ["do", "want"],
+    shifts: [{ kind: "PATTERN", from: "yes/no question", to: "if / whether" }, { kind: "PRONOUN", from: "you", to: "I" }, { kind: "TENSE", from: "want", to: "wanted" }],
+    note: "Report a yes/no question with 'if' or 'whether', drop 'do', and shift 'want' to 'wanted'." },
+
+  { id: 15, level: 2, type: "Question", source: "Slide 24 (direct quote written from the reported sentence)",
+    direct: "He said, \"Where is the restroom?\"",
+    blocks: ["He asked me", "where", "the restroom", "was"],
+    acceptedAlts: [],
+    distractors: ["is", "if"],
+    shifts: [{ kind: "PATTERN", from: "question word order", to: "where + subject + verb" }, { kind: "TENSE", from: "is", to: "was" }],
+    note: "The question word 'where' joins the two parts, so no 'if' is needed, and the verb moves after the subject." },
+
+  { id: 16, level: 2, type: "Order", source: "Slide 25 (direct quote written from the reported sentence)",
+    direct: "The doctor said to me, \"Stop smoking.\"",
+    blocks: ["The doctor", "told me", "to stop", "smoking"],
+    acceptedAlts: [],
+    distractors: ["said me", "stopped"],
+    shifts: [{ kind: "PATTERN", from: "order", to: "told me + to stop" }],
+    note: "Report an order with verb + person + to-clause: 'told me to stop'." },
+
+  { id: 17, level: 2, type: "Request", source: "Slide 26 (direct quote written from the reported sentence)",
+    direct: "She said, \"Can I have an apple?\"",
+    blocks: ["She", "asked", "for", "an apple"],
+    acceptedAlts: [],
+    distractors: ["said", "can I have"],
+    shifts: [{ kind: "PATTERN", from: "request for a thing", to: "asked for + object" }],
+    note: "When someone requests a thing, report it with 'asked for' + the object." },
+
+  { id: 18, level: 2, type: "Suggestion", source: "Slide 27 (direct quote written from the reported sentence)",
+    direct: "Drake said to me, \"You should talk to Lisa about it.\"",
+    blocks: ["Drake suggested", "that", "I", "should", "talk", "to Lisa about it"],
+    acceptedAlts: [
+      ["Drake suggested", "I", "should", "talk", "to Lisa about it"],
+      ["Drake suggested", "that", "I", "talk", "to Lisa about it"],
+      ["Drake suggested", "I", "talk", "to Lisa about it"]
+    ],
+    distractors: ["to talk", "talked"],
+    shifts: [{ kind: "PATTERN", from: "suggestion", to: "suggested (that) I (should) talk" }, { kind: "PRONOUN", from: "You", to: "I" }],
+    note: "Report a suggestion with 'suggested (that)' + person + '(should)' + base verb; 'that' and 'should' are both optional." },
+
+  { id: 19, level: 2, type: "Suggestion", source: "Slide 28 (direct quote written from the reported sentence)",
+    direct: "\"Let's talk to Lisa about it,\" said Drake.",
+    blocks: ["Drake", "suggested", "talking", "to Lisa about it"],
+    acceptedAlts: [],
+    distractors: ["to talk", "that"],
+    shifts: [{ kind: "PATTERN", from: "Let's talk", to: "suggested + talking" }],
+    note: "With no person after 'suggested', use the gerund: 'suggested talking', never 'suggested to talk'." },
+
+  { id: 20, level: 2, type: "Time and place", source: "Slide 19",
+    direct: "She said, \"I saw Mary yesterday.\"",
+    blocks: ["She said", "that", "she", "had seen", "Mary", "the day before"],
+    acceptedAlts: [
+      ["She said", "she", "had seen", "Mary", "the day before"],
+      ["She said", "that", "the day before", "she", "had seen", "Mary"]
+    ],
+    distractors: ["saw", "yesterday"],
+    shifts: [{ kind: "TENSE", from: "saw", to: "had seen" }, { kind: "PRONOUN", from: "I", to: "she" }, { kind: "TIMEPLACE", from: "yesterday", to: "the day before" }],
+    note: "Shift 'saw' to 'had seen', and change the time word 'yesterday' to 'the day before'." },
+
+  { id: 21, level: 2, type: "Time and place", source: "Slide 19",
+    direct: "He said, \"My mother is here.\"",
+    blocks: ["He said", "that", "his mother", "was", "there"],
+    acceptedAlts: [["He said", "his mother", "was", "there"]],
+    distractors: ["is", "here"],
+    shifts: [{ kind: "TENSE", from: "is", to: "was" }, { kind: "PRONOUN", from: "My mother", to: "his mother" }, { kind: "TIMEPLACE", from: "here", to: "there" }],
+    note: "Shift 'is' to 'was', 'my' to 'his', and change the place word 'here' to 'there'." },
+
+  { id: 22, level: 2, type: "Time and place", source: "Your example in the brief; rules on slides 14 and 20",
+    direct: "\"I will call you tomorrow,\" she said.",
+    blocks: ["She said", "that", "she", "would", "call", "me", "the next day"],
+    acceptedAlts: [
+      ["She said", "she", "would", "call", "me", "the next day"],
+      ["She said", "that", "the next day", "she", "would", "call", "me"]
+    ],
+    distractors: ["will", "tomorrow"],
+    shifts: [{ kind: "TENSE", from: "will", to: "would" }, { kind: "PRONOUN", from: "I", to: "she" }, { kind: "PRONOUN", from: "you", to: "me" }, { kind: "TIMEPLACE", from: "tomorrow", to: "the next day" }],
+    note: "Shift 'will' to 'would', 'you' to 'me', and 'tomorrow' to 'the next day'." },
+
+  { id: 23, level: 2, type: "Say or tell", source: "Slide 7 (direct quote written from the reported sentence)",
+    direct: "He said to me, \"I am tired.\"",
+    blocks: ["He told me", "that", "he", "was", "tired"],
+    acceptedAlts: [["He told me", "he", "was", "tired"]],
+    distractors: ["He said me", "is"],
+    shifts: [{ kind: "PATTERN", from: "said to me", to: "He told me" }, { kind: "PRONOUN", from: "I", to: "he" }, { kind: "TENSE", from: "am", to: "was" }],
+    note: "Use 'tell' when you name the listener ('told me'); 'said me' is never correct." },
+
+  /* ---------- LEVEL 3: JUDGE AND FIX THE DRAFT ---------- */
+  { id: 24, level: 3, type: "Fact", source: "Slide 17",
+    direct: "He said, \"The earth is round.\"",
+    draft: ["He said", "that", "the earth", "is", "round"],
+    blocks: ["He said", "that", "the earth", "is", "round"],
+    acceptedAlts: [
+      ["He said", "the earth", "is", "round"],
+      ["He said", "that", "the earth", "was", "round"],
+      ["He said", "the earth", "was", "round"]
+    ],
+    distractors: ["He told"],
+    shifts: [{ kind: "KEEP", from: "is", to: "is" }],
+    note: "A fact or general truth needs no backshift, so the draft with 'is' was ready to print." },
+
+  { id: 25, level: 3, type: "Still true", source: "Slide 16",
+    direct: "He said, \"It is raining.\"", context: "It is still raining as you file this report.",
+    draft: ["He said", "that", "it", "is", "raining"],
+    blocks: ["He said", "that", "it", "is", "raining"],
+    acceptedAlts: [
+      ["He said", "it", "is", "raining"],
+      ["He said", "that", "it", "was", "raining"],
+      ["He said", "it", "was", "raining"]
+    ],
+    distractors: ["He told"],
+    shifts: [{ kind: "KEEP", from: "is", to: "is" }],
+    note: "When the situation is still true, backshift is optional, so the draft with 'is' was ready to print." },
+
+  { id: 26, level: 3, type: "Present reporting verb", source: "Slide 18",
+    direct: "He says, \"I am lost.\"",
+    draft: ["He says", "that", "he", "was", "lost"],
+    blocks: ["He says", "that", "he", "is", "lost"],
+    acceptedAlts: [["He says", "he", "is", "lost"]],
+    distractors: ["am", "had been"],
+    shifts: [{ kind: "KEEP", from: "am", to: "is" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "The reporting verb 'says' is in the present, so there is no backshift: 'am' becomes 'is', not 'was'." },
+
+  { id: 27, level: 3, type: "No-shift verb", source: "Slide 15 (rule applied to the slide 14 sentence)",
+    direct: "John said, \"I could dance.\"",
+    draft: ["John said", "that", "he", "could have danced"],
+    blocks: ["John said", "that", "he", "could dance"],
+    acceptedAlts: [["John said", "he", "could dance"]],
+    distractors: ["can dance"],
+    shifts: [{ kind: "KEEP", from: "could dance", to: "could dance" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "'Could' never backshifts, so it stays 'could dance'." },
+
+  { id: 28, level: 3, type: "No-shift verb", source: "Slide 15 (rule applied to the slide 14 sentence)",
+    direct: "John said, \"I might dance.\"",
+    draft: ["John said", "that", "he", "may", "dance"],
+    blocks: ["John said", "that", "he", "might", "dance"],
+    acceptedAlts: [["John said", "he", "might", "dance"]],
+    distractors: ["will"],
+    shifts: [{ kind: "KEEP", from: "might", to: "might" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "'Might' never backshifts and never turns back into 'may', so it stays 'might'." },
+
+  { id: 29, level: 3, type: "No-shift verb", source: "Slide 15 (rule applied to the slide 14 sentence)",
+    direct: "John said, \"I would dance.\"",
+    draft: ["John said", "that", "he", "would dance"],
+    blocks: ["John said", "that", "he", "would dance"],
+    acceptedAlts: [["John said", "he", "would dance"]],
+    distractors: ["would have danced", "will dance"],
+    shifts: [{ kind: "KEEP", from: "would dance", to: "would dance" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "'Would' never backshifts, so the draft was already accurate." },
+
+  { id: 30, level: 3, type: "No-shift verb", source: "Slide 15 (rule applied to the slide 11 sentence)",
+    direct: "John said, \"I had eaten dinner.\"",
+    draft: ["John said", "that", "he", "had eaten", "dinner"],
+    blocks: ["John said", "that", "he", "had eaten", "dinner"],
+    acceptedAlts: [["John said", "he", "had eaten", "dinner"]],
+    distractors: ["has eaten", "ate"],
+    shifts: [{ kind: "KEEP", from: "had eaten", to: "had eaten" }, { kind: "PRONOUN", from: "I", to: "he" }],
+    note: "The past perfect never backshifts, so the draft was already accurate." },
+
+  { id: 31, level: 3, type: "Question", source: "Slide 22",
+    direct: "He said, \"Where is my pen?\"",
+    draft: ["He asked", "where", "was", "his pen"],
+    blocks: ["He asked", "where", "his pen", "was"],
+    acceptedAlts: [],
+    distractors: ["is", "if"],
+    shifts: [{ kind: "PATTERN", from: "question word order", to: "where + subject + verb" }, { kind: "PRONOUN", from: "my pen", to: "his pen" }, { kind: "TENSE", from: "is", to: "was" }],
+    note: "The draft kept question word order; a reported question puts the subject first: 'where his pen was'." },
+
+  { id: 32, level: 3, type: "Question", source: "Slide 22",
+    direct: "She said, \"Are you cold?\"",
+    draft: ["She asked me", "that", "I", "was", "cold"],
+    blocks: ["She asked me", "if", "I", "was", "cold"],
+    acceptedAlts: [["She asked me", "whether", "I", "was", "cold"]],
+    distractors: ["you", "are"],
+    shifts: [{ kind: "PATTERN", from: "yes/no question", to: "if / whether" }, { kind: "PRONOUN", from: "you", to: "I" }, { kind: "TENSE", from: "Are", to: "was" }],
+    note: "A yes/no question is joined with 'if' or 'whether', never with 'that'." },
+
+  { id: 33, level: 3, type: "Order", source: "Slides 7 and 25 (direct quote written from the reported sentence)",
+    direct: "The doctor said to me, \"Stop smoking.\"",
+    draft: ["The doctor", "said me", "to stop", "smoking"],
+    blocks: ["The doctor", "told me", "to stop", "smoking"],
+    acceptedAlts: [],
+    distractors: ["stopped"],
+    shifts: [{ kind: "PATTERN", from: "said to me", to: "told me" }],
+    note: "Use 'tell' when you name the listener, so 'said me' must be 'told me'." },
+
+  { id: 34, level: 3, type: "Suggestion", source: "Slide 28 (direct quote written from the reported sentence)",
+    direct: "\"Let's talk to Lisa about it,\" said Drake.",
+    draft: ["Drake suggested", "to talk", "to Lisa about it"],
+    blocks: ["Drake suggested", "talking", "to Lisa about it"],
+    acceptedAlts: [],
+    distractors: ["talked"],
+    shifts: [{ kind: "PATTERN", from: "Let's talk", to: "talking" }],
+    note: "'Suggested' is followed by the gerund 'talking', not by 'to talk'." },
+
+  { id: 35, level: 3, type: "Time and place", source: "Slide 11 sentence + slide 20 time words",
+    direct: "John said, \"I ate dinner last night.\"",
+    draft: ["John said", "that", "he", "ate", "dinner", "last night"],
+    blocks: ["John said", "that", "he", "had eaten", "dinner", "the night before"],
+    acceptedAlts: [
+      ["John said", "he", "had eaten", "dinner", "the night before"],
+      ["John said", "that", "he", "had eaten", "dinner", "the previous night"],
+      ["John said", "he", "had eaten", "dinner", "the previous night"],
+      ["John said", "that", "the night before", "he", "had eaten", "dinner"],
+      ["John said", "that", "the previous night", "he", "had eaten", "dinner"]
+    ],
+    distractors: ["has eaten"],
+    shifts: [{ kind: "TENSE", from: "ate", to: "had eaten" }, { kind: "PRONOUN", from: "I", to: "he" }, { kind: "TIMEPLACE", from: "last night", to: "the night before / the previous night" }],
+    note: "The draft needed two fixes: 'ate' to 'had eaten', and 'last night' to 'the night before' (or 'the previous night')." },
+
+  { id: 36, level: 3, type: "Time and place", source: "Slide 14 sentence + slides 20 and 21 time and place words",
+    direct: "John said, \"I will dance here tonight.\"",
+    draft: ["John said", "that", "he", "would", "dance", "here", "tonight"],
+    blocks: ["John said", "that", "he", "would", "dance", "there", "that night"],
+    acceptedAlts: [["John said", "he", "would", "dance", "there", "that night"], ["John said", "that", "that night", "he", "would", "dance", "there"]],
+    distractors: ["will"],
+    shifts: [{ kind: "TIMEPLACE", from: "here", to: "there" }, { kind: "TIMEPLACE", from: "tonight", to: "that night" }, { kind: "PRONOUN", from: "I", to: "he" }, { kind: "TENSE", from: "will", to: "would" }],
+    note: "The verb was right, but 'here' must change to 'there' and 'tonight' to 'that night'." },
+
+  { id: 37, level: 3, type: "Time and place", source: "Slide 19",
+    direct: "He said, \"My mother is here.\"",
+    draft: ["He said", "that", "my mother", "was", "here"],
+    blocks: ["He said", "that", "his mother", "was", "there"],
+    acceptedAlts: [["He said", "his mother", "was", "there"]],
+    distractors: ["is"],
+    shifts: [{ kind: "PRONOUN", from: "My mother", to: "his mother" }, { kind: "TENSE", from: "is", to: "was" }, { kind: "TIMEPLACE", from: "here", to: "there" }],
+    note: "The tense was right, but 'my mother' must become 'his mother' and 'here' must become 'there'." }
+];
+
+/* ==========================================================
+   You do not need to change anything below this line
+   to edit sentences or settings.
+   ========================================================== */
+
+/* ---------- SMALL HELPERS ---------- */
+
+// Shortcut: $("slot") finds the element with id="slot"
+function $(id) { return document.getElementById(id); }
+
+// Show or hide an element
+function show(id, visible) { $(id).classList.toggle("hidden", !visible); }
+
+// Make a new element with a class and some text
+function make(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+// Fisher-Yates shuffle: returns a fairly mixed copy of a list
+function shuffle(list) {
+  const copy = list.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// Remove a full stop from the end of a block (the game draws its own)
+function cleanBlock(text) { return text.trim().replace(/\.$/, ""); }
+
+// Turn a list of blocks into plain lowercase text so answers can be compared
+function toPlain(blocks) { return blocks.map(cleanBlock).join(" ").toLowerCase(); }
+
+// Turn a list of blocks into a readable sentence
+function toSentence(blocks) { return blocks.map(cleanBlock).join(" ") + "."; }
+
+// Every correct answer for an item
+function allAnswers(item) { return [item.blocks].concat(item.acceptedAlts || []); }
+
+// Has the visitor asked their computer for less animation?
+function lessMotion() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
+
+/* ---------- SOUND (made with code, no audio files) ---------- */
+let audio = null;    // the browser's sound engine
+let volume = null;   // master volume, set to 0 when muted
+let muted = false;
+
+// Browsers only allow sound after a click or key press, so we start it then
+function unlockAudio() {
+  try {
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      volume = audio.createGain();
+      volume.gain.value = muted ? 0 : 1;
+      volume.connect(audio.destination);
+    }
+    if (audio.state === "suspended") audio.resume();
+  } catch (error) { audio = null; }   // no sound available: play silently
+}
+
+// Play one beep. pitch in Hz, times in seconds
+function beep(pitch, startsIn, length, wave, loudness) {
+  if (!audio || muted) return;
+  const start = audio.currentTime + startsIn;
+  const tone = audio.createOscillator();
+  const fade = audio.createGain();
+  tone.type = wave || "square";
+  tone.frequency.value = pitch;
+  fade.gain.setValueAtTime(loudness || 0.06, start);
+  fade.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  tone.connect(fade);
+  fade.connect(volume);
+  tone.start(start);
+  tone.stop(start + length);
+}
+
+const SOUNDS = {
+  click:   () => beep(520, 0, 0.06),
+  undo:    () => beep(260, 0, 0.06),
+  correct: () => [660, 880, 1320].forEach((p, i) => beep(p, i * 0.08, 0.14)),
+  wrong:   () => [170, 120].forEach((p, i) => beep(p, i * 0.12, 0.16, "sawtooth")),
+  level:   () => [392, 523, 659].forEach((p, i) => beep(p, i * 0.1, 0.14)),
+  victory: () => [523, 659, 784, 1047, 784, 1047].forEach((p, i) => beep(p, i * 0.13, 0.2))
+};
+
+function toggleMute() {
+  muted = !muted;
+  if (volume) volume.gain.value = muted ? 0 : 1;   // works at once, even mid-sound
+  $("muteBtn").textContent = muted ? "Sound: off" : "Sound: on";
+}
+
+/* ---------- GAME STATE (everything the game remembers) ---------- */
+let game = {};              // filled in by newGame()
+let screenName = "start";   // start, brief, play, feedback or results
+let paused = false;
+let traineeName = "Player";
+let chosenLevel = 0;        // picked on the start screen: 0 = full game, or 1, 2, 3
+
+// Begin a game. Give it a list of items to retry, or nothing for a full game
+function newGame(retryItems) {
+  const messages = retryItems || pickMessages();
+  if (messages.length === 0) {            // every sentence of this level was deleted
+    $("chooseLabel").textContent = "This level has no sentences yet. Choose another one.";
+    return;
+  }
+  game = {
+    isRetry: Boolean(retryItems),
+    queue: messages,                      // the messages, in playing order
+    index: 0,                             // which message we are on
+    score: 0,
+    streak: 0,
+    log: [],                              // true or false for each answer
+    tiles: [],                            // all word blocks of this message
+    placed: [],                           // block ids in the slot (null = a gap)
+    history: [],                          // earlier versions of "placed", for Undo
+    hintUsed: false
+  };
+  paused = false;
+  show("pauseBox", false);
+  if (game.isRetry) loadMessage(); else showBrief();
+}
+
+/* The game remembers which sentences were shown, so a new attempt starts with fresh ones.
+   seen = { sentence id: number }. A bigger number means it was shown more recently.
+   It is saved in this browser only, and the game still works if saving is blocked. */
+let seen = {};
+try { seen = JSON.parse(localStorage.getItem("wireDeskSeen")) || {}; } catch (error) { seen = {}; }
+
+function markSeen(item) {
+  seen[item.id] = Math.max(0, ...Object.values(seen)) + 1;
+  try { localStorage.setItem("wireDeskSeen", JSON.stringify(seen)); } catch (error) { /* not saved */ }
+}
+
+// Choose the messages: an equal share per level, with varied message types.
+// Unseen sentences come first. When they run out, the ones seen longest ago come back
+function pickMessages() {
+  let queue = [];
+  [1, 2, 3].forEach((level, i) => {
+    if (chosenLevel !== 0 && level !== chosenLevel) return;   // only one level was chosen
+    // Share the rounds out; any left over go to the first levels
+    const share = Math.max(1, Math.floor(CONFIG.totalRounds / 3) + (i < CONFIG.totalRounds % 3 ? 1 : 0));
+    const all = shuffle(LESSON_DATA.filter(item => item.level === level));
+    let pool = all.filter(item => !seen[item.id]);
+    const old = all.filter(item => seen[item.id]).sort((a, b) => seen[a.id] - seen[b.id]);
+    const chosen = [];
+    // Go round and round, taking one item of each type at a time
+    while (chosen.length < share && pool.length > 0) {
+      const usedTypes = [];
+      pool = pool.filter(item => {
+        if (chosen.length >= share || usedTypes.includes(item.type)) return true;
+        usedTypes.push(item.type);
+        chosen.push(item);
+        return false;
+      });
+    }
+    chosen.push(...old.slice(0, share - chosen.length));   // only if there were not enough unseen ones
+    queue = queue.concat(shuffle(chosen));
+  });
+  return queue;
+}
+
+function currentItem() { return game.queue[game.index]; }
+
+/* ---------- SCREENS ---------- */
+
+// Show one screen and hide the others
+function goTo(name) {
+  screenName = name;
+  document.querySelectorAll(".pixel").forEach(pixel => pixel.remove());   // tidy up any flying pixels
+  show("startScreen", name === "start");
+  show("briefScreen", name === "brief");
+  show("playScreen", name === "play" || name === "feedback");
+  show("resultsScreen", name === "results");
+  const inGame = name !== "start" && name !== "results";
+  show("hudStats", inGame);
+  show("pauseBtn", inGame);
+  show("pips", inGame);
+
+  // Start each screen at the top, and let screen readers read its main text
+  window.scrollTo(0, 0);
+  focusScreen();
+}
+
+// Move the focus to the main text of the current screen
+function focusScreen() {
+  const main = { brief: "briefTitle", play: "wireQuote", feedback: "wireQuote", results: "resRank" }[screenName];
+  if (main) $(main).focus({ preventScroll: true });
+}
+
+// Paint the game in the color of the current level
+function useLevelColor(level) {
+  $("cabinet").style.setProperty("--accent", LEVELS[level - 1].color);
+}
+
+// The intro screen before each level
+function showBrief() {
+  const number = currentItem().level;
+  const level = LEVELS[number - 1];
+  useLevelColor(number);
+  $("briefTitle").textContent = "LEVEL " + number + ": " + level.short.toUpperCase();
+  $("briefRole").textContent = "Your role: " + level.name;
+  $("briefGoal").textContent = level.goal;
+  $("briefHow").textContent = level.how;
+
+  // If a level was just finished, say how it went
+  let last = "";
+  if (game.index > 0) {
+    const finished = game.queue[game.index - 1].level;
+    const result = levelResult(finished);
+    last = "Level " + finished + " filed: " + result.right + " of " + result.total + " correct";
+  }
+  $("briefLast").textContent = last;
+  updateHud();
+  goTo("brief");
+  SOUNDS.level();
+}
+
+// Count right answers for one level
+function levelResult(level) {
+  let right = 0, total = 0;
+  game.queue.forEach((item, i) => {
+    if (item.level !== level) return;
+    total++;
+    if (game.log[i]) right++;
+  });
+  return { right, total };
+}
+
+function updateHud() {
+  $("hudName").textContent = traineeName;
+  $("hudLevel").textContent = game.isRetry ? "Retry" : currentItem().level + " of 3";
+  $("hudProgress").textContent = (game.index + 1) + " of " + game.queue.length;
+  $("hudScore").textContent = game.score;
+  $("hudStreak").textContent = game.streak;
+
+  // One small square per message, with a space between levels
+  $("pips").replaceChildren(...game.queue.map((item, i) => {
+    const pip = make("i");
+    if (i > 0 && !game.isRetry && game.queue[i - 1].level !== item.level) pip.classList.add("gap");
+    if (i < game.log.length) pip.classList.add(game.log[i] ? "right" : "wrong");
+    else if (i === game.index) pip.classList.add("now");
+    return pip;
+  }));
+}
+
+/* ---------- SETTING UP A MESSAGE ---------- */
+
+// Work out which word blocks a message needs
+function buildTiles(item) {
+  const words = [];
+  const count = (list, word) => list.filter(w => w === word).length;
+
+  // Add every word needed by the answers and by the level 3 draft
+  allAnswers(item).concat([item.draft || []]).forEach(list => {
+    const cleaned = list.map(cleanBlock);
+    cleaned.forEach(word => {
+      while (count(words, word) < count(cleaned, word)) words.push(word);
+    });
+  });
+  if (CONFIG.includeDistractors) {
+    (item.distractors || []).forEach(word => {
+      if (!words.includes(cleanBlock(word))) words.push(cleanBlock(word));
+    });
+  }
+
+  // Shuffle, and shuffle again if the answer is already in the right order
+  let mixed = words;
+  for (let tries = 0; tries < 50; tries++) {
+    mixed = shuffle(words);
+    const solved = allAnswers(item).some(answer => {
+      const inBankOrder = mixed.filter(w => answer.map(cleanBlock).includes(w));
+      return toPlain(inBankOrder) === toPlain(answer);
+    });
+    if (!solved) break;
+  }
+  return mixed.map((text, id) => ({ id, text, inDraft: false }));
+}
+
+// The slot as it looks at the start: empty, or the draft in level 3
+function startingSlot() {
+  return game.tiles.filter(t => t.inDraft).sort((a, b) => a.draftOrder - b.draftOrder).map(t => t.id);
+}
+
+function loadMessage() {
+  const item = currentItem();
+  markSeen(item);
+  game.tiles = buildTiles(item);
+  (item.draft || []).forEach((word, order) => {
+    const tile = game.tiles.find(t => t.text === cleanBlock(word) && !t.inDraft);
+    tile.inDraft = true;
+    tile.draftOrder = order;
+  });
+  game.placed = startingSlot();
+  game.history = [];
+  game.hintUsed = false;
+
+  useLevelColor(item.level);
+  $("wireQuote").textContent = item.direct;
+  $("wireContext").textContent = item.context || "";
+  // Level 2 asks trainees to work out the type, so it is only shown afterwards
+  $("wireType").textContent = "";
+  $("slotLabel").textContent = item.draft ? "DRAFT FROM A JUNIOR REPORTER" : "REPORTED SPEECH";
+  $("slotTip").textContent = item.draft ? "Fix it, or check it as it is" : "Click a placed block to send it back";
+  $("bankLabel").textContent = item.draft ? "SPARE BLOCKS" : "WORD BLOCKS";
+  $("clearBtn").textContent = item.draft ? "Reset draft" : "Clear";
+  $("hintText").textContent = "";
+  $("hintBtn").disabled = false;
+  show("hintBtn", CONFIG.showHintsButton);
+  show("slotArea", true);
+  show("workArea", true);
+  show("feedback", false);
+  $("slot").classList.remove("good");
+  updateHud();
+  goTo("play");
+  drawBlocks();
+}
+
+/* ---------- DRAWING AND MOVING BLOCKS ---------- */
+
+// Draw the slot and the bank. "snapId" is the block that just landed
+function drawBlocks(snapId) {
+  const slot = $("slot");
+  slot.replaceChildren();
+  // event.detail is 0 for a key press, 1 for a click and 2 for the second half of a
+  // double-click. We ignore the 2, or it would hit the block that slides into place
+  game.placed.forEach((id, position) => {
+    if (id === null) {
+      const hole = make("button", "hole", "x");
+      hole.title = "Close this gap";
+      hole.setAttribute("aria-label", "Close this gap");
+      hole.onclick = event => { if (event.detail < 2) closeGap(position, event.detail === 0); };
+      slot.append(hole);
+      return;
+    }
+    const button = make("button", "tile", game.tiles[id].text);
+    if (id === snapId) button.classList.add("snap");
+    button.onclick = event => { if (event.detail < 2) removeTile(position, event.detail === 0); };
+    slot.append(button);
+  });
+  const isEmpty = !game.placed.some(id => id !== null);
+  if (game.placed.length === 0) slot.append(make("span", "empty", "Click the blocks below to build the sentence"));
+  if (!isEmpty) slot.append(make("span", "stop", "."));
+
+  const bank = $("bank");
+  bank.replaceChildren();
+  game.tiles.forEach(tile => {
+    const used = game.placed.includes(tile.id);
+    if (used && tile.inDraft) return;          // draft blocks leave no space behind
+    const button = make("button", "tile" + (used ? " used" : ""), tile.text);
+    button.disabled = used;
+    button.onclick = event => placeTile(tile.id, event.detail === 0);
+    bank.append(button);
+  });
+
+  $("checkBtn").disabled = isEmpty;
+  $("undoBtn").disabled = game.history.length === 0;
+  $("clearBtn").disabled = String(game.placed) === String(startingSlot());
+}
+
+// Can the trainee move blocks right now?
+function canPlay() { return screenName === "play" && !paused; }
+
+// Remember the slot before each change so Undo can bring it back
+function remember() { game.history.push(game.placed.slice()); }
+
+// Bank -> slot. Fills the first gap, or goes to the end if there is none
+function placeTile(id, usedKeyboard) {
+  if (!canPlay() || game.placed.includes(id)) return;
+  remember();
+  const gap = game.placed.indexOf(null);
+  if (gap >= 0) game.placed[gap] = id; else game.placed.push(id);
+  SOUNDS.click();
+  drawBlocks(id);
+  // Keyboard users keep their place in the bank
+  if (usedKeyboard) (document.querySelector("#bank .tile:not(.used)") || $("checkBtn")).focus();
+}
+
+// Slot -> bank. Leaves a gap, unless it was the last block
+function removeTile(position, usedKeyboard) {
+  if (!canPlay()) return;
+  remember();
+  game.placed[position] = null;
+  while (game.placed.length && game.placed[game.placed.length - 1] === null) game.placed.pop();
+  SOUNDS.undo();
+  drawBlocks();
+  if (usedKeyboard) focusSlot(position);
+}
+
+function closeGap(position, usedKeyboard) {
+  if (!canPlay()) return;
+  remember();
+  game.placed.splice(position, 1);
+  SOUNDS.undo();
+  drawBlocks();
+  if (usedKeyboard) focusSlot(position);
+}
+
+// After Undo, Clear or Hint, keyboard users go to the bank (or to Check if it is empty)
+function focusBank(event) {
+  if (event.detail !== 0 || !canPlay()) return;
+  (document.querySelector("#bank .tile:not(.used)") || $("checkBtn")).focus();
+}
+
+// Keyboard users keep their place in the slot (or go to the bank if it is empty)
+function focusSlot(position) {
+  const buttons = document.querySelectorAll("#slot button");
+  const target = buttons[Math.min(position, buttons.length - 1)] || document.querySelector("#bank .tile:not(.used)");
+  if (target) target.focus();
+}
+
+function undo() {
+  if (!canPlay() || game.history.length === 0) return;
+  game.placed = game.history.pop();
+  SOUNDS.undo();
+  drawBlocks();
+}
+
+function clearSlot() {
+  if (!canPlay() || $("clearBtn").disabled) return;
+  remember();
+  game.placed = startingSlot();
+  SOUNDS.undo();
+  drawBlocks();
+}
+
+// Reveal the first key shift. The message is then worth half points
+function useHint() {
+  if (!canPlay() || game.hintUsed) return;
+  game.hintUsed = true;
+  $("hintBtn").disabled = true;
+  const shift = currentItem().shifts[0];
+  $("hintText").textContent = "Hint: " + (shift ? shiftText(shift) : "check the verb, the pronoun and the word order");
+  SOUNDS.click();
+}
+
+/* ---------- CHECKING THE ANSWER ---------- */
+
+const SHIFT_NAMES = { TENSE: "Tense", PRONOUN: "Pronoun", TIMEPLACE: "Time/place", PATTERN: "Pattern", KEEP: "No backshift" };
+
+// Example: "Tense: will -> would"
+function shiftText(shift) {
+  const change = shift.from === shift.to ? "'" + shift.from + "' stays the same" : shift.from + " \u2192 " + shift.to;
+  return SHIFT_NAMES[shift.kind] + ": " + change;
+}
+
+// Draw blocks that cannot be clicked, colored by the shift they show
+function drawStrip(box, blocks, item, markMistakes) {
+  const goodWords = allAnswers(item).flat().map(cleanBlock);
+  box.replaceChildren(...blocks.map(text => {
+    const tile = make("span", "tile", cleanBlock(text));
+    const shift = item.shifts.find(s => s.to.split(" / ").includes(tile.textContent));
+    if (markMistakes) { if (!goodWords.includes(tile.textContent)) tile.classList.add("bad"); }
+    else if (shift) tile.classList.add("shifted", shift.kind);
+    return tile;
+  }));
+}
+
+// Highlight the words in the direct quote that had to change
+function highlightQuote(item) {
+  let parts = [item.direct];
+  item.shifts.forEach(shift => {
+    for (let i = 0; i < parts.length; i++) {
+      if (typeof parts[i] !== "string") continue;
+      const found = parts[i].match(new RegExp("\\b" + shift.from.replace(/[^\w\s']/g, "\\$&") + "\\b"));
+      if (!found) continue;
+      const mark = make("mark", shift.kind, found[0]);
+      parts.splice(i, 1, parts[i].slice(0, found.index), mark, parts[i].slice(found.index + found[0].length));
+      break;
+    }
+  });
+  $("wireQuote").replaceChildren(...parts);
+}
+
+function checkAnswer() {
+  const attempt = game.placed.filter(id => id !== null).map(id => game.tiles[id].text);
+  if (!canPlay() || attempt.length === 0) return;
+  screenName = "feedback";   // blocks every further click until "Next"
+
+  const item = currentItem();
+  const isCorrect = allAnswers(item).some(answer => toPlain(answer) === toPlain(attempt));
+  game.log.push(isCorrect);
+
+  if (isCorrect) {
+    game.streak++;
+    let points = CONFIG.pointsPerCorrect * item.level;
+    if (game.hintUsed) points = Math.round(points / 2);
+    points += CONFIG.streakBonus * Math.min(game.streak - 1, 5);
+    game.score += points;
+    const sameAsModel = toPlain(item.blocks) === toPlain(attempt);
+    $("fbTitle").textContent = "CORRECT! +" + points + (sameAsModel ? "" : "   Also right: " + toSentence(item.blocks));
+    drawStrip($("slot"), attempt, item, false);
+    $("slot").append(make("span", "stop", "."));
+    $("slot").classList.add("good");
+    $("slotTip").textContent = "";
+    SOUNDS.correct();
+  } else {
+    game.streak = 0;
+    $("fbTitle").textContent = "NOT QUITE";
+    drawStrip($("fbYours"), attempt, item, true);
+    drawStrip($("fbCorrect"), item.blocks, item, false);
+    SOUNDS.wrong();
+  }
+
+  // Fill in the explanation
+  highlightQuote(item);
+  $("wireType").textContent = item.type;
+  $("fbNote").textContent = item.note;
+  $("fbChips").replaceChildren(...item.shifts.map(shift => {
+    const chip = make("span", "chip " + shift.kind);
+    const [name, change] = shiftText(shift).split(/: (.*)/);
+    chip.append(make("b", "", name), " " + change);
+    return chip;
+  }));
+
+  show("slotArea", isCorrect);
+  show("workArea", false);
+  show("compare", !isCorrect);
+  show("feedback", true);
+  $("feedback").classList.toggle("wrong", !isCorrect);
+  updateHud();
+  window.scrollTo(0, 0);
+  if (isCorrect) pixelBurst(); else shake();
+}
+
+// Go to the next message, the next level or the results
+function next() {
+  if (screenName !== "feedback" || paused) return;
+  const lastLevel = currentItem().level;
+  game.index++;
+  if (game.index >= game.queue.length) showResults();
+  else if (!game.isRetry && currentItem().level !== lastLevel) showBrief();
+  else loadMessage();
+}
+
+/* ---------- ANIMATIONS ---------- */
+
+function pixelBurst() {
+  if (lessMotion()) return;
+  const cabinet = $("cabinet");
+  const slot = $("slot");
+  const colors = ["var(--mint)", "var(--gold)", "var(--sky)", "var(--pink)", "#fff"];
+  for (let i = 0; i < 28; i++) {
+    const pixel = make("div", "pixel");
+    pixel.style.background = colors[i % colors.length];
+    pixel.style.left = slot.offsetLeft + slot.offsetWidth * Math.random() + "px";
+    pixel.style.top = slot.offsetTop + slot.offsetHeight / 2 + "px";
+    cabinet.append(pixel);
+    const x = Math.random() * 160 - 80;
+    const y = Math.random() * 180 - 120;
+    pixel.animate(
+      [{ transform: "none", opacity: 1 }, { transform: "translate(" + x + "px," + y + "px)", opacity: 0 }],
+      { duration: 650, easing: "steps(9)" }
+    ).onfinish = () => pixel.remove();
+  }
+  slot.animate([{ filter: "brightness(2.2)" }, { filter: "none" }], { duration: 260, easing: "steps(3)" });
+}
+
+function shake() {
+  if (lessMotion()) return;
+  const steps = [0, -7, 7, -5, 5, 0].map(x => ({ transform: "translateX(" + x + "px)" }));
+  $("feedback").animate(steps, { duration: 300 });
+}
+
+/* ---------- PAUSE ---------- */
+
+let focusBeforePause = null;   // where the keyboard was, so Resume can go back there
+
+function setPaused(value) {
+  if (screenName === "start" || screenName === "results" || value === paused) return;
+  if (value) focusBeforePause = document.activeElement;
+  paused = value;
+  show("pauseBox", paused);
+  // While paused, the rest of the game cannot be clicked or tabbed to
+  ["hud", "briefScreen", "playScreen"].forEach(id => { $(id).inert = paused; });
+  if (paused) $("resumeBtn").focus();
+  else if (focusBeforePause && focusBeforePause.closest("#playScreen")) focusBeforePause.focus({ preventScroll: true });
+  else focusScreen();
+}
+
+function restart() {
+  setPaused(false);
+  // In a retry round, start the same retry round again
+  if (game.isRetry) newGame(game.queue); else newGame();
+}
+
+// Leave the game and go back to the start screen (the name and level choice stay)
+function goToMenu() {
+  setPaused(false);
+  $("cabinet").style.setProperty("--accent", "var(--mint)");
+  goTo("start");
+}
+
+/* ---------- RESULTS ---------- */
+
+function showResults() {
+  const right = game.log.filter(Boolean).length;
+  const accuracy = Math.round(100 * right / game.log.length);
+  const missed = game.queue.filter((item, i) => !game.log[i]);
+
+  let rank = "Needs Review";
+  if (accuracy >= 60) rank = "Solid Run!";
+  if (accuracy >= 85) rank = "Master Reporter!";
+
+  $("resRank").textContent = rank;
+  $("resName").textContent = traineeName + (game.isRetry ? " (retry round)" : "");
+  $("resDate").textContent = new Date().toLocaleString([], { dateStyle: "long", timeStyle: "short" });
+  $("resScore").textContent = game.score;
+  $("resAccuracy").textContent = accuracy + "%";
+
+  // One box per level that was played
+  $("resLevels").replaceChildren();
+  LEVELS.forEach((level, i) => {
+    const result = levelResult(i + 1);
+    if (result.total === 0) return;
+    const box = make("div");
+    box.style.setProperty("--c", level.color);
+    box.append(make("b", "", result.right + "/" + result.total), "L" + (i + 1) + ": " + level.short);
+    $("resLevels").append(box);
+  });
+
+  // The review list
+  $("missedTitle").textContent = missed.length ? "Missed Sentences to Review" : "No missed sentences. Clean copy!";
+  $("missedTitle").style.color = missed.length ? "" : "var(--mint)";
+  $("missedList").replaceChildren(...missed.map(item => {
+    const li = make("li");
+    li.append(make("p", "", item.direct), make("p", "", toSentence(item.blocks)), make("p", "", item.note));
+    return li;
+  }));
+  show("retryBtn", missed.length > 0);
+  $("retryBtn").onclick = () => newGame(missed);
+
+  $("cabinet").style.setProperty("--accent", "var(--gold)");
+  goTo("results");
+  SOUNDS.victory();
+}
+
+/* ---------- START SCREEN ---------- */
+
+// Pixel letters for the title: each row is 5 dots, "1" is a filled dot
+const PIXEL_FONT = {
+  W: ["10001","10001","10001","10101","10101","11011","10001"],
+  I: ["11111","00100","00100","00100","00100","00100","11111"],
+  R: ["11110","10001","10001","11110","10100","10010","10001"],
+  E: ["11111","10000","10000","11110","10000","10000","11111"],
+  D: ["11110","10001","10001","10001","10001","10001","11110"],
+  S: ["01111","10000","10000","01110","00001","00001","11110"],
+  K: ["10001","10010","10100","11000","10100","10010","10001"],
+  " ": ["0","0","0","0","0","0","0"]
+};
+
+function drawTitle(text) {
+  let x = 0, dots = "";
+  for (const letter of text) {
+    const rows = PIXEL_FONT[letter];
+    rows.forEach((row, y) => [...row].forEach((dot, i) => {
+      if (dot === "1") dots += "<rect x='" + (x + i) + "' y='" + y + "' width='1.02' height='1.02'/>";
+    }));
+    x += rows[0].length + 1;
+  }
+  $("title").innerHTML = "<svg viewBox='0 0 " + x + " 8' shape-rendering='crispEdges' aria-hidden='true'>"
+    + "<g fill='#ff6b57' transform='translate(.5 .6)'>" + dots + "</g><g fill='#fff3d1'>" + dots + "</g></svg>";
+}
+
+// Draw the four choices: the full game, then one card per level
+function drawLevelCards() {
+  const choices = [{ title: "FULL GAME", text: "All 3 levels in order", color: "var(--sky)" }]
+    .concat(LEVELS.map((level, i) => ({ title: "LEVEL " + (i + 1), text: level.short, color: level.color })));
+  choices.forEach((choice, number) => {
+    const card = make("button");
+    card.style.setProperty("--c", choice.color);
+    card.append(make("b", "", choice.title), choice.text);
+    card.onclick = () => { chooseLevel(number); SOUNDS.click(); };
+    $("levelCards").append(card);
+  });
+  chooseLevel(0);
+}
+
+// Remember the choice and light up its card
+function chooseLevel(number) {
+  chosenLevel = number;
+  $("chooseLabel").textContent = "Choose what to play";
+  [...$("levelCards").children].forEach((card, i) => card.setAttribute("aria-pressed", i === number));
+}
+
+function startFromTitle() {
+  traineeName = $("nameInput").value.trim() || "Player";
+  newGame();
+}
+
+// Warn in the browser console (F12) if an edited sentence has a mistake
+function checkLessonData() {
+  const ids = [];
+  LESSON_DATA.forEach(item => {
+    const warn = message => console.warn("LESSON_DATA item " + item.id + ": " + message);
+    if (ids.includes(item.id)) warn("this id is used twice");
+    ids.push(item.id);
+    if (![1, 2, 3].includes(item.level)) warn("level must be 1, 2 or 3");
+    if (!item.direct || !item.note) warn("direct or note is missing");
+    if (!item.blocks || !item.blocks.length) warn("blocks is empty");
+    if (!item.shifts || !item.shifts.length) warn("shifts is empty");
+    // Skip any unfinished shift so it cannot stop the game
+    item.shifts = (item.shifts || []).filter(shift => {
+      const isGood = Boolean(SHIFT_NAMES[shift.kind] && shift.from && shift.to);
+      if (!isGood) warn("a shift was skipped. Check its kind (capital letters), from and to");
+      return isGood;
+    });
+    if (item.level === 3 && !item.draft) warn("level 3 items need a draft");
+  });
+}
+
+/* ---------- BUTTONS AND KEYS ---------- */
+
+$("startBtn").onclick   = startFromTitle;
+$("briefBtn").onclick   = () => { if (screenName === "brief" && !paused) loadMessage(); };
+$("undoBtn").onclick    = event => { undo(); focusBank(event); };
+$("clearBtn").onclick   = event => { clearSlot(); focusBank(event); };
+$("hintBtn").onclick    = event => { useHint(); focusBank(event); };
+$("checkBtn").onclick   = checkAnswer;
+$("nextBtn").onclick    = next;
+$("muteBtn").onclick    = toggleMute;
+$("pauseBtn").onclick   = () => setPaused(true);
+$("resumeBtn").onclick  = () => setPaused(false);
+$("restartBtn").onclick = restart;
+$("againBtn").onclick   = () => newGame();
+$("pauseMenuBtn").onclick   = goToMenu;
+$("resultsMenuBtn").onclick = goToMenu;
+
+document.addEventListener("pointerdown", unlockAudio);
+document.addEventListener("keydown", unlockAudio);
+
+// After a mouse click, let go of the button so Enter means "Check", not "click it again"
+document.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (button && event.detail > 0) button.blur();
+});
+
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;   // leave browser shortcuts alone
+  const key = event.key;
+
+  // Typing a name: only Enter does something special
+  if (event.target === $("nameInput")) {
+    if (key === "Enter") startFromTitle();
+    return;
+  }
+  if (key.toLowerCase() === "p" && !event.repeat) { setPaused(!paused); return; }
+  if (paused) return;
+
+  if (key === "Enter") {
+    if (event.repeat) { event.preventDefault(); return; }       // ignore a held-down key
+    if (event.target.closest("button")) return;                 // a button chosen with Tab clicks itself
+    if (screenName === "start") startFromTitle();
+    else if (screenName === "brief") loadMessage();
+    else if (screenName === "play") checkAnswer();
+    else if (screenName === "feedback") next();
+  }
+  if (key === "Backspace") { event.preventDefault(); undo(); }
+  if (key === "Escape") clearSlot();
+});
+
+/* ---------- RUN ONCE WHEN THE PAGE OPENS ---------- */
+drawTitle("WIRE DESK");
+drawLevelCards();
+checkLessonData();
+goTo("start");
+$("nameInput").focus({ preventScroll: true });
+</script>
+</body>
+</html>

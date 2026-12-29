@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CUT THE FLUFF: Speaking Arcade</title>
+<meta name="description" content="A retro arcade game for practicing clear, concise speaking at work.">
+
+<!-- TAB ICON: a pixel speech bubble, sliced in half. It is drawn in code, so no image file is needed. -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%230b1f1b' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ff5a46' d='M4 1h10v1h1v5H3V2h1z'/%3E%3Cpath fill='%23fff4d2' d='M1 9h12v2h-1v1H8v1H7v1H6v1H4v-3H2v-1H1z'/%3E%3C/svg%3E">
+
+<style>
+/* =====================================================================
+   STYLES
+   Change the look by editing the colors right here.
+   ===================================================================== */
+:root {
+  --bg:     #0b1f1b;   /* dark law-library green */
+  --panel:  #123029;
+  --panel2: #1b4439;
+  --line:   #3d7a68;
+  --text:   #fff4d2;   /* warm paper */
+  --dim:    #a9cbbd;
+  --mint:   #63e6a5;   /* level 1 + good */
+  --gold:   #ffc83d;   /* level 2 + highlights */
+  --red:    #ff5a46;   /* level 3 + ON AIR + fillers */
+  --ink:    #0b1f1b;   /* dark text on bright buttons */
+  --level:  var(--mint);   /* changes with the chosen level */
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: var(--bg); color-scheme: dark; }
+body {
+  min-height: 100vh; padding: 12px 16px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text);
+  font: 15px/1.45 "Cascadia Mono", Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace;
+  /* faint pixel grid */
+  background: var(--bg) radial-gradient(#16382f 1px, transparent 1.5px) 0 0 / 16px 16px;
+}
+body[data-level="2"] { --level: var(--gold); }
+body[data-level="3"] { --level: var(--red); }
+.screen { width: 100%; max-width: 1160px; }
+h2 { font-size: 14px; letter-spacing: .06em; }
+svg.pixels { display: block; shape-rendering: crispEdges; }
+
+/* Chunky pixel frame: four hard shadows make notched corners */
+.panel {
+  background: var(--panel); padding: 12px 14px; margin: 4px;
+  box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line);
+}
+
+/* ---------- Buttons ---------- */
+button {
+  font: inherit; font-weight: 700; color: var(--text); background: var(--panel2);
+  border: 0; padding: 8px 14px; cursor: pointer; letter-spacing: .03em;
+  box-shadow: inset 0 -4px 0 rgba(0,0,0,.35), 0 0 0 2px var(--line);
+}
+button:hover { filter: brightness(1.15); }
+button:active { transform: translateY(3px); box-shadow: inset 0 0 0 rgba(0,0,0,.35), 0 0 0 2px var(--line); }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.go   { background: var(--mint); color: var(--ink); }
+.stop { background: var(--red);  color: var(--ink); }
+.gold { background: var(--gold); color: var(--ink); }
+.big  { font-size: 18px; padding: 12px 24px 15px; }
+kbd { font: inherit; font-size: 12px; font-weight: 400; opacity: .8; margin-left: 6px; }
+
+/* ---------- Start screen ---------- */
+#screen-start { display: grid; gap: 14px; }
+#title { width: min(760px, 100%); margin: 0 auto; }
+#title svg { width: 100%; height: auto; }
+.tagline { text-align: center; color: var(--gold); font-weight: 700; }
+.howto { text-align: center; color: var(--dim); max-width: 88ch; margin: 0 auto; }
+#level-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.level-card {
+  --c: var(--mint); text-align: left; padding: 12px 14px 14px; background: var(--panel);
+  font-weight: 400; letter-spacing: 0; display: grid; gap: 4px; align-content: start;
+}
+.level-card[data-id="2"] { --c: var(--gold); }
+.level-card[data-id="3"] { --c: var(--red); }
+.level-card b { color: var(--c); font-size: 17px; }
+.level-card .goal { font-weight: 700; }
+.level-card small { color: var(--dim); font-size: 13px; }
+.level-card[aria-pressed="true"] { background: var(--panel2); box-shadow: 0 0 0 4px var(--c); }
+.settings { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 12px 18px; align-items: end; }
+.settings .label { display: block; color: var(--dim); font-size: 13px; margin-bottom: 6px; }
+.choices { display: flex; gap: 6px; }
+.choices button { flex: 1; padding: 7px 4px 9px; }
+.choices button[aria-pressed="true"] { background: var(--text); color: var(--ink); }
+input[type="text"], textarea {
+  font: inherit; color: var(--text); background: var(--bg); border: 2px solid var(--line);
+  padding: 7px 10px; width: 100%; border-radius: 0;
+}
+::placeholder { color: var(--dim); opacity: 1; }
+.start-row { display: flex; gap: 16px; align-items: center; justify-content: center; }
+#btn-start { font-size: 22px; padding: 14px 54px 18px; animation: glow 1.6s steps(4) infinite alternate; }
+@keyframes glow { to { box-shadow: inset 0 -4px 0 rgba(0,0,0,.35), 0 0 0 4px var(--text), 0 0 26px 6px var(--mint); } }
+.notice { text-align: center; font-size: 13px; color: var(--dim); min-height: 1.45em; }
+.notice.alert { color: var(--gold); }
+.notice.good { color: var(--mint); }
+
+/* ---------- Heads-up display ---------- */
+#hud { display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap; padding: 8px 14px; }
+#hud .stat { font-weight: 700; white-space: nowrap; }
+#hud .stat span { color: var(--dim); font-weight: 400; font-size: 13px; margin-right: 6px; }
+#hud-name { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
+#hud .push { margin-left: auto; display: flex; gap: 10px; }
+#hud button { padding: 5px 10px 8px; font-size: 13px; }
+#hud-fillers { background: var(--red); color: var(--ink); padding: 0 8px; }
+#timer-row { display: flex; align-items: center; gap: 12px; margin: 10px 4px 8px; height: 30px; }
+#timer-digits { width: 52px; }
+#timer-digits svg { height: 28px; width: auto; }
+#timer-track { flex: 1; height: 16px; background: var(--panel); box-shadow: 0 0 0 3px var(--line); }
+#timer-fill { height: 100%; width: 100%; background: var(--mint);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 12px, transparent 12px 15px);
+          mask: repeating-linear-gradient(90deg, #000 0 12px, transparent 12px 15px); }
+#timer-row.warn #timer-fill { background: var(--red); }
+#timer-row.warn #timer-digits { color: var(--red); }
+#timer-label { color: var(--dim); font-size: 13px; width: 11ch; text-align: right; }
+
+/* ---------- Play area ---------- */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tag { display: inline-block; background: var(--level); color: var(--ink); font-weight: 700; font-size: 13px; padding: 1px 8px; }
+.goal-line { color: var(--dim); font-size: 13px; margin: 6px 0; }
+#prompt { font-size: 17px; line-height: 1.4; font-weight: 700; }
+#facts { list-style: none; padding: 0; margin-top: 8px; font-size: 14px; display: grid; gap: 3px; }
+#facts li { background: var(--bg); padding: 2px 10px; border-left: 4px solid var(--gold); }
+#curveball { margin-top: 10px; background: var(--red); color: var(--ink); padding: 8px 12px; font-weight: 700; animation: shake .3s steps(3) 2; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+#outline { display: grid; gap: 8px; }
+.box { display: grid; grid-template-columns: 34px 1fr; gap: 0 12px; background: var(--bg); padding: 8px 12px; }
+.box .num { grid-row: span 3; align-self: center; font-size: 26px; font-weight: 700; color: var(--level); text-align: center; }
+.box small { color: var(--dim); font-size: 13px; }
+.box .hint { color: var(--level); }
+#stage { display: grid; grid-template-columns: 170px 1fr 220px; gap: 16px; align-items: stretch; margin-top: 12px; min-height: 160px; }
+#onair { align-self: center; padding: 16px 12px; background: var(--bg); color: #5c4a42; box-shadow: 0 0 0 4px #5c4a42; }
+#onair svg { width: 100%; height: auto; }
+#onair.live { color: var(--red); box-shadow: 0 0 0 4px var(--red), 0 0 28px 4px var(--red); animation: pulse 1s steps(3) infinite alternate; }
+@keyframes pulse { to { opacity: .6; } }
+#speech { display: flex; flex-direction: column; min-width: 0; }
+#stage-msg { font-size: 13px; color: var(--gold); min-height: 1.45em; margin-bottom: 4px; }
+#live, #typebox { flex: 1; min-height: 110px; max-height: 130px; overflow-y: auto; background: var(--bg); padding: 8px 12px; }
+#typebox { resize: none; border-color: var(--level); }
+#live.empty { color: var(--dim); }
+mark { background: var(--red); color: var(--ink); font-weight: 700; padding: 0 5px; }
+#stage-buttons { display: grid; grid-template-columns: 1.7fr 1fr; gap: 10px; align-content: center; }
+
+/* ---------- Review ---------- */
+#stage-buttons > button { grid-column: 1 / -1; }
+#stage-buttons > #btn-type, #stage-buttons > #btn-skip { grid-column: auto; font-size: 13px; padding: 8px 4px 10px; letter-spacing: 0; }
+#review .recap { color: var(--dim); font-size: 13px; margin: 0 6px 8px; }
+.answer { min-height: 92px; max-height: 128px; overflow-y: auto; margin-top: 6px; }
+body[data-level="3"] .answer { font-size: 14px; line-height: 1.4; max-height: 178px; }
+#model-text em { display: block; font-style: normal; margin-top: 6px; color: var(--gold); }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.head button { padding: 3px 10px 6px; font-size: 13px; }
+#sorted { margin: 10px 4px 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 5px 8px; }
+#sorted i { flex-basis: 100%; height: 0; margin-top: -5px; }
+#sorted span { padding: 1px 8px; }
+#sorted .key { background: var(--mint); color: var(--ink); }
+#sorted .fluff { color: var(--dim); text-decoration: line-through; background: var(--panel); }
+.cards { display: grid; grid-template-columns: 1fr 1fr 1.35fr .8fr; gap: 10px; margin-top: 10px; }
+.cards h2 { margin-bottom: 6px; }
+#gauge { position: relative; height: 18px; display: grid; margin: 16px 0 4px; }
+#gauge i:nth-child(1), #gauge i:nth-child(3) { background: #8a3a2f; }
+#gauge i:nth-child(2) { background: var(--mint); }
+#needle { position: absolute; top: -8px; width: 6px; height: 34px; margin-left: -3px; background: var(--text); box-shadow: 0 0 0 2px var(--ink); }
+.gauge-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 10px; }
+#pace-verdict { font-weight: 700; }
+#pace-verdict.good { color: var(--mint); } #pace-verdict.bad { color: var(--gold); }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; }
+.stepper { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); margin-top: 8px; }
+.stepper button { padding: 0 10px 4px; }
+.check { display: flex; gap: 10px; padding: 4px 0; cursor: pointer; align-items: flex-start; font-size: 14px; }
+.check input { appearance: none; flex: none; width: 20px; height: 20px; margin-top: 1px; background: var(--bg); border: 3px solid var(--text); cursor: pointer; }
+.check input:checked { background: var(--mint); box-shadow: inset 0 0 0 2px var(--bg); }
+.scorebox { text-align: center; }
+#round-score { font-size: 44px; line-height: 1.1; font-weight: 700; color: var(--gold); }
+#round-note { font-size: 13px; color: var(--dim); }
+.actions { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
+
+/* ---------- Results ---------- */
+#results-card { display: grid; grid-template-columns: 350px 1fr; gap: 24px; padding: 20px 24px; }
+#results-logo { width: 100%; margin-bottom: 14px; }
+#results-logo svg { width: 100%; height: auto; }
+#rank { background: var(--gold); color: var(--ink); font-size: 20px; font-weight: 700; padding: 8px 12px; text-align: center; margin: 12px 0; }
+#res-name { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.totals { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; }
+.totals dt { color: var(--dim); } .totals dd { font-weight: 700; text-align: right; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; color: var(--dim); font-weight: 400; font-size: 13px; padding: 3px 8px; }
+td { padding: 5px 8px; border-top: 2px solid var(--panel2); vertical-align: top; }
+td small { color: var(--dim); display: block; max-width: 52ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+td.n, th.n { text-align: right; }
+
+/* ---------- Pause menu ---------- */
+#pause { position: fixed; inset: 0; background: rgba(5,15,13,.9); display: grid; place-items: center; z-index: 5; }
+#pause .panel { width: min(420px, 90vw); display: grid; gap: 14px; text-align: center; padding: 26px; }
+#pause h2 { font-size: 26px; color: var(--gold); }
+#pause p { color: var(--dim); font-size: 13px; }
+
+@media (max-width: 860px) {
+  body { align-items: flex-start; }
+  #level-cards, .settings, .cols, #stage, .cards, #results-card { grid-template-columns: 1fr; }
+  .start-row, .actions { flex-wrap: wrap; }
+  .choices { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body data-level="1">
+
+<!-- ==================== START SCREEN ==================== -->
+<main id="screen-start" class="screen">
+  <h1 id="title" aria-label="Cut the Fluff"></h1>
+  <p class="tagline"><span id="tag-seconds">45</span>-SECOND SPEAKING ARCADE</p>
+  <p class="howto">How to play: read the scenario, plan three points, then say your answer before time runs out. Best on Chrome or Edge with a microphone.</p>
+
+  <div id="level-cards" role="group" aria-label="Choose a level"></div>
+
+  <div class="panel settings">
+    <div>
+      <label class="label" for="name">Trainee name (optional)</label>
+      <input type="text" id="name" maxlength="24" placeholder="Speaker" autocomplete="off">
+    </div>
+    <div><span class="label">Answer time</span><div class="choices" id="pick-timer" role="group" aria-label="Answer time"></div></div>
+    <div><span class="label">Scenarios</span><div class="choices" id="pick-length" role="group" aria-label="Number of scenarios"></div></div>
+    <div><span class="label">Answer by</span>
+      <div class="choices" id="pick-mode" role="group" aria-label="Answer by">
+        <button data-mode="mic">Speaking</button><button data-mode="type">Typing</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="start-row">
+    <button id="btn-testmic">TEST MIC</button>
+    <button id="btn-start" class="go">START</button>
+    <button class="btn-mute">SOUND ON</button>
+  </div>
+  <p id="start-notice" class="notice" role="status"></p>
+</main>
+
+<!-- ==================== GAME SCREEN ==================== -->
+<main id="screen-game" class="screen" hidden>
+  <div id="hud" class="panel">
+    <div class="stat"><b id="hud-name"></b></div>
+    <div class="stat"><span>LEVEL</span><b id="hud-level"></b></div>
+    <div class="stat"><span>SCORE</span><b id="hud-score">0</b></div>
+    <div class="stat"><span>SCENARIO</span><b id="hud-progress"></b></div>
+    <div class="stat"><span>FILLERS</span><b id="hud-fillers">0</b></div>
+    <div class="push">
+      <button class="btn-mute">SOUND ON</button>
+      <button id="btn-pause">PAUSE<kbd>P</kbd></button>
+    </div>
+  </div>
+
+  <!-- Part A: read, plan, speak -->
+  <section id="play">
+    <div id="timer-row">
+      <div id="timer-digits"></div>
+      <div id="timer-track"><div id="timer-fill"></div></div>
+      <div id="timer-label"></div>
+    </div>
+    <div class="cols">
+      <div class="panel">
+        <span class="tag" id="tag"></span>
+        <p class="goal-line" id="goal-line"></p>
+        <p id="prompt"></p>
+        <ul id="facts"></ul>
+        <div id="curveball" role="alert" hidden></div>
+      </div>
+      <div class="panel" id="outline"></div>
+    </div>
+    <div class="panel" id="stage">
+      <div id="onair" aria-label="On air light"></div>
+      <div id="speech">
+        <p id="stage-msg" role="status"></p>
+        <div id="live"></div>
+        <textarea id="typebox" aria-label="Type your answer" hidden></textarea>
+      </div>
+      <div id="stage-buttons">
+        <button id="btn-speak" class="go big">SPEAK NOW</button>
+        <button id="btn-stop" class="stop big">STOP &amp; CHECK</button>
+        <button id="btn-prep" class="gold"></button>
+        <button id="btn-type">TYPE INSTEAD</button>
+        <button id="btn-skip">SKIP</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Part B: review the answer -->
+  <section id="review" hidden>
+    <p class="recap" id="recap" style="margin-top:10px"></p>
+    <div class="cols">
+      <div class="panel"><h2>YOUR ANSWER</h2><div class="answer" id="transcript"></div></div>
+      <div class="panel">
+        <div class="head"><h2>MODEL ANSWER</h2><button id="btn-listen" class="gold"></button></div>
+        <div class="answer" id="model-text"></div>
+      </div>
+    </div>
+    <div id="sorted"></div>
+    <div class="cards">
+      <div class="panel">
+        <h2>PACING</h2>
+        <p id="pace-numbers"></p>
+        <div id="gauge"><i></i><i></i><i></i><div id="needle"></div></div>
+        <div class="gauge-labels"><span>Too short</span><span>Crisp</span><span>Too long</span></div>
+        <p id="pace-verdict"></p>
+      </div>
+      <div class="panel">
+        <h2>FILLER RADAR: <span id="filler-total">0</span></h2>
+        <div class="badges" id="badges"></div>
+        <div class="stepper">
+          <button id="btn-um-less" aria-label="One less missed um">-</button>
+          <b id="um-count">0</b>
+          <button id="btn-um-more" aria-label="One more missed um">+</button>
+          <span>ums the mic missed</span>
+        </div>
+      </div>
+      <div class="panel"><h2>SELF-CHECK</h2><div id="checks"></div></div>
+      <div class="panel scorebox">
+        <h2>ROUND SCORE</h2>
+        <div id="round-score">0</div>
+        <p id="round-note"></p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-again" class="big">TRY AGAIN<kbd>R</kbd></button>
+      <button id="btn-next" class="go big"></button>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== RESULTS SCREEN ==================== -->
+<main id="screen-results" class="screen" hidden>
+  <div class="panel" id="results-card">
+    <div>
+      <div id="results-logo"></div>
+      <p id="res-name"></p>
+      <p id="res-date" style="color:var(--dim);font-size:13px"></p>
+      <div id="rank"></div>
+      <dl class="totals" id="totals"></dl>
+    </div>
+    <div>
+      <h2>SCENARIO BREAKDOWN</h2>
+      <table>
+        <thead><tr><th>#</th><th>Scenario</th><th class="n">Words</th><th class="n">Fillers</th><th>Top filler</th><th class="n">Score</th></tr></thead>
+        <tbody id="breakdown"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="actions">
+    <button id="btn-playagain" class="go big">PLAY AGAIN</button>
+    <button id="btn-nextlevel" class="gold big"></button>
+    <button id="btn-res-menu" class="big">MAIN MENU</button>
+  </div>
+</main>
+
+<!-- ==================== PAUSE MENU ==================== -->
+<div id="pause" role="dialog" aria-modal="true" aria-label="Paused" hidden>
+  <div class="panel">
+    <h2>PAUSED</h2>
+    <button id="btn-resume" class="go big">RESUME<kbd>P</kbd></button>
+    <button id="btn-restart" class="big">RESTART</button>
+    <button id="btn-menu" class="big">MAIN MENU</button>
+    <p>Restart keeps your level and deals new scenarios.</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   1. CONFIG  -  the easy settings. Change these first!
+   ===================================================================== */
+const CONFIG = {
+  lang: 'en-US',            // Accent for mic + model voice. Try 'en-PH' or 'en-GB'
+  prepEnabled: true,        // false = hide the prep timer completely
+  prepSeconds: 10,          // Planning time before the mic opens (Levels 2 and 3 add a little)
+  speakSeconds: 45,         // Default answer time
+  timerChoices: [30, 45, 60],      // Buttons shown on the start screen
+  sessionChoices: [3, 5, 10],      // How many scenarios per game
+  defaultSession: 5,
+
+  // Used when a scenario has no idealWords of its own
+  idealMinWords: 25,
+  idealMaxWords: 65,
+
+  // Comfortable speaking speed, in words per minute
+  idealMinWpm: 110,
+  idealMaxWpm: 170,
+
+  // Words the Filler Radar looks for. Add your own in 'quotes', separated by commas
+  fillerWords: ['um', 'uh', 'like', 'basically', 'actually', 'literally',
+                'you know', 'i mean', 'so yeah', 'kind of', 'sort of'],
+
+  // Normal phrases that contain a filler word but should NOT be counted
+  notFillers: ['would like', "i'd like", "we'd like", "you'd like", "they'd like",
+               'looks like', 'sounds like', 'feels like', 'like to',
+               'let you know', 'do you know', 'did you know', 'if you know',
+               'what kind of', 'which kind of', 'any kind of', 'this kind of', 'what sort of'],
+
+  pointsLostPerFiller: 5,   // Each filler costs this many points (30 available)
+  curveballAt: 0.33         // Level 3: the interruption arrives after 33% of the time
+};
+
+/* =====================================================================
+   2. LEVELS  -  each level trains a different thinking skill
+   ===================================================================== */
+const LEVELS = [
+  {
+    id: 1,
+    name: 'SAY IT STRAIGHT',
+    goal: 'CLARITY',
+    short: 'Answer first. The facts are simple and the hints guide you.',
+    goalLine: 'Lead with the answer, give one reason, name the next step.',
+    extraPrepSeconds: 0,
+    boxes: [
+      ['MAIN POINT', 'Lead with the answer in 1 sentence'],
+      ['WHY / CONTEXT', 'One key fact. No backstory'],
+      ['NEXT STEP', 'Clear action or timeline']
+    ],
+    checks: ['Led with the main point first',
+             'Kept it focused (no unnecessary backstory)',
+             'Ended with a clear next step']
+  },
+  {
+    id: 2,
+    name: 'SORT THE SIGNAL',
+    goal: 'PRIORITIZING',
+    short: 'You get a messy pile of facts. Decide which ones deserve airtime.',
+    goalLine: 'Pick the facts that matter, drop the rest, then speak.',
+    extraPrepSeconds: 10,
+    boxes: [
+      ['BOTTOM LINE', 'What does this listener need to know?'],
+      ['FACTS THAT MATTER', 'Two at most. Leave the rest out'],
+      ['NEXT STEP', 'Who does what, by when']
+    ],
+    checks: ['Led with the bottom line first',
+             'Used only the facts that matter',
+             'Ended with a clear next step']
+  },
+  {
+    id: 3,
+    name: 'MAKE THE CALL',
+    goal: 'JUDGMENT',
+    short: 'Weigh a trade-off, recommend something, and handle an interruption.',
+    goalLine: 'Take a position, name the trade-off, hold steady when interrupted.',
+    extraPrepSeconds: 10,
+    boxes: [
+      ['RECOMMENDATION', 'Take a clear position first'],
+      ['REASON + TRADE-OFF', 'Why this, and what it costs'],
+      ['DECISION NEEDED', 'What you need, from whom, by when']
+    ],
+    checks: ['Took a clear position first',
+             'Named the trade-off and answered the interruption',
+             'Ended with a decision, owner, or deadline']
+  }
+];
+
+/* =====================================================================
+   3. LESSON_DATA  -  all the scenarios. Edit, add, or swap freely.
+
+   Every scenario needs: id (must be unique), tag, framework, prompt,
+     hint1, hint2, hint3, modelAnswer, idealWords: [min, max]
+   Level 2 also needs:   keyFacts: [...]  and  fluffFacts: [...]
+   Level 3 also needs:   curveball: '...' and  curveballAnswer: '...'
+
+   TIP: text sits inside "double quotes". Inside the text, use 'single'
+   quotes only. Put a comma after every line and every closing }.
+   ===================================================================== */
+const LESSON_DATA = {
+
+  /* ---------- LEVEL 1: CLARITY ---------- */
+  level1: [
+    { id: 101, tag: "Attorney Update", framework: "BLUF",
+      prompt: "Attorney Reyes asks for a quick update on the Dalton medical records. The hospital has not sent them yet, and you have already followed up.",
+      hint1: "Are the records in, yes or no?", hint2: "The hospital has a backlog", hint3: "When you will call again",
+      modelAnswer: "The Dalton records have not arrived yet. The hospital confirmed our request but has a five-day backlog. I will call them again Thursday morning and update you by noon.",
+      idealWords: [25, 65] },
+    { id: 102, tag: "Attorney Update", framework: "BLUF",
+      prompt: "Attorney Chen asks whether the demand letter for the Ortiz case went out today. It did, by certified mail and email.",
+      hint1: "Yes, it went out", hint2: "How it was sent", hint3: "When you will confirm delivery",
+      modelAnswer: "Yes, the Ortiz demand letter went out this morning. I sent it by certified mail and email, and the tracking number is saved in the file. I will confirm delivery on Friday.",
+      idealWords: [25, 65] },
+    { id: 103, tag: "Attorney Update", framework: "BLUF",
+      prompt: "You missed an internal deadline to finish a deposition summary. The attorney asks where it is.",
+      hint1: "It is late. Say so", hint2: "How much is left", hint3: "Your new delivery time",
+      modelAnswer: "The deposition summary is late, and I should have told you yesterday. I have finished 80 of 110 pages. You will have the complete summary by three o'clock today.",
+      idealWords: [25, 65] },
+    { id: 104, tag: "Attorney Update", framework: "PREP",
+      prompt: "The attorney asks if tomorrow's 10 AM client meeting is still happening. The client asked to move it to Wednesday at 2 PM.",
+      hint1: "Tomorrow's meeting has moved", hint2: "Client asked for the change", hint3: "What you need confirmed",
+      modelAnswer: "Tomorrow's meeting is moving to Wednesday at two. The client has a work conflict, and your calendar is open at that time. If that suits you, I will send the new invite now.",
+      idealWords: [25, 65] },
+    { id: 105, tag: "Attorney Update", framework: "BLUF",
+      prompt: "The attorney asks if the discovery responses are ready to review. They are, except for two client signatures.",
+      hint1: "Ready, with one gap", hint2: "Two signatures missing", hint3: "When you expect them",
+      modelAnswer: "The discovery responses are ready for your review, except for two client signatures. I sent the signature pages this morning. I will call the client at four if they are not back.",
+      idealWords: [25, 65] },
+    { id: 106, tag: "Attorney Update", framework: "BLUF",
+      prompt: "An attorney calls between hearings and asks, 'Did the court accept our filing?' The clerk rejected it because of a missing cover sheet.",
+      hint1: "No, it was rejected", hint2: "Missing cover sheet", hint3: "When you will refile",
+      modelAnswer: "No, the clerk rejected the filing because the cover sheet was missing. I have the corrected version ready now. With your approval, I will refile within the hour and send you the confirmation.",
+      idealWords: [25, 65] },
+    { id: 107, tag: "Client Reassurance", framework: "PREP",
+      prompt: "An anxious client asks, 'Why is my case taking so long?' The firm is waiting on the insurance company's response, due in two weeks.",
+      hint1: "The case is moving", hint2: "Waiting on the insurer", hint3: "When they will hear from you",
+      modelAnswer: "Your case is moving forward, and I understand the wait is stressful. Right now we are waiting for the insurance company's response, which is due in two weeks. I will call you that Friday with an update.",
+      idealWords: [25, 65] },
+    { id: 108, tag: "Client Reassurance", framework: "BLUF",
+      prompt: "A new client asks what happens now that they have signed the agreement. The next step is a 30-minute intake call.",
+      hint1: "Next is an intake call", hint2: "What the call covers", hint3: "Offer a time",
+      modelAnswer: "Your next step is a 30-minute intake call with our team. We will confirm your details and list the documents we need. I have Tuesday at ten or Wednesday at one. Which works better?",
+      idealWords: [25, 65] },
+    { id: 109, tag: "Client Reassurance", framework: "PREP",
+      prompt: "A client is worried because they have not heard from the firm in three weeks. Nothing is wrong. Records are being collected.",
+      hint1: "Nothing is wrong", hint2: "Collecting records now", hint3: "Set a regular check-in",
+      modelAnswer: "Nothing is wrong with your case, and I am sorry we were quiet. We are collecting your medical records, and two of three providers have replied. From now on, I will update you every other Friday.",
+      idealWords: [25, 65] },
+    { id: 110, tag: "Client Reassurance", framework: "BLUF",
+      prompt: "A client calls, nervous about tomorrow's video hearing. They want to know what to do to be ready.",
+      hint1: "They only need a few things", hint2: "Log in early, quiet room", hint3: "Offer a quick test call",
+      modelAnswer: "You only need three things tomorrow: a quiet room, your ID, and a working camera. Please log in 15 minutes early so we can settle in. I can do a quick test call with you at four today.",
+      idealWords: [25, 65] },
+    { id: 111, tag: "Client Reassurance", framework: "BLUF",
+      prompt: "A client asks if you received the documents they emailed last night. You did, but one page is unreadable.",
+      hint1: "Yes, they arrived", hint2: "One page is blurry", hint3: "What to resend, and when",
+      modelAnswer: "Yes, we received your documents, and almost everything is clear. Only page two of your pay stub is too blurry to read. Please send a new photo of that page by tomorrow, and you are all set.",
+      idealWords: [25, 65] },
+    { id: 112, tag: "Owning a Mistake", framework: "BLUF",
+      prompt: "You emailed the wrong attachment to a client. It was a blank template with no private information. Tell your supervisor.",
+      hint1: "State the mistake", hint2: "No private data was shared", hint3: "How you fixed it",
+      modelAnswer: "I sent the Harper client the wrong attachment this morning. It was a blank template, so no private information was shared. I have sent the correct file, and I now open every attachment before sending.",
+      idealWords: [25, 65] },
+    { id: 113, tag: "Owning a Mistake", framework: "BLUF",
+      prompt: "You put a hearing on the calendar for the wrong day. You caught it a week early and corrected it. Tell the attorney.",
+      hint1: "The date was wrong, now fixed", hint2: "Caught a week early", hint3: "How you verified it",
+      modelAnswer: "I entered the Price hearing on the wrong day, and I have corrected it. It is Tuesday the 14th, not Monday. I checked it against the court notice, and I am checking this month's other entries today.",
+      idealWords: [25, 65] },
+    { id: 114, tag: "Escalation", framework: "PREP",
+      prompt: "A client asked you whether they should accept a settlement offer. You cannot give legal advice. Pass it to the attorney.",
+      hint1: "Client needs a call from you", hint2: "Question about the offer", hint3: "When the client is free",
+      modelAnswer: "Ms. Lopez needs a call from you about the settlement offer. She asked if she should accept, and I told her that advice has to come from you. She is free today after two.",
+      idealWords: [25, 65] },
+    { id: 115, tag: "Escalation", framework: "BLUF",
+      prompt: "A letter you drafted is ready, but it mentions a deadline you are not sure about. Ask your supervisor to review it.",
+      hint1: "I need a quick review", hint2: "One deadline is uncertain", hint3: "When it has to go out",
+      modelAnswer: "I need a two-minute review of the Grant letter before it goes out. I am not certain about the response deadline in paragraph three. Could you confirm it by two so I can make today's mail?",
+      idealWords: [25, 65] },
+    { id: 116, tag: "Owning a Mistake", framework: "BLUF",
+      prompt: "You forgot to return a client's call yesterday. The client complained to the attorney, who now asks you what happened.",
+      hint1: "I missed the call back", hint2: "No excuses, one reason", hint3: "What you have done since",
+      modelAnswer: "I missed the call back to Mr. Boyd yesterday, and that is on me. I wrote it down but never set a reminder. I called him this morning, answered his question, and now every callback goes on my calendar.",
+      idealWords: [25, 65] },
+    { id: 117, tag: "Team Standup", framework: "BLUF",
+      prompt: "It is your turn at the morning standup. You finished two intakes, and you are blocked because you cannot open the shared drive.",
+      hint1: "You are blocked", hint2: "No shared drive access", hint3: "Who can fix it",
+      modelAnswer: "I am blocked on the shared drive, so I cannot save new files. Both of yesterday's intakes are done. Maria, could you restore my access by ten so I can upload them?",
+      idealWords: [25, 65] },
+    { id: 118, tag: "Team Standup", framework: "PREP",
+      prompt: "You have more work than you can finish today. Ask a teammate for help with one specific task.",
+      hint1: "Ask for one specific thing", hint2: "Why you need help today", hint3: "Size and deadline of the task",
+      modelAnswer: "Sam, could you take the Nolan exhibit labels today? I have a filing due at three and cannot finish both. It is about 30 minutes of work, and the files are ready in the Nolan folder.",
+      idealWords: [25, 65] },
+    { id: 119, tag: "Team Standup", framework: "PREP",
+      prompt: "Your team keeps losing track of client callbacks. Propose a quick solution in the team meeting.",
+      hint1: "State your idea first", hint2: "The problem it solves", hint3: "A small trial",
+      modelAnswer: "I suggest one shared callback list for the whole team. We missed three callbacks last week because our notes live in different places. I can set it up today, and we can test it until Friday.",
+      idealWords: [25, 65] },
+    { id: 120, tag: "Prioritizing", framework: "BLUF",
+      prompt: "Your supervisor asks what you are working on first today. You chose the motion exhibits, because they are due at noon.",
+      hint1: "Name your top task", hint2: "Why it comes first", hint3: "What comes after",
+      modelAnswer: "I am finishing the motion exhibits first because they are due at noon. I have six of nine labeled. After that, I will move to the client invoices and have those done by the end of the day.",
+      idealWords: [25, 65] }
+  ],
+
+  /* ---------- LEVEL 2: PRIORITIZING ---------- */
+  level2: [
+    { id: 201, tag: "Attorney Update", framework: "BLUF",
+      prompt: "The attorney has one minute before court: 'Where are we on the Whitman records?'",
+      keyFacts: ["Two of three providers have sent records", "The missing one, City Ortho, promised Friday"],
+      fluffFacts: ["You were on hold for 40 minutes", "The clinic changed its phone system", "The first request used an old form"],
+      hint1: "Complete or not?", hint2: "What is missing, and from whom?", hint3: "What happens if Friday passes?",
+      modelAnswer: "The Whitman records are two-thirds complete. We are only missing City Ortho, and they promised delivery by Friday. If nothing arrives by noon that day, I will call their records manager and let you know.",
+      idealWords: [28, 70] },
+    { id: 202, tag: "Attorney Update", framework: "BLUF",
+      prompt: "The attorney asks, 'Is the Kessler motion ready to file?' It is due today at 5 PM.",
+      keyFacts: ["Exhibit C is still missing", "Opposing counsel's office will send it by 2 PM"],
+      fluffFacts: ["You reformatted the table of contents twice", "The printer was down this morning", "Exhibit A was easy to find"],
+      hint1: "Ready, or not yet?", hint2: "What is the one gap?", hint3: "When will it be filed?",
+      modelAnswer: "The Kessler motion is ready except for Exhibit C. Opposing counsel's office is sending it by two. I will add it and have the packet on your desk by three, which leaves two hours before the deadline.",
+      idealWords: [28, 70] },
+    { id: 203, tag: "Client Reassurance", framework: "PREP",
+      prompt: "A frustrated client says, 'I have called three times. Is anyone even working on my case?'",
+      keyFacts: ["The complaint was filed on Monday", "The other side has 30 days to respond"],
+      fluffFacts: ["The receptionist was out sick", "The phone notes were in another system", "The attorney is in trial this week"],
+      hint1: "What do they need to hear first?", hint2: "What proves progress?", hint3: "When will you call them?",
+      modelAnswer: "Yes, we are working on your case, and I am sorry you had to call three times. We filed your complaint on Monday, and the other side now has 30 days to respond. I will call you next Friday with an update.",
+      idealWords: [28, 70] },
+    { id: 204, tag: "Client Reassurance", framework: "BLUF",
+      prompt: "A client asks, 'When do I get my settlement check?' They sound worried about rent.",
+      keyFacts: ["The insurer's payment arrived yesterday", "The bank needs about seven business days to clear it"],
+      fluffFacts: ["The insurer mailed it to an old address", "Accounting switched software", "Some banks clear faster than others"],
+      hint1: "What is the honest timeline?", hint2: "Why the wait?", hint3: "What will you do when it clears?",
+      modelAnswer: "Your check should be ready in about seven business days. The insurance payment arrived yesterday, and the bank needs that time to clear it. I will call you the day it clears so we can arrange delivery.",
+      idealWords: [28, 70] },
+    { id: 205, tag: "Owning a Mistake", framework: "BLUF",
+      prompt: "You emailed the Barrett client's invoice to the wrong client. Tell your supervising attorney now.",
+      keyFacts: ["The invoice shows the client's name and case type", "The recipient has not replied yet"],
+      fluffFacts: ["Both clients have similar last names", "You were covering for a coworker", "Email autofill picked the address"],
+      hint1: "What happened, in one line?", hint2: "What was exposed?", hint3: "What do you need from the attorney?",
+      modelAnswer: "I sent the Barrett invoice to the wrong client ten minutes ago. It shows the client's name and case type, and the recipient has not replied. I need your direction now on recalling it and notifying the client.",
+      idealWords: [28, 70] },
+    { id: 206, tag: "Owning a Mistake", framework: "BLUF",
+      prompt: "The attorney asks why the Mendez response is not in the file. You saved it in the wrong matter folder.",
+      keyFacts: ["It was saved under the wrong matter", "It has been moved, and the deadline is still two days away"],
+      fluffFacts: ["The folder names look nearly identical", "You had 14 tabs open", "The drive was slow that day"],
+      hint1: "Where is it now?", hint2: "Any damage done?", hint3: "How will you prevent it?",
+      modelAnswer: "The Mendez response is in the correct file now. I had saved it under the wrong matter, and nothing was missed because the deadline is two days away. I will check the matter number before every save from now on.",
+      idealWords: [28, 70] },
+    { id: 207, tag: "Escalation", framework: "BLUF",
+      prompt: "A caller says they were just served with papers for an existing client's case. Brief the attorney by phone.",
+      keyFacts: ["The client was served this morning", "The papers say a response is due in 20 days"],
+      fluffFacts: ["The caller was driving", "They called the main line first", "The process server was rude"],
+      hint1: "What is the headline?", hint2: "What date matters?", hint3: "What do you need next?",
+      modelAnswer: "The Foster client was served this morning, and the papers show a response due in 20 days. The client is sending me photos within the hour. I will put them in the file and need you to confirm the deadline today.",
+      idealWords: [28, 70] },
+    { id: 208, tag: "Escalation", framework: "PREP",
+      prompt: "A client is upset about a bill and wants to speak to the attorney today. Give the attorney a heads-up.",
+      keyFacts: ["The client disputes a $600 charge", "They are asking to end the agreement"],
+      fluffFacts: ["They spoke for 25 minutes", "They mentioned a neighbor's lawyer", "The invoice layout changed last month"],
+      hint1: "What is at stake?", hint2: "What is the dispute?", hint3: "What call do you want set up?",
+      modelAnswer: "Mr. Lang may leave the firm, and he needs a call from you today. He disputes a $600 charge on his last bill. I will send you the billing detail now, and he is available between three and five.",
+      idealWords: [28, 70] },
+    { id: 209, tag: "Team Standup", framework: "BLUF",
+      prompt: "At standup, your manager asks, 'What is blocking the Rivera intake?'",
+      keyFacts: ["The conflict check is not done", "Only Dana can run it, and she is back at 1 PM"],
+      fluffFacts: ["The client prefers text messages", "You drafted the welcome email", "Last week's intake had the same delay"],
+      hint1: "What is the one blocker?", hint2: "Who can clear it?", hint3: "When will the intake finish?",
+      modelAnswer: "The Rivera intake is blocked by the conflict check. Dana is the only one who can run it, and she is back at one. Once it clears, I can finish the intake by three this afternoon.",
+      idealWords: [28, 70] },
+    { id: 210, tag: "Prioritizing", framework: "PREP",
+      prompt: "Your manager gives you a new research task and asks if you can finish it today. You already have a full list.",
+      keyFacts: ["A court filing is due at 4 PM today", "The research will take about three hours"],
+      fluffFacts: ["You skipped lunch yesterday", "Your inbox has 60 emails", "You enjoy research tasks"],
+      hint1: "Yes, no, or when?", hint2: "What is in the way?", hint3: "What can you offer?",
+      modelAnswer: "I can finish the research by noon tomorrow, but not today. I have a court filing due at four, and the research needs about three hours. If it has to be today, could someone else take the filing?",
+      idealWords: [28, 70] },
+    { id: 211, tag: "Attorney Update", framework: "BLUF",
+      prompt: "The attorney asks how the search for an expert witness is going on the Pruitt case.",
+      keyFacts: ["Dr. Shah is available and within budget", "She needs a signed agreement by Thursday"],
+      fluffFacts: ["You contacted nine experts", "One expert retired last year", "Dr. Shah has a podcast"],
+      hint1: "Do you have someone?", hint2: "Why this person?", hint3: "What has to happen by when?",
+      modelAnswer: "We have a strong option for Pruitt: Dr. Shah is available and within budget. She needs a signed agreement by Thursday to hold the date. I will send you her resume now. Can you decide by Wednesday?",
+      idealWords: [28, 70] },
+    { id: 212, tag: "Attorney Update", framework: "BLUF",
+      prompt: "The attorney is boarding a flight and asks, 'Anything I need to know before I'm offline?'",
+      keyFacts: ["Opposing counsel wants to move Friday's deposition", "They need an answer by 5 PM today"],
+      fluffFacts: ["The office coffee machine broke", "Two routine emails came in", "The Holt invoice was paid"],
+      hint1: "What cannot wait?", hint2: "What is the time limit?", hint3: "What decision do you need?",
+      modelAnswer: "One thing needs your answer before you fly. Opposing counsel wants to move Friday's deposition to Monday and needs a reply by five today. You are free Monday at ten. Should I accept?",
+      idealWords: [28, 70] },
+    { id: 213, tag: "Client Reassurance", framework: "BLUF",
+      prompt: "A client asks, 'Do I really have to go to this mediation?' They are scared of facing the other side.",
+      keyFacts: ["The court ordered both sides to attend", "Each side sits in a separate room"],
+      fluffFacts: ["The mediator is a former judge", "Parking is behind the building", "Many cases settle in the afternoon"],
+      hint1: "Give the direct answer", hint2: "Which fact eases the fear?", hint3: "How can they prepare?",
+      modelAnswer: "Yes, you do need to attend, because the court ordered it. You will be in a separate room from the other side, with your attorney beside you. Let us book a 20-minute prep call this week. Is Thursday at two good?",
+      idealWords: [28, 70] },
+    { id: 214, tag: "Client Reassurance", framework: "PREP",
+      prompt: "A client asks why you need another copy of their tax return when they already sent one.",
+      keyFacts: ["The copy they sent is for the wrong year", "The court form is due Monday"],
+      fluffFacts: ["The scanner cuts off margins", "Other clients make the same mix-up", "The form was updated in the spring"],
+      hint1: "What do you need, exactly?", hint2: "Why, without blame?", hint3: "By when?",
+      modelAnswer: "I need your most recent tax return, because the one we have is from the year before. The court form is due Monday, and it has to show current income. Could you send it by Friday so we have time to check it?",
+      idealWords: [28, 70] },
+    { id: 215, tag: "Owning a Mistake", framework: "BLUF",
+      prompt: "You told a client their hearing was at 1 PM. It is at 11 AM tomorrow. Explain it to the attorney.",
+      keyFacts: ["The client now has the right time and confirmed it", "The error was only in your email, not the calendar"],
+      fluffFacts: ["You were working across two time zones", "The court notice had small print", "The client was nice about it"],
+      hint1: "What went wrong?", hint2: "Is it contained?", hint3: "What changes going forward?",
+      modelAnswer: "I gave the Simmons client the wrong hearing time, and it is now corrected. The client confirmed 11 AM tomorrow, and our calendar was always right. From now on, I will copy times directly from the court notice.",
+      idealWords: [28, 70] },
+    { id: 216, tag: "Escalation", framework: "BLUF",
+      prompt: "You noticed the retainer balance on the Ellis matter is almost gone, with a hearing next week. Tell the attorney.",
+      keyFacts: ["The balance is $240", "Next week's hearing will cost far more than that"],
+      fluffFacts: ["The client pays by check", "You noticed while filing something else", "Last month's bill was average"],
+      hint1: "What is the risk?", hint2: "Which number matters?", hint3: "What do you propose?",
+      modelAnswer: "The Ellis retainer is almost empty, and the hearing is next week. The balance is $240, which will not cover it. I can draft a replenishment request now for your review. May I send it out today?",
+      idealWords: [28, 70] },
+    { id: 217, tag: "Team Standup", framework: "PREP",
+      prompt: "Your manager asks, 'Why are new intakes taking so long, and what should we do about it?'",
+      keyFacts: ["Half of all forms come back incomplete", "Each incomplete form adds about two days"],
+      fluffFacts: ["The form is blue", "One client wrote in pencil", "The old form was shorter"],
+      hint1: "Name the cause", hint2: "Which numbers prove it?", hint3: "What small fix can you try?",
+      modelAnswer: "Incomplete forms are slowing us down. Half come back with gaps, and each one adds about two days. I suggest marking the five required fields clearly, and I can have a new version ready for review tomorrow.",
+      idealWords: [28, 70] },
+    { id: 218, tag: "Team Standup", framework: "BLUF",
+      prompt: "You need a paralegal's help to finish a records summary. Ask her in the team chat call.",
+      keyFacts: ["You are stuck on 12 pages of handwritten notes", "The summary is due tomorrow at noon"],
+      fluffFacts: ["The doctor's handwriting is famous for being bad", "You tried a scanning app", "The other 200 pages were fine"],
+      hint1: "What exactly do you need?", hint2: "How big is the ask?", hint3: "By when?",
+      modelAnswer: "Priya, I need your help reading 12 pages of handwritten notes in the Tran file. Everything else is finished, and the summary is due tomorrow at noon. Do you have 20 minutes this afternoon, around three?",
+      idealWords: [28, 70] },
+    { id: 219, tag: "Prioritizing", framework: "PREP",
+      prompt: "Two attorneys both need you this morning. Attorney Bell asks when you will start on her project.",
+      keyFacts: ["Attorney Ito's filing is due at 11 AM", "Attorney Bell's project is due tomorrow"],
+      fluffFacts: ["Attorney Ito asked first", "You worked late on Tuesday", "Both projects use the same template"],
+      hint1: "Give a start time", hint2: "Why that order?", hint3: "When will hers be done?",
+      modelAnswer: "I will start your project at 11:15 this morning. Attorney Ito has a court filing due at 11, and yours is due tomorrow. You will have a full draft by four today, so there is time for changes.",
+      idealWords: [28, 70] },
+    { id: 220, tag: "Prioritizing", framework: "BLUF",
+      prompt: "It is 3 PM and you will not finish everything today. Tell your supervisor what will and will not get done.",
+      keyFacts: ["The subpoena will go out today", "The file audit will slip to tomorrow morning"],
+      fluffFacts: ["You had four unplanned calls", "The audit is tedious", "Your laptop restarted at noon"],
+      hint1: "What will be done?", hint2: "What will slip?", hint3: "Any risk or decision?",
+      modelAnswer: "The subpoena will go out today, but the file audit will move to tomorrow morning. The subpoena has a deadline, and the audit does not. I will finish the audit by eleven tomorrow, unless you need it sooner.",
+      idealWords: [28, 70] }
+  ],
+
+  /* ---------- LEVEL 3: JUDGMENT ---------- */
+  level3: [
+    { id: 301, tag: "Attorney Update", framework: "PREP",
+      prompt: "A demand package is due out today, but one provider's bill is missing. Send it now without the bill, or hold it two days? The attorney wants your recommendation.",
+      hint1: "Send or hold?", hint2: "What do you gain, what do you risk?", hint3: "What decision do you need today?",
+      curveball: "The client is furious about delays. Why not just send it now?",
+      modelAnswer: "I recommend holding the demand package for two days. Sending it without the bill could understate the damages, though waiting does push our timeline. Can you approve the hold by noon?",
+      curveballAnswer: "I understand the pressure. I will call the client today and explain that two days protects the full value of the claim.",
+      idealWords: [45, 95] },
+    { id: 302, tag: "Prioritizing", framework: "PREP",
+      prompt: "Two partners each gave you a 'top priority' task due at 4 PM. You can finish only one. Tell one of the partners what you propose.",
+      hint1: "Which one goes first?", hint2: "What consequence decides it?", hint3: "Who has to agree?",
+      curveball: "My matter pays more. Shouldn't mine go first?",
+      modelAnswer: "I propose finishing the court filing first and your contract summary by ten tomorrow. The filing deadline cannot move, while the summary is for an internal meeting. The cost is that you get it one morning later.",
+      curveballAnswer: "That is a fair point, and it is a call for you and Attorney Ward. Could the two of you confirm the order in the next 15 minutes?",
+      idealWords: [45, 95] },
+    { id: 303, tag: "Client Reassurance", framework: "PREP",
+      prompt: "A client begs you to tell them whether their settlement offer is good, because the attorney is out until tomorrow. The offer expires in three days.",
+      hint1: "What can you offer instead?", hint2: "Why can't you answer it yourself?", hint3: "What time will they get advice?",
+      curveball: "Come on, you see these every day. Just tell me what you'd do.",
+      modelAnswer: "The best step is a call with your attorney tomorrow morning. I cannot advise you on the offer, and a guess from me could hurt you. The offer is open for three more days, so you have time.",
+      curveballAnswer: "I hear how hard the waiting is. You deserve a real answer from your attorney, and I am booking you for nine tomorrow.",
+      idealWords: [45, 95] },
+    { id: 304, tag: "Owning a Mistake", framework: "BLUF",
+      prompt: "You find an error in a document that was filed yesterday. Nobody else has noticed. It may be minor. Tell the attorney, with a recommendation.",
+      hint1: "What do you recommend?", hint2: "What if you stay quiet?", hint3: "What do you need decided?",
+      curveball: "It's one wrong date. Is it really worth the trouble?",
+      modelAnswer: "I recommend we correct yesterday's filing today. I typed the wrong accident date on page four, and that is my error. An amendment costs us an hour, but leaving it could raise questions later. May I draft it now?",
+      curveballAnswer: "I believe so, because the date appears in our main argument. You will have the draft in 30 minutes, and the decision is yours.",
+      idealWords: [45, 95] },
+    { id: 305, tag: "Escalation", framework: "PREP",
+      prompt: "A client's sister calls for case details. She says she has permission, but nothing is in the file. She is upset. Respond to her.",
+      hint1: "What is your answer?", hint2: "What are you protecting?", hint3: "What would make it possible?",
+      curveball: "He's in the hospital! You're really going to make me wait?",
+      modelAnswer: "I cannot share any case information until we have written permission on file. That protects your brother's privacy, even though I know it slows things down for you. I can send him a short release form to sign today.",
+      curveballAnswer: "I am sorry he is in the hospital. I will alert the attorney right now, and someone will contact your brother directly this afternoon.",
+      idealWords: [45, 95] },
+    { id: 306, tag: "Team Standup", framework: "PREP",
+      prompt: "The firm wants to double weekly client updates. Your team is at capacity. Your manager asks what you think.",
+      hint1: "Support, oppose, or adjust?", hint2: "What is gained and lost?", hint3: "What test could settle it?",
+      curveball: "Other firms manage it. Why can't we?",
+      modelAnswer: "I support more updates, but only for our most active cases. Doubling every update would take about ten hours a week away from filings. Let us try it with 15 clients for two weeks and compare complaint calls.",
+      curveballAnswer: "We can get there, and a trial shows us what it takes. I will bring you the numbers on the 15th so you can decide.",
+      idealWords: [45, 95] },
+    { id: 307, tag: "Attorney Update", framework: "PREP",
+      prompt: "A key witness has gone quiet for a week. Keep calling, or ask the attorney to approve a paid investigator? Give your recommendation.",
+      hint1: "Which path?", hint2: "What does it cost, what does it save?", hint3: "What approval do you need?",
+      curveball: "That's $400. Can't you just keep calling?",
+      modelAnswer: "I recommend hiring the investigator now. I have made six attempts in seven days, and the deposition is in two weeks. It costs about $400, but losing this witness would cost the case far more. Can you approve it today?",
+      curveballAnswer: "I can, and I will call daily either way. My concern is that a second quiet week leaves us no time to find someone else.",
+      idealWords: [45, 95] },
+    { id: 308, tag: "Owning a Mistake", framework: "BLUF",
+      prompt: "Your late follow-up means records will arrive after the attorney's planned filing date. The legal deadline is still a week away. Break the news with options.",
+      hint1: "What happened, and what now?", hint2: "Which option is stronger?", hint3: "What must be decided?",
+      curveball: "How do I know this won't happen again?",
+      modelAnswer: "The Cole records will miss your Tuesday filing date because I followed up late. I recommend filing Friday with the complete records. We lose three days, but we stay ahead of the legal deadline. Does Friday work for you?",
+      curveballAnswer: "Fair question. I have set automatic follow-ups at day five and day ten for every request, and you can see that tracker any time.",
+      idealWords: [45, 95] },
+    { id: 309, tag: "Client Reassurance", framework: "PREP",
+      prompt: "A client wants to post about their case on social media to pressure the other side. The attorney is in court. Respond to the client.",
+      hint1: "What do you ask them to do?", hint2: "What is the risk to them?", hint3: "When can the attorney weigh in?",
+      curveball: "It's my story. You can't stop me from telling it.",
+      modelAnswer: "Please hold off on posting until you speak with your attorney. Posts can sometimes be used in a case, and they are hard to take back. I know waiting is frustrating. I can get you a call at five today.",
+      curveballAnswer: "You are right, it is your story and your choice. I am only asking for a few hours, so you can decide with your attorney's advice.",
+      idealWords: [45, 95] },
+    { id: 310, tag: "Escalation", framework: "PREP",
+      prompt: "A coworker shares one login with two others to save time. It has access to client files. Raise it with your supervisor.",
+      hint1: "What should change?", hint2: "What is the risk, and the cost of fixing it?", hint3: "Who acts, by when?",
+      curveball: "So who's doing it? Are you reporting someone?",
+      modelAnswer: "I recommend we stop sharing logins this week. Right now we cannot tell who opened a client file, and that is a confidentiality risk. Separate accounts will take some setup time. Could IT create them by Friday?",
+      curveballAnswer: "I would rather share names with you privately. It started as a way to save time, so I think the fix is accounts, not blame.",
+      idealWords: [45, 95] },
+    { id: 311, tag: "Prioritizing", framework: "PREP",
+      prompt: "A filing is due at 5 PM. At 2 PM, the e-filing site goes down. Wait for it to return, or start a backup plan? Advise the attorney.",
+      hint1: "Wait or act?", hint2: "What does the backup cost?", hint3: "What do you need by 2:30?",
+      curveball: "It'll probably be back in ten minutes. Aren't you overreacting?",
+      modelAnswer: "I recommend we start the backup now. I would call the clerk about other filing options and take screenshots of the outage. It may turn out to be wasted effort, but a missed deadline is worse. Can you sign the paper copy by 2:30?",
+      curveballAnswer: "I hope it is. I will keep checking the site every ten minutes, and if it returns, we file online and lose nothing.",
+      idealWords: [45, 95] },
+    { id: 312, tag: "Team Standup", framework: "PREP",
+      prompt: "The firm is choosing between hiring a part-time assistant and buying intake software. Your manager asks for your pick.",
+      hint1: "Pick one", hint2: "What problem does it solve, and miss?", hint3: "What is the next small step?",
+      curveball: "Software breaks. People don't. Why take the risk?",
+      modelAnswer: "I would choose the intake software. Most of our lost time is retyping client details, and software removes that. The downside is a few slow weeks while we learn it. Could we book one demo this week before deciding?",
+      curveballAnswer: "That is a real risk, so I would keep our current form as a backup for the first month. If it fails, we switch back the same day.",
+      idealWords: [45, 95] },
+    { id: 313, tag: "Attorney Update", framework: "BLUF",
+      prompt: "The attorney wants a 200-page file summarized by tomorrow. You can do a rushed full summary or a careful one of the key sections. Recommend one.",
+      hint1: "Which version?", hint2: "What does the attorney give up?", hint3: "What do you need confirmed?",
+      curveball: "I asked for all of it. Why am I getting half?",
+      modelAnswer: "I recommend a careful summary of the three key sections by tomorrow at ten. Rushing all 200 pages risks missing something you will rely on. The trade-off is that the billing records wait until Thursday. Does that work?",
+      curveballAnswer: "You will get all of it, in two parts. If something in billing matters for tomorrow, tell me now and I will do that first.",
+      idealWords: [45, 95] },
+    { id: 314, tag: "Client Reassurance", framework: "PREP",
+      prompt: "A client asks you to promise their case will settle this year. It is possible, but nobody can guarantee it. Respond honestly without scaring them.",
+      hint1: "What can you honestly say?", hint2: "What is certain, what is not?", hint3: "What can you promise?",
+      curveball: "So you're saying we might lose?",
+      modelAnswer: "I cannot promise a settlement this year, and I want to be honest with you. Talks are active, but the other side controls their own timing. What I can promise is an update from me every two weeks, starting this Friday.",
+      curveballAnswer: "I am saying the timing is uncertain. Questions about the outcome belong with your attorney, so let me set up that call for tomorrow.",
+      idealWords: [45, 95] },
+    { id: 315, tag: "Owning a Mistake", framework: "BLUF",
+      prompt: "You realize a task you handed off was never done, because your instructions were unclear. A client is waiting. Explain it to your supervisor.",
+      hint1: "Who owns it, and what now?", hint2: "What is the fastest fair fix?", hint3: "When will the client know?",
+      curveball: "Shouldn't Leo have asked if he was confused?",
+      modelAnswer: "The Quinn document request never went out, and that is on me. My instructions to Leo were unclear. I recommend that I send it myself in the next hour, which delays my invoices until tomorrow. I will call the client by three.",
+      curveballAnswer: "Maybe, but clear instructions were my job. Next time I will write the deadline down and ask for a quick confirmation.",
+      idealWords: [45, 95] },
+    { id: 316, tag: "Escalation", framework: "PREP",
+      prompt: "An attorney asks you to change the date on a signed letter so it looks like it went out on time. Respond professionally.",
+      hint1: "What is your position?", hint2: "What is the risk to everyone?", hint3: "What honest option can you offer?",
+      curveball: "It's just a date. Nobody will ever check.",
+      modelAnswer: "I am not able to change the date on the signed letter. If it came out later, it could hurt the client and the firm. I can send it today with a short, honest note about the delay, and have that draft ready in ten minutes.",
+      curveballAnswer: "I understand it feels small, but I cannot do it. If you would like, we can ask the managing partner how to handle the late letter.",
+      idealWords: [45, 95] },
+    { id: 317, tag: "Prioritizing", framework: "PREP",
+      prompt: "You are offered a big new project while your current work is slipping. Your manager is excited about giving it to you. Respond.",
+      hint1: "Yes, no, or yes with terms?", hint2: "What would suffer?", hint3: "What needs to move?",
+      curveball: "I thought you wanted more responsibility?",
+      modelAnswer: "I would like to take the project, starting on the 15th instead of Monday. Two of my current files are already behind, and starting now would hurt both. If Monday is firm, I would need to hand off the Gray file. Which do you prefer?",
+      curveballAnswer: "I do, and that is why I want to start it properly. Give me two weeks to clear these files, and it gets my full attention.",
+      idealWords: [45, 95] },
+    { id: 318, tag: "Team Standup", framework: "PREP",
+      prompt: "Your team is split on whether to call or email clients with case updates. The meeting is running long. Propose a way forward.",
+      hint1: "What is your proposal?", hint2: "What does each side give up?", hint3: "How will you know if it works?",
+      curveball: "Clients ignore emails. We've tried this before.",
+      modelAnswer: "I propose we email routine updates and call for anything that needs a decision. Calls feel more personal, but they take about ten minutes each. Let us try this rule for two weeks and review it at the next meeting.",
+      curveballAnswer: "Then let us build that in. If a client has not replied in two days, we call. I will track the numbers and report back.",
+      idealWords: [45, 95] },
+    { id: 319, tag: "Attorney Update", framework: "PREP",
+      prompt: "Opposing counsel's assistant offers to trade documents informally, today, skipping the usual process. It would save a week. Advise the attorney.",
+      hint1: "Accept, decline, or adjust?", hint2: "What is the speed worth?", hint3: "Whose approval is needed?",
+      curveball: "It saves a week. What's the holdup?",
+      modelAnswer: "I recommend we accept the early exchange, but only with written terms. It would save us a week, but without a record we could end up arguing about what was sent. I can draft a one-paragraph confirmation now. Do you approve?",
+      curveballAnswer: "Only the paper trail. It takes ten minutes to write, and I will not send any documents until you say yes.",
+      idealWords: [45, 95] },
+    { id: 320, tag: "Escalation", framework: "PREP",
+      prompt: "A long-time client is rude to staff on every call. One teammate now refuses to speak to them. Bring your supervisor a recommendation.",
+      hint1: "What should happen?", hint2: "What do you risk either way?", hint3: "Who speaks to the client, and when?",
+      curveball: "They're our biggest client. Can't the team toughen up?",
+      modelAnswer: "I recommend that the attorney speak with Mr. Vance this week about how he treats staff. It may be an uncomfortable call, but if we stay silent, we could lose a good teammate. Until then, I will take his calls myself.",
+      curveballAnswer: "The team can handle stress, but this is personal insults on every call. One respectful conversation could keep both the client and our staff.",
+      idealWords: [45, 95] }
+  ]
+};
+
+/* =====================================================================
+   4. GAME STATE  -  everything the game needs to remember right now
+   ===================================================================== */
+const $ = id => document.getElementById(id);   // shortcut: $('name') finds id="name"
+
+const SpeechEngine = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+const state = {
+  // phase tells us what is happening:
+  // menu -> ready -> (prep) -> starting -> speaking -> checking -> review -> results
+  phase: 'menu',
+  paused: false,
+  level: 1,
+  seconds: CONFIG.speakSeconds,
+  length: CONFIG.defaultSession,
+  mode: SpeechEngine ? 'mic' : 'type',
+  name: 'Speaker',
+  deck: [],          // scenarios dealt for this game
+  index: 0,          // which one we are on
+  attempts: [],      // tries at the current scenario
+  finished: [],      // completed rounds, used by the results card
+  curveballShown: false,
+  muted: false
+};
+
+const currentLevel = () => LEVELS.find(l => l.id === state.level);
+const currentScenario = () => state.deck[state.index];
+
+/* =====================================================================
+   5. SAVED DATA  -  remembers seen scenarios and best scores in this browser
+   ===================================================================== */
+const memory = {};   // backup in case the browser blocks storage
+function load(key, fallback) {
+  try {
+    const saved = localStorage.getItem('ctf-' + key);
+    if (saved !== null) return JSON.parse(saved);
+  } catch (error) { /* storage blocked: use the backup below */ }
+  return key in memory ? memory[key] : fallback;
+}
+function save(key, value) {
+  memory[key] = value;
+  try { localStorage.setItem('ctf-' + key, JSON.stringify(value)); } catch (error) { /* fine */ }
+}
+
+/* =====================================================================
+   6. DEALING SCENARIOS  -  random, with no repeats until the bank runs out
+   ===================================================================== */
+function shuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// 'seen' is a list of ids, oldest first. Unseen scenarios are always dealt first.
+// Once a trainee has seen them all, we reuse the ones they saw longest ago.
+function dealScenarios(level, howMany) {
+  const bank = LESSON_DATA['level' + level];
+  const count = Math.min(howMany, bank.length);
+  const seen = load('seen-' + level, []).filter(id => bank.some(s => s.id === id));
+
+  const unseen = shuffle(bank.filter(s => !seen.includes(s.id)));
+  const dealt = unseen.slice(0, count);
+  const needed = count - dealt.length;
+  if (needed > 0) {
+    const oldest = seen.slice(0, Math.max(needed, Math.floor(bank.length / 2)));
+    const reused = shuffle(oldest).slice(0, needed);
+    dealt.push(...reused.map(id => bank.find(s => s.id === id)));
+  }
+  return dealt;
+}
+
+function markSeen(level, id) {
+  const seen = load('seen-' + level, []).filter(old => old !== id);
+  seen.push(id);
+  save('seen-' + level, seen);
+}
+
+/* =====================================================================
+   7. PIXEL LETTERS  -  draws the logo, timer digits, and ON AIR sign
+   Each letter is 7 rows. Each number is one row of 5 pixels in binary.
+   ===================================================================== */
+const PIXEL_FONT = {
+  A: [14,17,17,31,17,17,17], C: [14,17,16,16,16,17,14], E: [31,16,16,30,16,16,31],
+  F: [31,16,16,30,16,16,16], H: [17,17,17,31,17,17,17], I: [14,4,4,4,4,4,14],
+  L: [16,16,16,16,16,16,31], N: [17,25,25,21,19,19,17], O: [14,17,17,17,17,17,14],
+  R: [30,17,17,30,20,18,17], T: [31,4,4,4,4,4,4],       U: [17,17,17,17,17,17,14],
+  0: [14,17,19,21,25,17,14], 1: [4,12,4,4,4,4,14],      2: [14,17,1,2,4,8,31],
+  3: [31,2,4,2,1,17,14],     4: [2,6,10,18,31,2,2],     5: [31,16,30,1,1,17,14],
+  6: [6,8,16,30,17,17,14],   7: [31,1,2,4,8,8,8],       8: [14,17,17,14,17,17,14],
+  9: [14,17,17,15,1,2,12]
+};
+
+// Returns the little squares for a word. If 'sliced', the bottom half slides sideways.
+function pixelSquares(text, startX, sliced) {
+  let path = '';
+  [...text].forEach((letter, n) => {
+    (PIXEL_FONT[letter] || []).forEach((row, y) => {
+      for (let x = 0; x < 5; x++) {
+        if (!(row & (16 >> x))) continue;
+        const lower = sliced && y > 3;
+        path += `M${startX + n * 6 + x + (lower ? 1 : 0)} ${y + (lower ? 1 : 0)}h1v1h-1z`;
+      }
+    });
+  });
+  return path;
+}
+function pixelText(text) {
+  return `<svg class="pixels" viewBox="0 0 ${text.length * 6 - 1} 7" aria-hidden="true"><path fill="currentColor" d="${pixelSquares(text, 0)}"/></svg>`;
+}
+function logo() {
+  return `<svg class="pixels" viewBox="0 0 81 8" aria-hidden="true">
+    <path fill="#fff4d2" d="${pixelSquares('CUT THE', 0)}"/>
+    <path fill="#ff5a46" d="${pixelSquares('FLUFF', 48, true)}"/>
+    <path fill="#ffc83d" d="M46 4.3h35v.4H46z"/></svg>`;
+}
+
+/* =====================================================================
+   8. SOUND EFFECTS  -  8-bit beeps made with the Web Audio API
+   Safety rule: the volume is forced to zero whenever the mic is open.
+   ===================================================================== */
+let audio = null, volume = null, micOpen = false;
+
+const SOUNDS = {   // each note: [pitch, start time, length]
+  click:   [[440, 0, .05]],
+  micOn:   [[660, 0, .07], [990, .08, .09]],
+  tick:    [[880, 0, .05]],
+  done:    [[523, 0, .09], [659, .1, .09], [784, .2, .16]],
+  victory: [[523, 0, .1], [659, .11, .1], [784, .22, .1], [1047, .33, .14], [784, .49, .08], [1047, .58, .3]]
+};
+
+function updateVolume() {
+  if (volume) volume.gain.value = (state.muted || micOpen) ? 0 : 0.06;
+}
+function playSound(name) {
+  if (state.muted || micOpen) return;
+  try {
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      volume = audio.createGain();
+      volume.connect(audio.destination);
+    }
+    if (audio.state === 'suspended') audio.resume();
+    updateVolume();
+    SOUNDS[name].forEach(([pitch, start, length]) => {
+      const note = audio.createOscillator();
+      note.type = 'square';
+      note.frequency.value = pitch;
+      note.connect(volume);
+      note.start(audio.currentTime + start);
+      note.stop(audio.currentTime + start + length);
+    });
+  } catch (error) { /* no audio available: the game still works */ }
+}
+function toggleMute() {
+  state.muted = !state.muted;
+  save('muted', state.muted);
+  updateVolume();
+  showMute();
+  playSound('click');
+}
+function showMute() {
+  document.querySelectorAll('.btn-mute').forEach(b => b.textContent = state.muted ? 'SOUND OFF' : 'SOUND ON');
+}
+
+/* =====================================================================
+   9. MODEL VOICE  -  reads the model answer aloud (SpeechSynthesis)
+   ===================================================================== */
+let voicePlaying = false;
+function stopVoice() {
+  voicePlaying = false;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  $('btn-listen').textContent = 'LISTEN (L)';
+}
+function toggleVoice() {
+  if (state.phase !== 'review' || state.paused || !window.speechSynthesis) return;
+  if (voicePlaying) { stopVoice(); return; }
+  stopVoice();   // never let two voices overlap
+  const s = currentScenario();
+  const speech = new SpeechSynthesisUtterance(s.modelAnswer + ' ' + (s.curveballAnswer || ''));
+  speech.lang = CONFIG.lang;
+  speech.rate = 0.95;
+  const matches = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-') === CONFIG.lang);
+  const voice = matches.find(v => v.localService) || matches[0];
+  if (voice) speech.voice = voice;
+  speech.onend = speech.onerror = () => {
+    if (toggleVoice.current === speech) { voicePlaying = false; $('btn-listen').textContent = 'LISTEN (L)'; }
+  };
+  toggleVoice.current = speech;
+  voicePlaying = true;
+  $('btn-listen').textContent = 'STOP (L)';
+  speechSynthesis.speak(speech);
+}
+
+/* =====================================================================
+   10. COUNTDOWN TIMER  -  shared by prep time and answer time
+   ===================================================================== */
+const timer = { total: 0, left: 0, id: null, last: 0, onDone: null, lastShown: null };
+
+function startTimer(seconds, onDone) {
+  stopTimer();
+  Object.assign(timer, { total: seconds, left: seconds, onDone, lastShown: null });
+  resumeTimer();
+}
+function resumeTimer() {
+  clearInterval(timer.id);
+  timer.last = performance.now();
+  timer.id = setInterval(tick, 100);
+  drawTimer();
+}
+function stopTimer() { clearInterval(timer.id); timer.id = null; }
+
+function tick() {
+  const now = performance.now();
+  timer.left = Math.max(0, timer.left - (now - timer.last) / 1000);
+  timer.last = now;
+  const before = timer.lastShown;
+  drawTimer();
+  const shown = timer.lastShown;
+  if (shown !== before && shown > 0 && shown <= 5) playSound('tick');   // silent if the mic is open
+
+  // Level 3: the interruption arrives part-way through the answer
+  if (state.phase === 'speaking' && timer.left <= timer.total * (1 - CONFIG.curveballAt)) showCurveball();
+
+  if (timer.left <= 0) { stopTimer(); timer.onDone(); }
+}
+function drawTimer() {
+  const shown = Math.ceil(timer.left);
+  $('timer-fill').style.width = (timer.total ? timer.left / timer.total * 100 : 100) + '%';
+  $('timer-row').classList.toggle('warn', shown <= 5);
+  if (shown !== timer.lastShown) $('timer-digits').innerHTML = pixelText(String(shown).padStart(2, '0'));
+  timer.lastShown = shown;
+}
+// Show a full bar before anything starts
+function previewTimer(seconds) {
+  stopTimer();
+  Object.assign(timer, { total: seconds, left: seconds, lastShown: null });
+  drawTimer();
+}
+
+/* =====================================================================
+   11. MICROPHONE  -  live transcription (SpeechRecognition)
+   Chrome closes the mic by itself after a silence, so while the trainee
+   is still answering we quietly open it again.
+   ===================================================================== */
+let recognizer = null;     // the mic session in use now
+let finalText = '';        // words the browser is sure about
+let interimText = '';      // words it is still guessing
+let quickFailures = 0;     // counts mic sessions that close right away
+let micDelay = null;       // waiting time before the mic opens
+const FRIENDLY_ERRORS = {
+  'not-allowed': 'Microphone access is blocked, so we switched to typing. To speak, click the icon beside the web address and allow the mic.',
+  'service-not-allowed': 'This browser does not allow speech recognition, so we switched to typing. Chrome or Edge works best.',
+  'audio-capture': 'No microphone was found, so we switched to typing. Plug one in and pick Speaking on the main menu.',
+  'network': 'The speech service could not be reached, so we switched to typing. Check your connection.',
+  'language-not-supported': 'This browser cannot transcribe the chosen language, so we switched to typing.'
+};
+
+const spokenText = () => (finalText + ' ' + interimText).replace(/\s+/g, ' ').trim();
+function keepInterim() { finalText = spokenText(); interimText = ''; }
+
+function openMic() {
+  closeMic();
+  const session = new SpeechEngine();
+  const openedAt = performance.now();
+  recognizer = session;
+  session.lang = CONFIG.lang;
+  session.continuous = true;
+  session.interimResults = true;
+
+  session.onstart = () => {
+    if (recognizer !== session) return;
+    if (state.phase === 'starting') micIsLive();
+  };
+  session.onresult = event => {
+    if (recognizer !== session) return;
+    quickFailures = 0;
+    interimText = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const words = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalText += ' ' + words;
+      else interimText += ' ' + words;
+    }
+    stageMessage('');
+    showLiveText();
+  };
+  session.onerror = event => {
+    if (recognizer !== session) return;
+    if (event.error === 'no-speech') stageMessage("We can't hear you yet. Move closer to the mic and keep going.");
+    else if (FRIENDLY_ERRORS[event.error] && state.phase !== 'checking') switchToTyping(FRIENDLY_ERRORS[event.error]);
+  };
+  session.onend = () => {
+    if (recognizer !== session) return;
+    recognizer = null;
+    micOpen = false;
+    updateVolume();
+    keepInterim();
+    if (state.phase === 'checking') { showReview(); return; }
+    if (state.paused || !['starting', 'speaking'].includes(state.phase)) return;
+    if (performance.now() - openedAt < 700) quickFailures++;
+    if (quickFailures >= 5) switchToTyping('The microphone keeps disconnecting, so we switched to typing.');
+    else micDelay = setTimeout(openMic, 150);
+  };
+  micOpen = true;    // mute the beeps from this moment on
+  updateVolume();
+  try { session.start(); }
+  catch (error) { switchToTyping(FRIENDLY_ERRORS['service-not-allowed']); }
+}
+
+// Stops the mic right now and ignores anything it says afterwards
+function closeMic() {
+  clearTimeout(micDelay);
+  const old = recognizer;
+  recognizer = null;
+  micOpen = false;
+  updateVolume();
+  keepInterim();
+  if (old) { try { old.abort(); } catch (error) { /* already closed */ } }
+}
+
+function switchToTyping(message) {
+  closeMic();
+  stopTimer();
+  state.mode = 'type';
+  showReady();
+  stageMessage(message);
+}
+
+/* ---------- Test Mic button on the start screen ---------- */
+let micTest = null;
+function testMic() {
+  if (micTest) { endMicTest(); startNotice('Mic test stopped.'); return; }
+  if (!SpeechEngine) { startNotice('This browser has no speech recognition. Use Chrome or Edge, or play in Typing mode.', 'alert'); return; }
+  const test = micTest = new SpeechEngine();
+  let heard = '', failed = '';
+  test.lang = CONFIG.lang;
+  test.interimResults = true;
+  $('btn-testmic').textContent = 'STOP TEST';
+  startNotice('If your browser asks, click Allow.');
+  test.onstart = () => { if (micTest === test) { micOpen = true; updateVolume(); startNotice('Listening... say "testing, one, two, three."'); } };
+  test.onresult = e => { if (micTest === test) { heard = [...e.results].map(r => r[0].transcript).join(' '); startNotice('Hearing: "' + heard + '"'); } };
+  test.onerror = e => { failed = e.error; };
+  test.onend = () => {
+    if (micTest !== test) return;
+    endMicTest();
+    if (heard) { startNotice('Mic works! We heard: "' + heard + '"', 'good'); playSound('done'); }
+    else if (failed === 'not-allowed') startNotice('Mic access is blocked. Click the icon beside the web address, allow the mic, then test again.', 'alert');
+    else if (failed === 'audio-capture') startNotice('No microphone found. Plug one in, or play in Typing mode.', 'alert');
+    else if (failed === 'network') startNotice('The speech service could not be reached. Check your connection, or play in Typing mode.', 'alert');
+    else startNotice("We didn't hear anything. Check that the right mic is selected, then test again.", 'alert');
+  };
+  try { test.start(); micDelay = setTimeout(() => { if (micTest === test) test.stop(); }, 8000); }
+  catch (error) { endMicTest(); startNotice('The mic could not start. Try again.', 'alert'); }
+}
+function endMicTest() {
+  const old = micTest;
+  micTest = null;
+  micOpen = false;
+  updateVolume();
+  clearTimeout(micDelay);
+  $('btn-testmic').textContent = 'TEST MIC';
+  if (old) { try { old.abort(); } catch (error) { /* already closed */ } }
+}
+
+/* =====================================================================
+   12. ANALYSIS  -  counts words and fillers, then works out the score
+   ===================================================================== */
+const escapeHtml = text => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const countWords = text => text.split(/\s+/).filter(w => /[a-z0-9]/i.test(w)).length;
+
+// Turns a list of phrases into one search pattern, longest phrase first
+function phrasePattern(list) {
+  return [...list].sort((a, b) => b.length - a.length)
+    .map(p => p.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '[\\s,]+')).join('|') || '(?!)';
+}
+const FILLER_SEARCH = new RegExp(
+  `(?<![\\w'])(?:(?:${phrasePattern(CONFIG.notFillers)})|(${phrasePattern(CONFIG.fillerWords)}))(?![\\w'-])`, 'gi');
+
+// Returns how many fillers were found, which ones, and highlighted HTML
+function findFillers(rawText) {
+  const text = rawText.replace(/[\u2018\u2019]/g, "'");
+  const tally = {};
+  let count = 0, html = '', position = 0;
+  for (const match of text.matchAll(FILLER_SEARCH)) {
+    if (!match[1]) continue;   // a normal phrase such as "would like"
+    const word = match[1].toLowerCase().replace(/[\s,]+/g, ' ');
+    tally[word] = (tally[word] || 0) + 1;
+    count++;
+    html += escapeHtml(text.slice(position, match.index)) + '<mark>' + escapeHtml(match[1]) + '</mark>';
+    position = match.index + match[0].length;
+  }
+  return { count, tally, html: html + escapeHtml(text.slice(position)) };
+}
+const topFiller = tally => (Object.entries(tally).sort((a, b) => b[1] - a[1])[0] || ['-'])[0];
+
+// Ideal range for this scenario. Typing is slower than talking, so the minimum is lower.
+function idealRange(scenario, mode) {
+  const [min, max] = scenario.idealWords || [CONFIG.idealMinWords, CONFIG.idealMaxWords];
+  return [mode === 'type' ? Math.round(min * 0.6) : min, max];
+}
+
+const fillersIn = a => a.fillers.count + a.missedUms;
+
+/* Round score, 100 points:
+     40 = length (and speaking speed), 30 = few fillers, 30 = self-check boxes */
+function scoreAttempt(a) {
+  if (a.words < 5) return 0;   // not enough to score
+  const [min, max] = a.range;
+  const speaking = a.mode === 'mic';
+  let length = 1;
+  if (a.words < min) length = a.words / min;
+  if (a.words > max) length = Math.max(0, 1 - 1.5 * (a.words - max) / max);
+  let points = length * (speaking ? 30 : 40);
+  if (speaking) {
+    if (a.wpm >= CONFIG.idealMinWpm && a.wpm <= CONFIG.idealMaxWpm) points += 10;
+    else if (a.wpm >= CONFIG.idealMinWpm - 25 && a.wpm <= CONFIG.idealMaxWpm + 25) points += 6;
+    else points += 3;
+  }
+  const fillerPoints = Math.max(0, 30 - CONFIG.pointsLostPerFiller * fillersIn(a));
+  points += fillerPoints * Math.min(1, a.words / min);   // a tiny answer can't win on "no fillers"
+  points += a.checks.filter(Boolean).length * 10;
+  return Math.round(points);
+}
+// The best try counts, so practicing again never costs points
+const bestAttempt = list => list.reduce((best, a) => (!best || scoreAttempt(a) >= scoreAttempt(best)) ? a : best, null);
+
+/* =====================================================================
+   13. SCREENS
+   ===================================================================== */
+function showScreen(name) {
+  ['start', 'game', 'results'].forEach(s => $('screen-' + s).hidden = s !== name);
+  window.scrollTo(0, 0);
+}
+function startNotice(text, kind = '') { $('start-notice').textContent = text; $('start-notice').className = 'notice ' + kind; }
+function stageMessage(text) { $('stage-msg').textContent = text; }
+
+/* ---------- Start screen ---------- */
+function drawStart() {
+  document.body.dataset.level = state.level;
+  $('tag-seconds').textContent = state.seconds;
+  $('level-cards').innerHTML = LEVELS.map(l => {
+    const best = load('best-' + l.id, null);
+    return `<button class="level-card" data-id="${l.id}" aria-pressed="${l.id === state.level}">
+      <b>LEVEL ${l.id}: ${l.name}</b>
+      <span class="goal">Goal: ${l.goal.toLowerCase()}</span>
+      <span>${l.short}</span>
+      <small>${best === null ? 'Not played yet' : 'Best average: ' + best + '/100'}</small></button>`;
+  }).join('');
+  const choices = (list, chosen, unit = '') => [...new Set(list)].sort((a, b) => a - b)
+    .map(n => `<button data-value="${n}" aria-pressed="${n === chosen}">${n}${unit}</button>`).join('');
+  $('pick-timer').innerHTML = choices([...CONFIG.timerChoices, CONFIG.speakSeconds], state.seconds, 's');
+  $('pick-length').innerHTML = choices(CONFIG.sessionChoices, state.length);
+  $('pick-mode').querySelectorAll('button').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.mode === state.mode);
+    if (b.dataset.mode === 'mic') b.disabled = !SpeechEngine;
+  });
+}
+// The buttons above are redrawn, so put the keyboard focus back where it was
+function redrawStart(selector) { drawStart(); const b = document.querySelector(selector); if (b) b.focus(); }
+
+function goToMenu() {
+  leaveRound();
+  hidePause();
+  state.phase = 'menu';
+  drawStart();
+  startNotice(SpeechEngine
+    ? "Your browser's speech service turns your voice into text online, so stick to the made-up names and never mention real clients."
+    : 'This browser has no speech recognition, so you will type your answers. For the mic version, open this page in Chrome or Edge.',
+    SpeechEngine ? '' : 'alert');
+  showScreen('start');
+}
+
+/* ---------- Starting a game ---------- */
+function startGame() {
+  endMicTest();
+  leaveRound();
+  hidePause();
+  state.name = $('name').value.trim() || 'Speaker';
+  save('name', $('name').value.trim());
+  state.deck = dealScenarios(state.level, state.length);
+  state.index = 0;
+  state.finished = [];
+  document.body.dataset.level = state.level;
+  showScreen('game');
+  startScenario();
+}
+// Cleanly stops the mic, the timer and the voice
+function leaveRound() {
+  closeMic();
+  clearTimeout(finishDelay);
+  stopTimer();
+  stopVoice();
+}
+
+function startScenario() {
+  state.attempts = [];
+  const s = currentScenario(), level = currentLevel();
+  markSeen(state.level, s.id);
+  $('tag').textContent = `${s.tag} / ${s.framework}`;
+  $('goal-line').textContent = 'Goal: ' + level.goalLine;
+  $('prompt').textContent = s.prompt;
+  $('facts').innerHTML = shuffle([...(s.keyFacts || []), ...(s.fluffFacts || [])]).map(f => `<li>${escapeHtml(f)}</li>`).join('');
+  $('facts').hidden = !s.keyFacts;
+  $('outline').innerHTML = level.boxes.map(([title, help], i) =>
+    `<div class="box"><span class="num">${i + 1}</span><b>${title}</b><small>${help}</small><span class="hint">${escapeHtml(s['hint' + (i + 1)])}</span></div>`).join('');
+  showReady();
+}
+
+/* ---------- Ready: read and plan ---------- */
+function showReady() {
+  state.phase = 'ready';
+  finalText = interimText = '';
+  $('typebox').value = '';
+  state.curveballShown = false;
+  $('curveball').hidden = true;
+  $('play').hidden = false;
+  $('review').hidden = true;
+  stageMessage('');
+  previewTimer(state.seconds);
+  drawStage();
+}
+const prepLength = () => CONFIG.prepSeconds + currentLevel().extraPrepSeconds;
+
+// Shows the right buttons and labels for the current phase
+function drawStage() {
+  const phase = state.phase, typing = state.mode === 'type';
+  const waiting = phase === 'ready' || phase === 'prep';
+  const answering = phase === 'speaking';
+  $('btn-speak').hidden = !waiting;
+  $('btn-speak').innerHTML = typing ? 'START TYPING<kbd>M</kbd>' : 'SPEAK NOW<kbd>M</kbd>';
+  $('btn-stop').hidden = !answering && phase !== 'checking';
+  $('btn-stop').disabled = phase === 'checking';
+  $('btn-stop').innerHTML = 'STOP &amp; CHECK' + (typing ? '' : '<kbd>M</kbd>');
+  $('btn-prep').hidden = !(phase === 'ready' && CONFIG.prepEnabled);
+  $('btn-prep').textContent = `PLAN FIRST (${prepLength()}s)`;
+  $('btn-type').hidden = !((waiting || phase === 'starting') && SpeechEngine);
+  $('btn-type').textContent = typing ? 'USE THE MIC' : 'TYPE INSTEAD';
+  $('btn-skip').hidden = !waiting;
+  $('onair').classList.toggle('live', answering);
+  $('timer-label').textContent = phase === 'prep' ? 'PLAN' : typing ? 'TYPE' : 'SPEAK';
+  $('live').hidden = typing;
+  $('typebox').hidden = !typing;
+  $('typebox').disabled = !answering;
+  $('typebox').placeholder = answering ? 'Type what you would say out loud...' : 'Press Start Typing when you are ready.';
+  showLiveText();
+  drawHud();
+}
+function showLiveText() {
+  const text = state.mode === 'type' ? $('typebox').value : spokenText();
+  if (state.mode === 'mic') {
+    $('live').classList.toggle('empty', !text);
+    $('live').innerHTML = text ? findFillers(text).html
+      : { ready: 'Your words will appear here.', prep: 'Plan your three points. The mic opens when time is up.',
+          starting: 'Opening the microphone. If your browser asks, click Allow.' }[state.phase] || 'Listening...';
+    $('live').scrollTop = $('live').scrollHeight;
+  }
+  drawHud();
+}
+function drawHud() {
+  const best = bestAttempt(state.attempts);
+  const doneScore = state.finished.reduce((sum, r) => sum + r.score, 0);
+  const doneFillers = state.finished.reduce((sum, r) => sum + r.fillers, 0);
+  const text = state.mode === 'type' ? $('typebox').value : spokenText();
+  const live = state.phase === 'review' ? fillersIn(state.attempts.at(-1)) : findFillers(text).count;
+  $('hud-name').textContent = state.name;
+  $('hud-level').textContent = state.level;
+  $('hud-score').textContent = doneScore + (best ? scoreAttempt(best) : 0);
+  $('hud-progress').textContent = `${state.index + 1} of ${state.deck.length}`;
+  $('hud-fillers').textContent = doneFillers + live;
+}
+
+function startPrep() {
+  if (state.phase !== 'ready' || !CONFIG.prepEnabled) return;
+  state.phase = 'prep';
+  drawStage();
+  startTimer(prepLength(), startAnswer);
+}
+
+/* ---------- Speaking (or typing) ---------- */
+function startAnswer() {
+  if (!['ready', 'prep'].includes(state.phase)) return;
+  stopVoice();
+  stopTimer();
+  previewTimer(state.seconds);
+  finalText = interimText = '';
+  quickFailures = 0;
+  playSound('micOn');
+  if (state.mode === 'type') {
+    state.phase = 'speaking';
+    drawStage();
+    startTimer(state.seconds, () => finishAnswer(true));
+    $('typebox').focus();
+  } else {
+    connectMic();
+  }
+}
+// Waits for the beep to end, then opens the mic. The timer starts only once the mic is live.
+function connectMic() {
+  state.phase = 'starting';
+  stageMessage('');
+  drawStage();
+  clearTimeout(micDelay);
+  micDelay = setTimeout(openMic, 350);
+}
+function micIsLive() {
+  state.phase = 'speaking';
+  drawStage();
+  if (timer.left < timer.total) resumeTimer();   // coming back from Pause
+  else startTimer(state.seconds, () => finishAnswer(true));
+}
+
+function showCurveball() {
+  const s = currentScenario();
+  if (!s.curveball || state.curveballShown) return;
+  state.curveballShown = true;
+  $('curveball').innerHTML = 'INTERRUPTION! ' + escapeHtml(s.curveball);
+  $('curveball').hidden = false;
+  stageMessage('Answer the interruption, then finish.');
+}
+
+let finishDelay = null;
+function finishAnswer(timeIsUp = false) {
+  if (state.phase !== 'speaking') return;
+  const typing = state.mode === 'type';
+  // Level 3: stopping early brings the interruption forward, so nobody can dodge it
+  if (!timeIsUp && currentScenario().curveball && !state.curveballShown &&
+      countWords(typing ? $('typebox').value : spokenText()) >= 5) {
+    showCurveball();
+    if (typing) $('typebox').focus();
+    return;
+  }
+  state.phase = 'checking';
+  stopTimer();
+  drawStage();
+  if (typing) { finalText = $('typebox').value; interimText = ''; showReview(); return; }
+  if (!recognizer) { clearTimeout(micDelay); showReview(); return; }
+  // stop() lets the browser finish its last words. If it takes too long, we move on.
+  try { recognizer.stop(); } catch (error) { /* already closed */ }
+  finishDelay = setTimeout(() => { if (state.phase === 'checking') { closeMic(); showReview(); } }, 1200);
+}
+
+/* ---------- Review ---------- */
+function showReview() {
+  clearTimeout(finishDelay);
+  const s = currentScenario(), level = currentLevel(), text = spokenText();
+  const seconds = Math.max(1, timer.total - timer.left);
+  const words = countWords(text);
+  state.attempts.push({
+    text, words, mode: state.mode, range: idealRange(s, state.mode),
+    wpm: Math.round(words / seconds * 60),
+    fillers: findFillers(text), missedUms: 0, checks: [false, false, false]
+  });
+  state.phase = 'review';
+  $('play').hidden = true;
+  $('review').hidden = false;
+  $('recap').textContent = s.prompt;
+  $('transcript').innerHTML = words ? findFillers(text).html
+    : "We didn't catch any words this time. Press Try Again when you're ready. Nothing is lost.";
+  $('model-text').innerHTML = escapeHtml(s.modelAnswer) +
+    (s.curveball ? `<em>"${escapeHtml(s.curveball)}"</em>${escapeHtml(s.curveballAnswer)}` : '');
+  $('model-text').scrollTop = 0;
+  $('sorted').hidden = !s.keyFacts;
+  $('sorted').innerHTML = s.keyFacts ? '<b>Worth saying:</b>' + s.keyFacts.map(f => `<span class="key">${escapeHtml(f)}</span>`).join('') +
+    '<i></i><b>Fluff:</b>' + s.fluffFacts.map(f => `<span class="fluff">${escapeHtml(f)}</span>`).join('') : '';
+  $('checks').innerHTML = level.checks.map((c, i) =>
+    `<label class="check"><input type="checkbox" data-i="${i}" ${words < 5 ? 'disabled' : ''}><span>${c}</span></label>`).join('');
+  $('btn-listen').hidden = !window.speechSynthesis;
+  $('btn-next').innerHTML = (state.index + 1 < state.deck.length ? 'NEXT SCENARIO' : 'SEE RESULTS') + '<kbd>Enter</kbd>';
+  drawScore();
+  playSound('done');
+}
+
+// Redraws the numbers. Runs again whenever a box is ticked or a missed um is added.
+function drawScore() {
+  const a = state.attempts.at(-1), [min, max] = a.range;
+  const total = fillersIn(a), score = scoreAttempt(a);
+  const speaking = a.mode === 'mic';
+
+  $('pace-numbers').textContent = `${a.words} words` + (speaking ? `, ${a.wpm} WPM` : ` (${a.wpm} WPM typed)`);
+  const end = Math.round(max * 1.6);   // where the gauge stops
+  $('gauge').style.gridTemplateColumns = `${min}fr ${max - min}fr ${end - max}fr`;
+  $('needle').style.left = Math.min(100, a.words / end * 100) + '%';
+  const crisp = a.words >= min && a.words <= max;
+  let verdict = a.words < min ? 'Too short' : a.words > max ? 'Too long / over-explaining' : 'Crisp & clear';
+  if (crisp && speaking && a.wpm > CONFIG.idealMaxWpm) verdict = 'Good length. Slow down a little';
+  if (crisp && speaking && a.wpm < CONFIG.idealMinWpm) verdict = 'Good length. Pick up the pace';
+  $('pace-verdict').textContent = `${verdict} (aim for ${min}-${max})`;
+  $('pace-verdict').className = crisp ? 'good' : 'bad';
+
+  $('filler-total').textContent = total;
+  $('badges').innerHTML = Object.entries(a.fillers.tally).map(([w, n]) => `<mark>${escapeHtml(w)} x${n}</mark>`).join('')
+    || (a.words ? 'None detected.' : 'Nothing to scan yet.');
+  $('um-count').textContent = a.missedUms;
+  $('btn-um-less').disabled = a.missedUms === 0;
+  $('btn-um-more').disabled = a.words < 5;
+
+  $('round-score').textContent = score;
+  let note = score >= 85 ? 'Sharp work.' : score >= 60 ? 'Solid. Trim a little more.' : 'Tick your boxes, then try for more.';
+  if (a.words < 5) note = 'Say a full answer to score.';
+  if (state.attempts.length > 1) {
+    const before = state.attempts.at(-2);
+    note = `Fillers: ${fillersIn(before)} last try, ${total} now. Best try counts (${scoreAttempt(bestAttempt(state.attempts))}).`;
+  }
+  $('round-note').textContent = note;
+  drawHud();
+}
+
+function tryAgain() {
+  if (state.phase !== 'review' || state.paused) return;
+  stopVoice();
+  showReady();
+}
+
+function nextScenario(skipped = false) {
+  if (state.paused || !(skipped === true ? ['ready', 'prep'] : ['review']).includes(state.phase)) return;
+  leaveRound();
+  const best = bestAttempt(state.attempts), s = currentScenario();
+  state.finished.push({
+    tag: s.tag, prompt: s.prompt, skipped: !best,
+    words: best ? best.words : 0,
+    fillers: best ? fillersIn(best) : 0,
+    tally: best ? { ...best.fillers.tally, ...(best.missedUms ? { um: (best.fillers.tally.um || 0) + best.missedUms } : {}) } : {},
+    score: best ? scoreAttempt(best) : 0
+  });
+  state.index++;
+  if (state.index < state.deck.length) startScenario();
+  else showResults();
+}
+
+/* ---------- Results ---------- */
+function showResults() {
+  state.phase = 'results';
+  const rounds = state.finished, answered = rounds.filter(r => r.words > 0);
+  const score = rounds.reduce((sum, r) => sum + r.score, 0);
+  const average = Math.round(score / rounds.length);
+  const fillers = rounds.reduce((sum, r) => sum + r.fillers, 0);
+  const words = answered.length ? Math.round(answered.reduce((sum, r) => sum + r.words, 0) / answered.length) : 0;
+  const allFillers = {};
+  rounds.forEach(r => Object.entries(r.tally).forEach(([w, n]) => allFillers[w] = (allFillers[w] || 0) + n));
+  if (answered.length && average > load('best-' + state.level, -1)) save('best-' + state.level, average);
+
+  $('results-logo').innerHTML = logo();
+  $('res-name').textContent = state.name;
+  $('res-date').textContent = new Date().toLocaleString([], { dateStyle: 'long', timeStyle: 'short' });
+  $('rank').textContent = average >= 85 ? 'Razor-Sharp Speaker!' : average >= 65 ? 'Clear & Concise!' : 'Keep Trimming!';
+  $('totals').innerHTML = [
+    ['Level', `${state.level}: ${currentLevel().goal.toLowerCase()}`],
+    ['Final score', `${score} / ${rounds.length * 100}`],
+    ['Filler words', fillers],
+    ['Avg. words per answer', words],
+    ['Most-used filler', topFiller(allFillers)]
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(String(v))}</dd>`).join('');
+  $('breakdown').innerHTML = rounds.map((r, i) => `<tr><td>${i + 1}</td>
+    <td>${escapeHtml(r.tag)}${rounds.length <= 5 ? `<small>${escapeHtml(r.prompt)}</small>` : ''}</td>
+    <td class="n">${r.skipped ? 'skipped' : r.words}</td><td class="n">${r.fillers}</td>
+    <td>${escapeHtml(topFiller(r.tally))}</td><td class="n">${r.score}</td></tr>`).join('');
+  $('btn-nextlevel').hidden = state.level === LEVELS.length;
+  $('btn-nextlevel').textContent = `TRY LEVEL ${state.level + 1}`;
+  showScreen('results');
+  playSound('victory');
+}
+
+/* =====================================================================
+   14. PAUSE MENU  -  Resume, Restart, or Main Menu
+   ===================================================================== */
+function pauseGame() {
+  if (state.paused || ['menu', 'results', 'checking'].includes(state.phase)) return;
+  state.paused = true;
+  stopTimer();
+  closeMic();      // keeps the words said so far
+  stopVoice();
+  $('screen-game').inert = true;
+  $('pause').hidden = false;
+  $('btn-resume').focus();
+}
+function hidePause() {
+  state.paused = false;
+  $('screen-game').inert = false;
+  $('pause').hidden = true;
+}
+function resumeGame() {
+  if (!state.paused) return;
+  hidePause();
+  if (state.phase === 'prep') resumeTimer();
+  else if (state.phase === 'speaking' && state.mode === 'type') { resumeTimer(); $('typebox').focus(); }
+  else if (state.phase === 'speaking' || state.phase === 'starting') {
+    playSound('micOn');
+    connectMic();   // the clock restarts when the mic is live again
+  }
+}
+// If the trainee switches tabs mid-answer, pause for them
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && ['prep', 'speaking'].includes(state.phase)) pauseGame();
+});
+
+/* =====================================================================
+   15. BUTTONS AND KEYBOARD
+   ===================================================================== */
+const onClick = (id, action) => $(id).addEventListener('click', () => { playSound('click'); action(); });
+onClick('btn-start', startGame);
+onClick('btn-testmic', testMic);
+onClick('btn-pause', pauseGame);
+onClick('btn-resume', resumeGame);
+onClick('btn-restart', startGame);
+onClick('btn-menu', goToMenu);
+onClick('btn-res-menu', goToMenu);
+onClick('btn-playagain', startGame);
+onClick('btn-nextlevel', () => { state.level++; startGame(); });
+onClick('btn-prep', startPrep);
+onClick('btn-skip', () => nextScenario(true));
+onClick('btn-again', tryAgain);
+onClick('btn-next', () => nextScenario());
+onClick('btn-listen', toggleVoice);
+$('btn-speak').addEventListener('click', startAnswer);
+$('btn-stop').addEventListener('click', () => finishAnswer());
+$('btn-type').addEventListener('click', () => {
+  leaveRound();
+  state.mode = state.mode === 'type' ? 'mic' : 'type';
+  showReady();
+});
+document.querySelectorAll('.btn-mute').forEach(b => b.addEventListener('click', toggleMute));
+
+$('level-cards').addEventListener('click', e => {
+  const card = e.target.closest('button');
+  if (card) { state.level = Number(card.dataset.id); playSound('click'); redrawStart(`#level-cards [data-id="${state.level}"]`); }
+});
+$('pick-timer').addEventListener('click', e => {
+  if (e.target.dataset.value) { state.seconds = Number(e.target.dataset.value); playSound('click'); redrawStart(`#pick-timer [data-value="${state.seconds}"]`); }
+});
+$('pick-length').addEventListener('click', e => {
+  if (e.target.dataset.value) { state.length = Number(e.target.dataset.value); playSound('click'); redrawStart(`#pick-length [data-value="${state.length}"]`); }
+});
+$('pick-mode').addEventListener('click', e => {
+  if (e.target.dataset.mode) { state.mode = e.target.dataset.mode; playSound('click'); drawStart(); }
+});
+$('typebox').addEventListener('input', showLiveText);
+$('checks').addEventListener('change', e => { state.attempts.at(-1).checks[e.target.dataset.i] = e.target.checked; playSound('click'); drawScore(); });
+$('btn-um-more').addEventListener('click', () => { state.attempts.at(-1).missedUms++; drawScore(); });
+$('btn-um-less').addEventListener('click', () => { state.attempts.at(-1).missedUms--; drawScore(); });
+
+// After a mouse click, let go of the button so Space and Enter work as shortcuts
+document.addEventListener('click', e => {
+  if (e.detail > 0 && e.target.closest('button, input[type="checkbox"]')) document.activeElement.closest('button, input[type="checkbox"]')?.blur();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key === 'escape') { state.paused ? resumeGame() : pauseGame(); return; }
+  if (e.target.id === 'name' && key === 'enter') { startGame(); return; }
+  if (e.target.matches('input[type="text"], textarea')) return;   // the trainee is typing
+  // A button reached with the Tab key keeps its normal Space and Enter behavior
+  if ((key === ' ' || key === 'enter') && e.target.matches('button, input')) return;
+  if (key === 'p') { state.paused ? resumeGame() : pauseGame(); return; }
+  if (state.paused) return;
+  if (key === ' ' || key === 'm') {
+    if (state.phase === 'menu' || state.phase === 'results') return;
+    e.preventDefault();   // stops Space from scrolling the page
+    if (state.phase === 'speaking') finishAnswer();
+    else startAnswer();
+  } else if (key === 'l') toggleVoice();
+  else if (key === 'r') tryAgain();
+  else if (key === 'enter') {
+    if (state.phase === 'menu') startGame();
+    else nextScenario();
+  }
+});
+window.addEventListener('pagehide', () => { closeMic(); stopVoice(); });
+
+/* =====================================================================
+   16. START UP
+   ===================================================================== */
+$('title').innerHTML = logo();
+$('onair').innerHTML = pixelText('ON AIR');
+state.muted = load('muted', false);
+$('name').value = load('name', '');
+showMute();
+goToMenu();
+
+</script>
+</body>
+</html>

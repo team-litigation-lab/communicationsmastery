@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speak the Rhythm: LVA Voice Arcade</title>
+<meta name="description" content="A retro speaking arcade for Legal Virtual Assistants. Listen, speak out loud, and master American rhythm.">
+<meta name="theme-color" content="#12142e">
+<!-- TAB ICON: a tiny pixel microphone drawn right here in code (no image file needed) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%2312142e' d='M1 0h14v1h1v14h-1v1H1v-1H0V1h1z'/%3E%3Cpath fill='%23ff8a2b' d='M6 1h4v1h1v6h-1v1H6V8H5V2h1z'/%3E%3Cpath fill='%23ffd23f' d='M6 2h1v5H6z'/%3E%3Cpath fill='%23fff3d6' d='M3 6h1v4H3zM12 6h1v4h-1zM4 10h1v1H4zM11 10h1v1h-1zM5 11h6v1H5zM7 12h2v2H7zM5 14h6v1H5z'/%3E%3C/svg%3E">
+<style>
+/* =====================================================================
+   COLORS - change the arcade palette here
+   ===================================================================== */
+:root {
+  --night:  #12142e;   /* page background */
+  --panel:  #1d2050;   /* cards and boxes */
+  --deep:   #0b0c20;   /* insides of boxes */
+  --edge:   #4a51a8;   /* quiet borders */
+  --cream:  #fff3d6;   /* main text */
+  --soft:   #b9bdf0;   /* quieter text */
+  --orange: #ff8a2b;
+  --yellow: #ffd23f;
+  --teal:   #35e6c4;
+  --red:    #ff6b78;
+  --level:  var(--teal);  /* color of the current level (set by the game) */
+}
+
+/* Everything is sized in "rem", and 1rem grows or shrinks with the window,
+   so the whole game fits on a laptop screen without scrolling. */
+html { font-size: clamp(13px, min(1.28vw, 2.24vh), 24px); }
+* { box-sizing: border-box; margin: 0; }
+body {
+  min-height: 100vh; color: var(--cream); background: var(--night);
+  font-family: "Lucida Console", Consolas, "DejaVu Sans Mono", Menlo, "Courier New", monospace;
+  font-weight: 700; line-height: 1.4;
+  display: flex; align-items: center; justify-content: center;
+  /* faint pixel grid */
+  background-image: linear-gradient(#ffffff08 2px, transparent 2px), linear-gradient(90deg, #ffffff08 2px, transparent 2px);
+  background-size: 24px 24px;
+}
+.hidden { display: none !important; }
+#cabinet { width: 66rem; max-width: 100%; padding: 1rem; }
+.screen { width: 100%; }
+
+/* Pixel frame: a blocky border with the corners cut out */
+.frame {
+  background: var(--panel);
+  box-shadow: 0 -4px 0 0 var(--edge), 0 4px 0 0 var(--edge), -4px 0 0 0 var(--edge), 4px 0 0 0 var(--edge);
+  margin: 4px;
+}
+.frame.lit { box-shadow: 0 -4px 0 0 var(--level), 0 4px 0 0 var(--level), -4px 0 0 0 var(--level), 4px 0 0 0 var(--level); }
+
+/* ---------- Buttons ---------- */
+button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+.btn {
+  background: var(--edge); color: #fff; padding: .7rem 1.1rem; margin: 4px;
+  text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 -4px 0 0 var(--deep), -4px 0 0 0 var(--deep), 4px 0 0 0 var(--deep), 0 4px 0 0 var(--deep),
+              inset 0 -5px 0 0 #0006, inset 0 4px 0 0 #fff4;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.15); }
+.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 -4px 0 0 var(--deep), -4px 0 0 0 var(--deep), 4px 0 0 0 var(--deep), 0 4px 0 0 var(--deep), inset 0 4px 0 0 #0006; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.orange { background: var(--orange); color: #1a0d00; }
+.btn.yellow { background: var(--yellow); color: #1a1400; }
+.btn.teal   { background: var(--teal);   color: #00211b; }
+.btn.red    { background: var(--red);    color: #26000a; }
+.btn.small  { padding: .4rem .7rem; font-size: .9rem; }
+.btn.glow:not(:disabled) { animation: glow 1.1s steps(2) infinite; }
+button:focus-visible, input:focus-visible, .levelCard:focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
+kbd { font: inherit; font-size: .75em; padding: .1em .45em; margin-left: .5em; background: #0005; color: #fff; }
+.btn.orange kbd, .btn.yellow kbd, .btn.teal kbd, .btn.red kbd { background: #0003; color: inherit; }
+
+/* ---------- Big pixel lettering (drawn by pixelText() in the script) ---------- */
+.pix { display: block; margin: 0 auto; max-width: 100%; shape-rendering: crispEdges; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- Start screen ---------- */
+#titleArt { height: 5.6rem; }
+#subtitle { text-align: center; color: var(--teal); font-size: 1.15rem; letter-spacing: .28em; margin: .7rem 0 .6rem; }
+#how { text-align: center; color: var(--soft); margin: 0 auto 1rem; font-size: .95rem; }
+#how b { color: var(--yellow); }
+.setup { display: flex; gap: 1.2rem; align-items: center; justify-content: space-between; padding: .7rem 1.1rem; margin-bottom: 1.1rem; }
+.setup label { white-space: nowrap; }
+#nameInput { font: inherit; width: 14rem; padding: .5rem .7rem; color: var(--cream); background: var(--deep); border: 3px solid var(--edge); border-radius: 0; margin-left: .6rem; }
+#nameInput::placeholder { color: #8f94cf; }
+#micStatus { flex: 1; min-width: 0; font-size: .88rem; color: var(--soft); }
+#levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.levelCard {
+  --c: var(--cream); text-align: left; background: var(--panel); padding: .9rem 1rem; margin: 4px; min-height: 12.6rem;
+  box-shadow: 0 -4px 0 0 var(--edge), 0 4px 0 0 var(--edge), -4px 0 0 0 var(--edge), 4px 0 0 0 var(--edge);
+  display: flex; flex-direction: column; gap: .35rem;
+}
+.levelCard:hover { background: #262a66; }
+.levelCard[aria-checked="true"] { background: #2a2f70; box-shadow: 0 -4px 0 0 var(--c), 0 4px 0 0 var(--c), -4px 0 0 0 var(--c), 4px 0 0 0 var(--c); }
+.levelCard .num  { color: var(--c); font-size: .9rem; display: flex; justify-content: space-between; }
+.levelCard .name { font-size: 1.6rem; line-height: 1.1; color: var(--c); }
+.levelCard .goal { font-size: .92rem; font-weight: 400; flex: 1; }
+.pips { display: inline-flex; gap: 3px; align-items: center; }
+.pips i { width: .55rem; height: .55rem; background: #0006; }
+.pips i.on { background: var(--c); }
+#startRow { text-align: center; margin-top: 1.1rem; }
+#startBtn { font-size: 1.7rem; padding: .8rem 4rem; }
+
+/* ---------- Heads-up display (top bar while playing) ---------- */
+#hud { display: flex; align-items: stretch; gap: 0; padding: .55rem .4rem; }
+.stat { padding: 0 1rem; border-right: 3px solid var(--edge); min-width: 0; }
+.stat small { display: block; font-size: .78rem; color: var(--soft); font-weight: 400; }
+.stat span { font-size: 1.1rem; white-space: nowrap; }
+.stat.grow { flex: 1; overflow: hidden; } .stat.grow span { display: block; overflow: hidden; text-overflow: ellipsis; }
+#hudLevel { color: var(--level); } #hudScore { color: var(--yellow); }
+#hud .btn { align-self: center; }
+#hud .btn:first-of-type { margin-left: 1rem; }
+#track { display: flex; gap: .35rem; margin: .8rem 4px; }
+#track i { flex: 1; height: .6rem; background: var(--panel); }
+#track i.ok { background: var(--teal); } #track i.no { background: var(--red); } #track i.now { background: var(--cream); animation: blink 1s steps(2) infinite; }
+
+/* ---------- Challenge card ---------- */
+#card { padding: 1rem 1.5rem 1.1rem; text-align: center; position: relative; }
+#task { display: flex; justify-content: space-between; gap: 1rem; text-align: left; align-items: baseline; }
+#taskName { color: var(--level); white-space: nowrap; }
+#taskText { font-weight: 400; color: var(--soft); text-align: right; }
+#stage { min-height: 13.6rem; display: flex; flex-direction: column; justify-content: center; gap: .9rem; padding: .7rem 0; }
+#mission { font-size: 1.45rem; color: var(--yellow); }
+#mission::before { content: "SITUATION"; display: block; font-size: .8rem; color: var(--soft); font-weight: 400; }
+#lines { display: grid; gap: .8rem; }
+#lines.two { grid-template-columns: 1fr 1fr; }
+.line { font-size: 2.1rem; line-height: 1.45; }
+.line.long { font-size: 1.7rem; }
+#lines.two .line { background: var(--deep); padding: .9rem 1rem; font-size: 1.4rem; display: grid; place-items: center; min-height: 5.6rem; }
+#lines.two .line.right { outline: 4px solid var(--teal); } #lines.two .line.wrong { opacity: .45; }
+/* the little "bridge" drawn under joined words */
+.bridge { display: inline-block; width: 1.5ch; height: .3em; margin: 0 -.45ch; border: 4px solid var(--level); border-top: 0; vertical-align: -.32em; }
+.gap { color: var(--level); border-bottom: 5px solid var(--level); padding: 0 .4em; }
+.gap small { font-size: .6em; color: var(--cream); font-weight: 400; }
+.beat { color: var(--level); border-bottom: 5px dotted var(--level); }
+.mask { display: inline-block; height: .62em; background: var(--edge); margin: 0 .18em; }
+#cueBox { background: var(--deep); padding: .6rem 1rem; font-size: 1.15rem; border-left: 8px solid var(--level); text-align: left; }
+#cueBox b { color: var(--level); margin-right: .6em; }
+
+/* ---------- You said / Target ---------- */
+#compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0 0; }
+.box { padding: .6rem 1rem; min-height: 5.2rem; }
+.box small { display: block; color: var(--soft); font-weight: 400; font-size: .82rem; margin-bottom: .15rem; }
+.box p { font-size: 1.15rem; overflow-wrap: anywhere; max-height: 5rem; overflow: auto; }
+.box .off { color: var(--red); text-decoration: underline; }
+.box .idle { color: #979ce0; font-weight: 400; }
+.good { box-shadow: 0 -4px 0 0 var(--teal), 0 4px 0 0 var(--teal), -4px 0 0 0 var(--teal), 4px 0 0 0 var(--teal); }
+.bad  { box-shadow: 0 -4px 0 0 var(--red),  0 4px 0 0 var(--red),  -4px 0 0 0 var(--red),  4px 0 0 0 var(--red); }
+
+#status { min-height: 3.3rem; display: flex; align-items: center; justify-content: center; gap: 1rem; text-align: center; font-size: 1.1rem; padding: .35rem 0; }
+#status.good, #status.bad { box-shadow: none; } #status.good { color: var(--teal); } #status.bad { color: var(--red); }
+
+/* ---------- Mic light and meter ---------- */
+#micLight { display: none; align-items: center; gap: .9rem; color: var(--red); font-size: 1.5rem; }
+.listening #micLight { display: flex; } .listening #statusText { display: none; }
+#micLight svg { width: 2.6rem; height: 2.6rem; animation: micglow .8s steps(3) infinite alternate; }
+.bars { display: inline-flex; gap: 4px; align-items: center; height: 2rem; }
+.bars i { width: 7px; height: 30%; background: var(--red); animation: bars .6s steps(4) infinite alternate; }
+.bars i:nth-child(2) { animation-delay: -.2s; } .bars i:nth-child(3) { animation-delay: -.45s; } .bars i:nth-child(4) { animation-delay: -.1s; } .bars i:nth-child(5) { animation-delay: -.35s; }
+#controls { display: flex; justify-content: center; gap: .9rem; }
+#controls .btn { font-size: 1.1rem; padding: .9rem 1.2rem; }
+#speakBtn { min-width: 17rem; } #nextBtn { min-width: 10rem; }
+
+/* ---------- Pop-ups, level intro, banners ---------- */
+#overlay { position: fixed; inset: 0; background: #0b0c20ee; display: grid; place-items: center; z-index: 10; }
+.popup { width: 34rem; max-width: 94vw; padding: 1.8rem; text-align: center; }
+.popup .btn { display: block; width: calc(100% - 8px); margin: .9rem 4px 0; font-size: 1.15rem; }
+.popup p { color: var(--soft); font-weight: 400; margin-top: 1rem; }
+.center { text-align: center; padding: 2rem; }
+.bigPix { height: 4.2rem; }
+.goalLine { font-size: 1.5rem; margin: 1.5rem 0 1.2rem; }
+.goalLine b { color: var(--level); }
+.steps { display: grid; gap: .6rem; margin: 0 auto 1.6rem; padding: 0; width: fit-content; max-width: 100%; text-align: left; list-style: none; font-weight: 400; font-size: 1.1rem; }
+.steps li { padding-left: 1.8rem; position: relative; }
+.steps li::before { content: ""; position: absolute; left: 0; top: .4em; width: .8rem; height: .8rem; background: var(--level); }
+
+/* ---------- Results ---------- */
+#results { padding: 1.1rem 1.4rem; }
+.resTop { display: flex; justify-content: space-between; gap: 1rem; font-size: .95rem; color: var(--soft); margin-bottom: .8rem; }
+.resTop b { color: var(--cream); }
+#rankPix { height: 3rem; }
+#rankNote { text-align: center; margin: .7rem 0 .9rem; font-weight: 400; }
+.nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; text-align: center; }
+.nums div { background: var(--deep); padding: .6rem; font-size: 1.7rem; line-height: 1.25; color: var(--yellow); }
+.nums small { display: block; font-size: .8rem; color: var(--soft); font-weight: 400; }
+#byLevel { display: grid; gap: .4rem; margin: .9rem 0; }
+.lvRow { display: grid; grid-template-columns: 13rem 1fr 11rem; gap: 1rem; align-items: center; font-size: .98rem; }
+.lvRow .bar { height: .9rem; background: var(--deep); } .lvRow .bar i { display: block; height: 100%; background: var(--c); }
+.lvRow span:last-child { text-align: right; }
+#againBox h3 { font-size: 1rem; color: var(--orange); margin-bottom: .4rem; }
+#againList { max-height: 11.5rem; overflow: auto; background: var(--deep); padding: .2rem .8rem; }
+.again { display: flex; gap: 1rem; align-items: center; padding: .4rem 0; border-bottom: 2px solid var(--panel); font-size: .98rem; }
+.again:last-child { border: 0; } .again div { flex: 1; } .again em { display: block; font-style: normal; font-weight: 400; color: var(--soft); font-size: .88rem; }
+.rowBtns { display: flex; justify-content: center; gap: 1rem; margin-top: 1rem; }
+
+/* ---------- Animations ---------- */
+@keyframes glow { 50% { filter: brightness(1.25); outline: 4px solid #fff8; outline-offset: 4px; } }
+@keyframes blink { 50% { opacity: .35; } }
+@keyframes micglow { from { filter: drop-shadow(0 0 2px var(--red)); } to { filter: drop-shadow(0 0 14px var(--red)) brightness(1.3); } }
+@keyframes bars { to { height: 100%; } }
+@keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+@keyframes flash { 0%,40% { background: #17695f; } 20%,60% { background: var(--panel); } }
+.shake { animation: shake .35s steps(5); } .flash { animation: flash .5s steps(1); }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+
+/* ---------- Phones and narrow windows (scrolling is fine here) ---------- */
+@media (max-width: 820px) {
+  body { display: block; } #titleArt { height: auto; } .bigPix, #rankPix { height: auto; max-height: 4rem; }
+  #levels { grid-template-columns: 1fr 1fr; } .setup, #controls, #hud, .resTop, .rowBtns { flex-wrap: wrap; } .setup { gap: .7rem; }
+  #compare, #lines.two { grid-template-columns: 1fr; } .stat { border: 0; } .stat.grow { flex: none; max-width: 100%; }
+  .nums { grid-template-columns: 1fr 1fr; } .lvRow { grid-template-columns: 1fr auto; } .lvRow .bar { display: none; }
+  #task { flex-direction: column; gap: 0; } #taskText { text-align: left; } .line { font-size: 1.6rem; } #micStatus { flex-basis: 100%; }
+}
+@media (max-width: 460px) { #levels { grid-template-columns: 1fr; } .levelCard { min-height: 0; } #speakBtn { min-width: 100%; } #startBtn { padding: .8rem 2rem; } }
+</style>
+</head>
+<body>
+<main id="cabinet">
+
+  <!-- ==================== START SCREEN ==================== -->
+  <section id="startScreen" class="screen">
+    <h1><span class="srOnly">Speak the Rhythm</span><svg id="titleArt" class="pix" aria-hidden="true"></svg></h1>
+    <p id="subtitle">LVA VOICE ARCADE</p>
+    <p id="how"><b>HOW TO PLAY:</b> Listen, speak the line out loud, beat the mic. Best on Chrome or Edge with a microphone.</p>
+
+    <div class="setup frame">
+      <label>TRAINEE NAME<input id="nameInput" maxlength="18" placeholder="LVA" autocomplete="off" spellcheck="false"></label>
+      <button class="btn small teal" id="testMicBtn">Test mic</button>
+      <p id="micStatus" role="status"></p>
+      <button class="btn small" id="modeBtn"></button>
+    </div>
+
+    <div id="levels" role="radiogroup" aria-label="Choose a level"></div>
+    <div id="startRow"><button class="btn orange glow" id="startBtn">Start</button></div>
+  </section>
+
+  <!-- ==================== LEVEL INTRO / LEVEL CLEAR ==================== -->
+  <section id="bannerScreen" class="screen hidden">
+    <div class="frame lit center">
+      <h2><span class="srOnly" id="bannerSr"></span><svg id="bannerArt" class="pix bigPix" aria-hidden="true"></svg></h2>
+      <p class="goalLine" id="bannerGoal"></p>
+      <ul class="steps" id="bannerSteps"></ul>
+      <button class="btn orange glow" id="bannerBtn"></button>
+      <button class="btn" id="bannerPauseBtn">Pause<kbd>P</kbd></button>
+    </div>
+  </section>
+
+  <!-- ==================== GAME SCREEN ==================== -->
+  <section id="gameScreen" class="screen hidden">
+    <div id="hud" class="frame">
+      <div class="stat grow"><small>TRAINEE</small><span id="hudName"></span></div>
+      <div class="stat"><small>LEVEL</small><span id="hudLevel"></span></div>
+      <div class="stat"><small>PROMPT</small><span id="hudPrompt"></span></div>
+      <div class="stat"><small>STREAK</small><span id="hudStreak"></span></div>
+      <div class="stat" style="border:0"><small>SCORE</small><span id="hudScore"></span></div>
+      <button class="btn small" id="muteBtn"></button>
+      <button class="btn small" id="pauseBtn">Pause<kbd>P</kbd></button>
+    </div>
+    <div id="track" aria-hidden="true"></div>
+
+    <div id="card" class="frame lit">
+      <div id="task"><span id="taskName"></span><span id="taskText"></span></div>
+      <div id="stage"><p id="mission"></p><div id="lines"></div></div>
+      <div id="cueBox"><b id="cueLabel"></b><span id="cueText"></span></div>
+    </div>
+
+    <div id="compare">
+      <div class="box frame" id="saidBox"><small>YOU SAID</small><p id="saidText"></p></div>
+      <div class="box frame" id="targetBox"><small>TARGET</small><p id="targetText"></p></div>
+    </div>
+
+    <div id="status" aria-live="polite">
+      <span id="micLight">
+        <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff6b78" d="M6 1h4v1h1v6h-1v1H6V8H5V2h1z"/><path fill="#fff3d6" d="M3 6h1v4H3zM12 6h1v4h-1zM4 10h1v1H4zM11 10h1v1h-1zM5 11h6v1H5zM7 12h2v2H7zM5 14h6v1H5z"/></svg>
+        LISTENING... <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      </span>
+      <span id="statusText"></span>
+    </div>
+
+    <div id="controls">
+      <button class="btn" id="listenBtn"></button>
+      <button class="btn" id="slowBtn">Slow</button>
+      <button class="btn orange" id="speakBtn"></button>
+      <button class="btn teal hidden" id="clearBtn">I said it clearly</button>
+      <button class="btn red hidden" id="moreBtn">Need more practice</button>
+      <button class="btn" id="nextBtn"></button>
+    </div>
+  </section>
+
+  <!-- ==================== RESULTS CARD ==================== -->
+  <section id="resultsScreen" class="screen hidden">
+    <div id="results" class="frame lit">
+      <div class="resTop"><span>TRAINEE <b id="resName"></b></span><span id="resWhat"></span><span id="resDate"></span></div>
+      <h2><span class="srOnly" id="rankSr"></span><svg id="rankPix" class="pix" aria-hidden="true"></svg></h2>
+      <p id="rankNote"></p>
+      <div class="nums">
+        <div><small>FINAL SCORE</small><span id="resScore"></span></div>
+        <div><small>ACCURACY</small><span id="resAcc"></span></div>
+        <div><small>LINES CLEARED</small><span id="resLines"></span></div>
+        <div><small>BEST STREAK</small><span id="resStreak"></span></div>
+      </div>
+      <div id="byLevel"></div>
+      <div id="againBox"><h3>PHRASES TO PRACTICE AGAIN</h3><div id="againList" tabindex="0"></div></div>
+    </div>
+    <div class="rowBtns">
+      <button class="btn teal" id="retryBtn">Retry missed</button>
+      <button class="btn orange" id="againBtn">Play again</button>
+      <button class="btn" id="resMenuBtn">Main menu</button>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== PAUSE MENU ==================== -->
+<div id="overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Paused">
+  <div class="popup frame lit">
+    <svg id="pauseArt" class="pix" style="height:3rem" aria-hidden="true"></svg>
+    <p>The mic and voice are off. Take a breath.</p>
+    <button class="btn teal" id="resumeBtn">Resume<kbd>P</kbd></button>
+    <button class="btn yellow" id="restartBtn">Restart level</button>
+    <button class="btn" id="menuBtn">Main menu</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   1) CONFIG - EASY SETTINGS YOU CAN CHANGE
+   ===================================================================== */
+const CONFIG = {
+  lang: 'en-US',            // Accent/region: 'en-US', 'en-PH', 'en-GB' ...
+  normalRate: 1,            // Speed of the LISTEN button
+  slowRate: 0.75,           // Speed of the SLOW button
+  promptsPerLevel: 8,       // How many lines the trainee gets in each level
+  maxRetriesPerItem: 2,     // Extra tries after the first one (2 = 3 tries in total)
+  pointsPerMatch: 100,      // Points when the FIRST try is right
+  pointsPerRetryMatch: 60,  // Points when a later try is right
+  streakBonus: 10,          // Extra points for each line in a row (max 5 lines count)
+  hintCost: 20,             // Level 3: cost of LISTEN before trying a "build" or "relax" line
+  hideTextInLevel3: true,   // Level 3 memory lines: true = words hidden, false = words shown
+  maxListenMs: 12000,       // The mic closes by itself after this long (12000 = 12 seconds)
+  rankFluent: 85,           // Accuracy % needed for "FLUENT SPEAKER!"
+  rankSolid: 60             // Accuracy % needed for "SOLID RUN!"
+};
+
+/* =====================================================================
+   2) LESSON_DATA - ALL THE SPEAKING LINES (edit, add or swap lines here)
+
+   Every line has:
+     id        a number that is unique inside its own level
+     group     the kind of drill (the game mixes groups in every round)
+     target    the exact line the trainee must say
+     cue       the short speaking tip
+     accepted  other spellings the microphone may write down (all count as right)
+
+   Optional extras:
+     link      words to join. Use _ where they connect, e.g. "one_in_a"
+     key       the word that MUST be heard clearly
+     say       what the computer voice reads, if it should differ from target
+     mission   Level 2: the situation the trainee has to solve
+     twin      Level 2: the look-alike line that would be WRONG here
+     base      Level 3 "build": the word shown before the ending is added
+     clue      Level 3 "build": what kind of ending is needed
+     full      Level 3 "relax": the careful version shown on screen
+
+   You do not need to list capitals, punctuation, or 13/thirteen in
+   "accepted". The game already treats those as the same.
+   ===================================================================== */
+const LESSON_DATA = {
+
+  /* ---------- LEVEL 1: ECHO  (hear it, see it, say it smoothly) ---------- */
+  stage1Linking: [
+    // Pt. 1, slide 4 - joining words
+    { id: 1,  group: 'flow', target: "You're one in a million.", link: "one_in_a", cue: 'Link smoothly: "wuh-nin-uh"', accepted: ["your one in a million"] },
+    { id: 2,  group: 'flow', target: "We walked all around Paris.", link: "all_around", cue: 'Link smoothly: "all-laround"', accepted: ["we walk all around paris"] },
+    { id: 3,  group: 'flow', target: "A whale is an enormous animal.", link: "is_an_enormous_animal", cue: 'One chain: "i-za-nenormou-sanimal"', accepted: ["a well is an enormous animal", "a whale's an enormous animal"] },
+    { id: 4,  group: 'flow', target: "He bent over to kiss the child.", link: "bent_over", cue: 'Link smoothly: "ben-tover"', accepted: ["he bend over to kiss the child"] },
+    // Pt. 1, slide 7
+    { id: 5,  group: 'flow', target: "I knew it!", link: "knew_it", cue: 'Slide through a soft W: "knew-wit"', accepted: ["i new it"] },
+    { id: 6,  group: 'flow', target: "Just do it!", link: "do_it", cue: 'Slide through a soft W: "do-wit"', accepted: [] },
+    { id: 7,  group: 'flow', target: "Let's go to Amy's place.", link: "to_Amy's", cue: 'Slide through a soft W: "to-waymy\'s"', accepted: ["let's go to aimee's place", "let's go to amy place"] },
+    { id: 8,  group: 'flow', target: "Blue is my favorite color.", link: "Blue_is", cue: 'Slide through a soft W: "blue-wiz"', accepted: ["blue's my favorite color"] },
+    { id: 9,  group: 'flow', target: "The university raised its tuition.", cue: 'Slide inside the word: "tu-WI-shun"', accepted: ["the university raises tuition", "the university raised the tuition"] },
+    { id: 10, group: 'flow', target: "What's the situation?", cue: 'Slide inside the word: "sit-chu-WAY-shun"', accepted: [] },
+    // Pt. 1, slide 9
+    { id: 11, group: 'flow', target: "Go away.", link: "Go_away", cue: 'Slide through a soft W: "go-waway"', accepted: [] },
+    { id: 12, group: 'flow', target: "I have no idea.", link: "no_idea", cue: 'Slide through a soft W: "no-widea"', accepted: [] },
+    { id: 13, group: 'flow', target: "Although I go there often...", link: "Although_I", cue: 'Slide through a soft W: "although-why"', accepted: ["though i go there often"] },
+    { id: 14, group: 'flow', target: "He hunts with a bow and arrow.", link: "bow_and_arrow", cue: 'Slide through a soft W: "bow-wan-darrow"', accepted: ["he hunts with a bow an arrow", "he hunts with the bow and arrow"] },
+    // Pt. 1, slide 11
+    { id: 15, group: 'flow', target: "His ideas are way out there.", link: "way_out", cue: 'Slide through a soft Y: "way-yout"', accepted: ["his idea is way out there"] },
+    { id: 16, group: 'flow', target: "Say it again please.", link: "Say_it_again", cue: 'Slide through a soft Y: "say-yi-tagain"', accepted: [] },
+    { id: 17, group: 'flow', target: "Hey Ellen!", link: "Hey_Ellen", cue: 'Slide through a soft Y: "hey-yellen"', accepted: ["hey helen", "hey alan", "hey allen", "hey elen"] },
+
+    // Pt. 1, slide 13 - slide inside one word
+    { id: 18, group: 'inside', target: "mysterious", cue: 'Keep the soft Y inside: "mis-TEER-ee-yus"', accepted: [] },
+    { id: 19, group: 'inside', target: "obvious", cue: 'Keep the soft Y inside: "OB-vee-yus"', accepted: [] },
+    { id: 20, group: 'inside', target: "curious", cue: 'Keep the soft Y inside: "KYUR-ee-yus"', accepted: [] },
+    { id: 21, group: 'inside', target: "association", cue: 'Keep the soft Y inside: "uh-so-see-YAY-shun"', accepted: ["associations"] },
+    { id: 22, group: 'inside', target: "video", cue: 'Keep the soft Y inside: "VID-ee-yo"', accepted: ["videos"] },
+    { id: 23, group: 'inside', target: "piano", cue: 'Keep the soft Y inside: "pee-YAN-oh"', accepted: [] },
+    { id: 24, group: 'inside', target: "superior", cue: 'Keep the soft Y inside: "su-PEER-ee-yer"', accepted: [] },
+    { id: 25, group: 'inside', target: "reality", cue: 'Keep the soft Y inside: "ree-YAL-i-tee"', accepted: [] },
+    { id: 26, group: 'inside', target: "precarious", cue: 'Keep the soft Y inside: "pri-CARE-ee-yus"', accepted: [] },
+    { id: 27, group: 'inside', target: "preindustrial", cue: 'Two slides: "pree-yin-DUS-tree-yul"', accepted: ["pre industrial"] },
+    { id: 28, group: 'inside', target: "medium", cue: 'Keep the soft Y inside: "MEE-dee-yum"', accepted: [] },
+    { id: 29, group: 'inside', target: "reaction", cue: 'Keep the soft Y inside: "ree-YAK-shun"', accepted: ["reactions"] },
+    { id: 30, group: 'inside', target: "marrying", cue: 'Keep the soft Y inside: "MARE-ee-ying"', accepted: [] },
+    { id: 31, group: 'inside', target: "ratio", cue: 'Keep the soft Y inside: "RAY-shee-yo"', accepted: [] },
+    { id: 32, group: 'inside', target: "radio", cue: 'Keep the soft Y inside: "RAY-dee-yo"', accepted: [] },
+
+    // Pt. 1, slide 15 - quick "thuh"
+    { id: 33, group: 'the', target: "the method", cue: 'Quick and light: "thuh method"', accepted: [] },
+    { id: 34, group: 'the', target: "the result", cue: 'Quick and light: "thuh result"', accepted: ["the results"] },
+    { id: 35, group: 'the', target: "the project", cue: 'Quick and light: "thuh project"', accepted: [] },
+    { id: 36, group: 'the', target: "the presentation", cue: 'Quick and light: "thuh presentation"', accepted: [] },
+    { id: 37, group: 'the', target: "the first", cue: 'Quick and light: "thuh first"', accepted: ["the 1st"] },
+    { id: 38, group: 'the', target: "the last", cue: 'Quick and light: "thuh last"', accepted: [] },
+    { id: 39, group: 'the', target: "the same", cue: 'Quick and light: "thuh same"', accepted: [] },
+    { id: 40, group: 'the', target: "the solution", cue: 'Quick and light: "thuh solution"', accepted: ["the solutions"] },
+    { id: 41, group: 'the', target: "the text", cue: 'Quick and light: "thuh text"', accepted: ["the texts"] },
+    { id: 42, group: 'the', target: "the product", cue: 'Quick and light: "thuh product"', accepted: ["the products"] },
+    // Pt. 1, slide 17 - long "thee" + soft Y
+    { id: 43, group: 'the', target: "the other", link: "the_other", cue: 'Long "thee", then slide: "thee-yother"', accepted: [] },
+    { id: 44, group: 'the', target: "the opera", link: "the_opera", cue: 'Long "thee", then slide: "thee-yopera"', accepted: ["the oprah"] },
+    { id: 45, group: 'the', target: "the ink", link: "the_ink", cue: 'Long "thee", then slide: "thee-yink"', accepted: ["the inc"] },
+    { id: 46, group: 'the', target: "the ear", link: "the_ear", cue: 'Long "thee", then slide: "thee-year"', accepted: ["the year"] },
+    { id: 47, group: 'the', target: "the entrance", link: "the_entrance", cue: 'Long "thee", then slide: "thee-yentrance"', accepted: [] },
+    { id: 48, group: 'the', target: "the information", link: "the_information", cue: 'Long "thee", then slide: "thee-yinformation"', accepted: [] },
+    { id: 49, group: 'the', target: "the exam", link: "the_exam", cue: 'Long "thee", then slide: "thee-yexam"', accepted: ["the exams"] },
+    { id: 50, group: 'the', target: "the important thing", link: "the_important", cue: 'Long "thee", then slide: "thee-yimportant"', accepted: [] },
+    { id: 51, group: 'the', target: "the amount", link: "the_amount", cue: 'Long "thee", then slide: "thee-yamount"', accepted: [] },
+    { id: 52, group: 'the', target: "the answer", link: "the_answer", cue: 'Long "thee", then slide: "thee-yanswer"', accepted: [] },
+
+    // Pt. 1, slide 19 - say the shared sound once
+    { id: 53, group: 'same', target: "Have you learned the bus system?", link: "bus_system", cue: 'One long S, not two: "bussystem"', accepted: ["have you learnt the bus system"] },
+    { id: 54, group: 'same', target: "We'll leave at 4:00.", link: "We'll_leave", cue: 'One long L, not two: "we-lleave"', accepted: ["we'll leave at four o'clock", "we leave at 4", "will leave at 4", "we'll leave at 4 pm", "we'll leave at 400"] },
+    { id: 55, group: 'same', target: "The decision will have far-reaching consequences.", cue: 'One long R, not two: "fa-rreaching"', accepted: ["the decision will have far reaching consequence"] },
+    { id: 56, group: 'same', target: "Those are tax saving incentives.", link: "tax_saving", cue: 'One long S, not two: "tak-ssaving"', accepted: ["those are tax savings incentives", "these are tax saving incentives"] },
+    { id: 57, group: 'same', target: "Her plate is only half full.", link: "half_full", cue: 'One long F, not two: "ha-ffull"', accepted: ["a plate is only half full", "her plate's only half full"] },
+
+    // Pt. 1, slide 28 - drop the extra syllable
+    { id: 58, group: 'trim', target: "I'll be at the conference.", cue: 'Drop the extra syllable: "conf-rence"', accepted: [] },
+    { id: 59, group: 'trim', target: "I'm based at the Montgomery office.", cue: 'Drop the extra syllable: "mont-GOM-ree"', accepted: ["i'm based in the montgomery office"] },
+    { id: 60, group: 'trim', target: "That's an interesting perspective!", cue: 'Drop the extra syllable: "IN-tresting"', accepted: [] },
+    { id: 61, group: 'trim', target: "Her products are made naturally, the old-fashioned way.", cue: 'Drop the extra syllable: "NATCH-rally"', accepted: ["her products are made naturally the old fashion way"] },
+    { id: 62, group: 'trim', target: "Take an aspirin if your head hurts.", cue: 'Drop the extra syllable: "AS-prin"', accepted: ["take aspirin if your head hurts"] },
+    { id: 63, group: 'trim', target: "I knew several people at the party.", cue: 'Drop the extra syllable: "SEV-ral"', accepted: ["i know several people at the party", "i new several people at the party"] },
+    { id: 64, group: 'trim', target: "The temperature is steadily falling.", cue: 'Drop the extra syllable: "TEMP-rachure"', accepted: ["the temperature steadily falling"] },
+    { id: 65, group: 'trim', target: "What's your preference?", cue: 'Drop the extra syllable: "PREF-rence"', accepted: ["what's your preferences"] },
+    { id: 66, group: 'trim', target: "Let's take a different approach.", cue: 'Drop the extra syllable: "DIFF-rent"', accepted: [] },
+    { id: 67, group: 'trim', target: "I'd like a digital camera.", cue: 'Drop the extra syllable: "CAM-ra"', accepted: ["i like a digital camera"] },
+
+    // Pt. 2, slides 11 and 15 - soften the T
+    { id: 68, group: 'soft', target: "partner", cue: 'Hold the T, do not puff it: "PAR(t)-ner"', accepted: ["partners"] },
+    { id: 69, group: 'soft', target: "certain", cue: 'Hold the T, do not puff it: "SER(t)-n"', accepted: [] },
+    { id: 70, group: 'soft', target: "fitness", cue: 'Hold the T, do not puff it: "FI(t)-ness"', accepted: [] },
+    { id: 71, group: 'soft', target: "important", cue: 'Hold the T, do not puff it: "im-POR(t)-nt"', accepted: [] },
+    { id: 72, group: 'soft', target: "center", cue: 'Relax the T away: "SEN-ner"', accepted: ["senner"] },
+    { id: 73, group: 'soft', target: "gentle", cue: 'Relax the T away: "JEN-nle"', accepted: [] },
+    { id: 74, group: 'soft', target: "advantage", cue: 'Relax the T away: "ad-VAN-nij"', accepted: ["advantages"] },
+    { id: 75, group: 'soft', target: "internet", cue: 'Relax the first T away: "IN-ner-net"', accepted: [] },
+    { id: 76, group: 'soft', target: "twenty", cue: 'Relax the second T away: "TWEN-nee"', accepted: [] },
+    { id: 77, group: 'soft', target: "interview", cue: 'Relax the T away: "IN-ner-view"', accepted: ["interviews"] }
+  ],
+
+  /* ---------- LEVEL 2: DECIDE  (work out which line fits, then say it clearly) ---------- */
+  stage2Contrasts: [
+    // Pt. 1, slide 24 - teens and tens
+    { id: 1,  group: 'number', mission: "You need a dozen people, plus one more.", target: "We need thirteen volunteers.", twin: "We need thirty volunteers.", key: "thirteen", cue: 'Teens hit the END: thir-TEEN. Tens hit the START: THIR-ty.', accepted: [] },
+    { id: 2,  group: 'number', mission: "You need three full groups of ten people.", target: "We need thirty volunteers.", twin: "We need thirteen volunteers.", key: "thirty", cue: 'Teens hit the END: thir-TEEN. Tens hit the START: THIR-ty.', accepted: [] },
+    { id: 3,  group: 'number', mission: "Seven people sit on each side of the table.", target: "There are fourteen committee members.", twin: "There are forty committee members.", key: "fourteen", cue: 'Teens hit the END: four-TEEN. Tens hit the START: FOR-ty.', accepted: ["they're fourteen committee members"] },
+    { id: 4,  group: 'number', mission: "Four tables are full, with ten people at each.", target: "There are forty committee members.", twin: "There are fourteen committee members.", key: "forty", cue: 'Teens hit the END: four-TEEN. Tens hit the START: FOR-ty.', accepted: ["they're forty committee members"] },
+    { id: 5,  group: 'number', mission: "You are still in high school.", target: "I'm fifteen years old.", twin: "I'm fifty years old.", key: "fifteen", cue: 'Teens hit the END: fif-TEEN. Tens hit the START: FIF-ty.', accepted: [] },
+    { id: 6,  group: 'number', mission: "You have been alive for half a century.", target: "I'm fifty years old.", twin: "I'm fifteen years old.", key: "fifty", cue: 'Teens hit the END: fif-TEEN. Tens hit the START: FIF-ty.', accepted: [] },
+    { id: 7,  group: 'number', mission: "You fell asleep fast, before you reached twenty.", target: "I had to count sheep until I got to sixteen.", twin: "I had to count sheep until I got to sixty.", key: "sixteen", cue: 'Teens hit the END: six-TEEN. Tens hit the START: SIX-ty.', accepted: ["i have to count sheep until i got to sixteen"] },
+    { id: 8,  group: 'number', mission: "It took a long time. You counted well past twenty.", target: "I had to count sheep until I got to sixty.", twin: "I had to count sheep until I got to sixteen.", key: "sixty", cue: 'Teens hit the END: six-TEEN. Tens hit the START: SIX-ty.', accepted: ["i have to count sheep until i got to sixty"] },
+    { id: 9,  group: 'number', mission: "Good news for the caller: fewer than twenty people are ahead.", target: "You're number seventeen on the waiting list.", twin: "You're number seventy on the waiting list.", key: "seventeen", cue: 'Teens hit the END: seven-TEEN. Tens hit the START: SEV-en-ty.', accepted: ["your number seventeen on the waiting list"] },
+    { id: 10, group: 'number', mission: "Bad news for the caller: more than sixty people are ahead.", target: "You're number seventy on the waiting list.", twin: "You're number seventeen on the waiting list.", key: "seventy", cue: 'Teens hit the END: seven-TEEN. Tens hit the START: SEV-en-ty.', accepted: ["your number seventy on the waiting list"] },
+
+    // Pt. 2, slide 28 - can and can't
+    { id: 11, group: 'can', mission: "The choir is ready to perform.", target: "We can sing.", twin: "We can't sing.", key: "can", cue: 'Yes = quick "kin", hit the action. No = strong "CAN\'T", stop short.', accepted: [] },
+    { id: 12, group: 'can', mission: "Everyone in the choir has lost their voice.", target: "We can't sing.", twin: "We can sing.", key: "can't", cue: 'Yes = quick "kin", hit the action. No = strong "CAN\'T", stop short.', accepted: [] },
+    { id: 13, group: 'can', mission: "Her calendar is clear that day.", target: "She can go.", twin: "She can't go.", key: "can", cue: 'Yes = quick "kin", hit the action. No = strong "CAN\'T", stop short.', accepted: [] },
+    { id: 14, group: 'can', mission: "Her calendar is full that day.", target: "She can't go.", twin: "She can go.", key: "can't", cue: 'Yes = quick "kin", hit the action. No = strong "CAN\'T", stop short.', accepted: [] },
+    { id: 15, group: 'can', mission: "Cheer on a teammate.", target: "You can do it.", twin: "You can't do it.", key: "can", cue: 'Yes = quick "kin", hit the action. No = strong "CAN\'T", stop short.', accepted: [] },
+    { id: 16, group: 'can', mission: "Warn someone: this is not allowed.", target: "You can't do it.", twin: "You can do it.", key: "can't", cue: 'Yes = quick "kin", hit the action. No = strong "CAN\'T", stop short.', accepted: [] },
+    { id: 17, group: 'can', mission: "The meeting just ended.", target: "We can leave now.", twin: "We can't leave now.", key: "can", cue: 'Yes = quick "kin", hit the action. No = strong "CAN\'T", stop short.', accepted: [] },
+    { id: 18, group: 'can', mission: "The meeting still has an hour to go.", target: "We can't leave now.", twin: "We can leave now.", key: "can't", cue: 'Yes = quick "kin", hit the action. No = strong "CAN\'T", stop short.', accepted: [] },
+
+    // Pt. 1, slide 22 - one thing or two words
+    { id: 19, group: 'compound', mission: "Say where film photos are made.", target: "The photographer develops film in a darkroom.", twin: "Put a lamp in the corner. It's a dark room.", key: "darkroom", cue: 'One thing: DARK-room. Two words: dark ROOM.', accepted: ["the photographer develops films in a dark room", "the photographer developed film in a dark room"] },
+    { id: 20, group: 'compound', mission: "This space needs more light.", target: "Put a lamp in the corner. It's a dark room.", twin: "The photographer develops film in a darkroom.", key: "dark room", cue: 'One thing: DARK-room. Two words: dark ROOM.', accepted: ["put the lamp in the corner it's a dark room", "put a lamp in the corner is a dark room"] },
+    { id: 21, group: 'compound', mission: "Class is in session. Describe it.", target: "The teacher is writing on the blackboard.", twin: "Read the sign on the black board.", key: "blackboard", cue: 'One thing: BLACK-board. Two words: black BOARD.', accepted: ["the teacher is writing on the black board"] },
+    { id: 22, group: 'compound', mission: "Point someone to a notice on a board painted black.", target: "Read the sign on the black board.", twin: "The teacher is writing on the blackboard.", key: "black board", cue: 'One thing: BLACK-board. Two words: black BOARD.', accepted: ["read the signs on the black board"] },
+    { id: 23, group: 'compound', mission: "Vegetables are growing under glass.", target: "The farmer is growing tomatoes in the greenhouse.", twin: "Mrs. Johnson lives in the green house.", key: "greenhouse", cue: 'One thing: GREEN-house. Two words: green HOUSE.', accepted: ["the farmer is growing tomatoes in a greenhouse", "the farmer is growing tomato in the greenhouse"] },
+    { id: 24, group: 'compound', mission: "Tell the courier which home is hers, by its color.", target: "Mrs. Johnson lives in the green house.", twin: "The farmer is growing tomatoes in the greenhouse.", key: "green house", cue: 'One thing: GREEN-house. Two words: green HOUSE.', accepted: ["mrs johnson lives in a green house", "miss johnson lives in the green house", "mrs johnston lives in the green house", "ms johnson lives in the green house"] },
+    { id: 25, group: 'compound', mission: "You are a new customer at the bank.", target: "I'd like to open two checking accounts.", twin: "I'm checking accounts at the office.", key: "checking accounts", cue: 'Bank product: CHECK-ing accounts. The task: checking ac-COUNTS.', accepted: ["i'd like to open 2 checking account", "i like to open two checking accounts"] },
+    { id: 26, group: 'compound', mission: "A coworker asks what you are working on.", target: "I'm checking accounts at the office.", twin: "I'd like to open two checking accounts.", key: "checking accounts", cue: 'Bank product: CHECK-ing accounts. The task: checking ac-COUNTS.', accepted: ["i'm checking accounts in the office"] },
+    { id: 27, group: 'compound', mission: "Describe a performer's face on stage.", target: "The actress wears a lot of make-up.", twin: "We need to make up a new list.", key: "make-up", cue: 'The thing: MAKE-up. The action: make UP.', accepted: ["the actress wear a lot of makeup"] },
+    { id: 28, group: 'compound', mission: "The old list is out of date.", target: "We need to make up a new list.", twin: "The actress wears a lot of make-up.", key: "make up", cue: 'The thing: MAKE-up. The action: make UP.', accepted: ["we need to make up the new list", "we need to make up a nice list"] },
+    { id: 29, group: 'compound', mission: "The plane is about to leave the runway.", target: "Prepare for take-off.", twin: "Please take off your shoes.", key: "take-off", cue: 'The thing: TAKE-off. The action: take OFF.', accepted: ["prepare for take off"] },
+    { id: 30, group: 'compound', mission: "A guest is about to step on a clean carpet.", target: "Please take off your shoes.", twin: "Prepare for take-off.", key: "take off", cue: 'The thing: TAKE-off. The action: take OFF.', accepted: ["please take off your shoe"] },
+    { id: 31, group: 'compound', mission: "Someone's words were hurtful.", target: "That insult was a real put-down.", twin: "Put down the chair in the corner.", key: "put-down", cue: 'The thing: PUT-down. The action: put DOWN.', accepted: ["that insult was a real put down", "that insult was a real putdown"] },
+    { id: 32, group: 'compound', mission: "Tell a helper where the furniture goes.", target: "Put down the chair in the corner.", twin: "That insult was a real put-down.", key: "Put down", cue: 'The thing: PUT-down. The action: put DOWN.', accepted: ["put down the chair in a corner", "put down the chairs in the corner"] },
+
+    // Pt. 2, slide 32 - him or them
+    { id: 33, group: 'himthem', mission: "One man needs the disk.", target: "Give him the disk.", twin: "Give them the disk.", key: "him", cue: 'One man: "giv-im". A group: "giv-em".', accepted: ["give him the desk", "give him a disk"] },
+    { id: 34, group: 'himthem', mission: "The whole team needs the disk.", target: "Give them the disk.", twin: "Give him the disk.", key: "them", cue: 'One man: "giv-im". A group: "giv-em".', accepted: ["give them the desk", "give them a disk"] },
+    { id: 35, group: 'himthem', mission: "Your client, a man, should know you phoned.", target: "Tell him I called.", twin: "Tell them I called.", key: "him", cue: 'One man: "tell-im". A group: "tell-em".', accepted: ["tell him i call"] },
+    { id: 36, group: 'himthem', mission: "Both parents should know you phoned.", target: "Tell them I called.", twin: "Tell him I called.", key: "them", cue: 'One man: "tell-im". A group: "tell-em".', accepted: ["tell them i call"] },
+    { id: 37, group: 'himthem', mission: "Invite one man to your place.", target: "Ask him to come over.", twin: "Ask them to come over.", key: "him", cue: 'One man: "ask-im". A group: "ask-em".', accepted: [] },
+    { id: 38, group: 'himthem', mission: "Invite the neighbors to your place.", target: "Ask them to come over.", twin: "Ask him to come over.", key: "them", cue: 'One man: "ask-im". A group: "ask-em".', accepted: [] },
+    { id: 39, group: 'himthem', mission: "One man has been trying to get a word in.", target: "Let him speak.", twin: "Let them speak.", key: "him", cue: 'One man: "led-im". A group: "led-em".', accepted: [] },
+    { id: 40, group: 'himthem', mission: "Two witnesses have been trying to get a word in.", target: "Let them speak.", twin: "Let him speak.", key: "them", cue: 'One man: "led-im". A group: "led-em".', accepted: [] },
+
+    // Pt. 1, slide 26 - same spelling, different beat (no twin: the trainee works out both beats)
+    { id: 41, group: 'shift', words: ["present", "present"], target: "He'd like to present you with this present.", cue: 'to pre-SENT (give), then a PRES-ent (gift)', accepted: ["he like to present you with this present", "you'd like to present you with this present"] },
+    { id: 42, group: 'shift', words: ["projects", "project"], target: "He projects that the project will be finished by June.", cue: 'he pro-JECTS (predicts), then the PROJ-ect (work)', accepted: ["he projects the project will be finished by june", "he projected that the project will be finished by june"] },
+    { id: 43, group: 'shift', words: ["conflict", "conflicts"], target: "The conflict in the region conflicts with international diplomacy.", cue: 'the CON-flict (fight), then it con-FLICTS (clashes)', accepted: ["the conflict in the region conflict with international diplomacy"] },
+    { id: 44, group: 'shift', words: ["progress", "progress"], target: "We need to progress making progress.", cue: 'to pro-GRESS (move ahead), then PROG-ress (results)', accepted: [] },
+    { id: 45, group: 'shift', words: ["Records", "recorded"], target: "Records show that they recorded the CD last Thursday.", cue: 'the REC-ords (files), then they re-CORD-ed (taped)', accepted: ["record shows that they recorded the cd last thursday", "records show they recorded the cd last thursday", "record show that they recorded the cd last thursday"] },
+    { id: 46, group: 'shift', words: ["object", "object"], target: "The object of the exercise is to object to the leader.", cue: 'the OB-ject (goal), then to ob-JECT (disagree)', accepted: ["the objective of the exercise is to object to the leader"] }
+  ],
+
+  /* ---------- LEVEL 3: PRODUCE  (build, relax or recall the full line yourself) ---------- */
+  stage3Sentences: [
+    // Pt. 2, slides 42, 44, 46 - BUILD the past ending
+    { id: 1,  group: 'ed', base: "develop", clue: "it already happened", key: "developed", target: "He developed a plan for success.", cue: 'End on a quick T: "develop-t"', accepted: [] },
+    { id: 2,  group: 'ed', base: "laugh", clue: "it already happened", key: "laughed", target: "She laughed at the joke.", cue: 'End on a quick T: "laf-t"', accepted: ["she laughed at a joke"] },
+    { id: 3,  group: 'ed', base: "thank", clue: "it already happened", key: "thanked", target: "They thanked me for the gift.", cue: 'End on a quick T: "thank-t"', accepted: [] },
+    { id: 4,  group: 'ed', base: "cross", clue: "it already happened", key: "crossed", target: "He crossed it off the list.", cue: 'End on a quick T: "cross-t"', accepted: ["he crossed off the list", "he crossed it off his list"] },
+    { id: 5,  group: 'ed', base: "cash", clue: "it already happened", key: "cashed", target: "They already cashed the check.", cue: 'End on a quick T: "cash-t"', accepted: ["they already cashed the cheque", "they already cashed a check"] },
+    { id: 6,  group: 'ed', base: "pitch", clue: "it already happened", key: "pitched", target: "I pitched the idea to my boss.", cue: 'End on a quick T: "pitch-t"', accepted: [] },
+    { id: 7,  group: 'ed', base: "rob", clue: "it already happened", key: "robbed", target: "That's the man that robbed the bank!", cue: 'End on a soft D: "rob-d"', accepted: ["that's the man who robbed the bank"] },
+    { id: 8,  group: 'ed', base: "bang", clue: "it already happened", key: "banged", target: "She banged the book down.", cue: 'End on a soft D: "bang-d"', accepted: [] },
+    { id: 9,  group: 'ed', base: "bag", clue: "it already happened", key: "bagged", target: "He bagged the groceries.", cue: 'End on a soft D: "bag-d"', accepted: ["he bagged the grocery"] },
+    { id: 10, group: 'ed', base: "manage", clue: "it already happened", key: "managed", target: "They managed the account well.", cue: 'End on a soft D: "manij-d"', accepted: ["they managed the accounts well"] },
+    { id: 11, group: 'ed', base: "call", clue: "it already happened", key: "called", target: "He called me from his business trip.", cue: 'End on a soft D: "call-d"', accepted: [] },
+    { id: 12, group: 'ed', base: "charm", clue: "it already happened", key: "charmed", target: "She charmed him with her beautiful voice.", cue: 'End on a soft D: "charm-d"', accepted: [] },
+    { id: 13, group: 'ed', base: "devote", clue: "describe him with this word", key: "devoted", target: "He's a devoted employee.", cue: 'Add a full beat: "de-VO-tid"', accepted: [] },
+    { id: 14, group: 'ed', base: "greet", clue: "it already happened", key: "greeted", target: "They greeted me at the airport.", cue: 'Add a full beat: "GREE-tid"', accepted: [] },
+    { id: 15, group: 'ed', base: "accept", clue: "it already happened", key: "accepted", target: "I accepted the offer.", cue: 'Add a full beat: "ak-SEP-tid"', accepted: ["i accepted the offers"] },
+    { id: 16, group: 'ed', base: "decide", clue: "it already happened", key: "decided", target: "She decided to apply for the position.", cue: 'Add a full beat: "de-SI-did"', accepted: [] },
+    { id: 17, group: 'ed', base: "provide", clue: "it already happened", key: "provided", target: "They provided the necessary information.", cue: 'Add a full beat: "pro-VI-did"', accepted: [] },
+    { id: 18, group: 'ed', base: "attend", clue: "it already happened", key: "attended", target: "He attended the conference.", cue: 'Add a full beat: "a-TEN-did"', accepted: ["he attended a conference"] },
+
+    // Pt. 2, slides 36, 38, 40 - BUILD the S ending
+    { id: 19, group: 's', base: "laugh", clue: "he does it often", key: "laughs", target: "He laughs loudly.", cue: 'End on a sharp S: "laf-s"', accepted: ["he laughs loud"] },
+    { id: 20, group: 's', base: "bike", clue: "more than one", key: "bikes", target: "There are two bikes in the driveway.", cue: 'End on a sharp S: "bike-s"', accepted: [] },
+    { id: 21, group: 's', base: "cap", clue: "more than one", key: "caps", target: "Where are the baseball caps?", cue: 'End on a sharp S: "cap-s"', accepted: [] },
+    { id: 22, group: 's', base: "cart", clue: "more than one", key: "carts", target: "Roll the carts down the hall.", cue: 'End on a sharp S: "cart-s"', accepted: ["roll the carts down the hole"] },
+    { id: 23, group: 's', base: "month", clue: "more than one", key: "months", target: "I've lived here for three months.", cue: 'End on a sharp S: "month-s"', accepted: ["i lived here for three months", "i've lived here for 3 months"] },
+    { id: 24, group: 's', base: "cab", clue: "more than one", key: "cabs", target: "We took four different cabs.", cue: 'End on a buzzing Z: "cab-z"', accepted: ["we took for different cabs"] },
+    { id: 25, group: 's', base: "seed", clue: "more than one", key: "seeds", target: "They planted seeds in the garden.", cue: 'End on a buzzing Z: "seed-z"', accepted: [] },
+    { id: 26, group: 's', base: "bug", clue: "he does it often", key: "bugs", target: "He really bugs me!", cue: 'End on a buzzing Z: "bug-z"', accepted: [] },
+    { id: 27, group: 's', base: "half", clue: "more than one", key: "halves", target: "There are always two halves.", cue: 'F turns to V, then buzz: "hav-z"', accepted: ["they're always two halves"] },
+    { id: 28, group: 's', base: "Time", clue: "the famous newspaper", key: "Times", target: "I like to read the New York Times.", cue: 'End on a buzzing Z: "time-z"', accepted: [] },
+    { id: 29, group: 's', base: "class", clue: "more than one", key: "Classes", target: "Classes begin next week.", cue: 'Add a full beat: "CLASS-iz"', accepted: ["classes begins next week"] },
+    { id: 30, group: 's', base: "lunch", clue: "more than one", key: "lunches", target: "How many lunches have you brought here?", cue: 'Add a full beat: "LUNCH-iz"', accepted: ["how many lunches have you bought here"] },
+    { id: 31, group: 's', base: "wash", clue: "he does it often", key: "washes", target: "He washes the dishes every evening.", cue: 'Add a full beat: "WASH-iz"', accepted: [] },
+    { id: 32, group: 's', base: "garage", clue: "more than one", key: "garages", target: "There are two garages near the office.", cue: 'Add a full beat: "ga-RAZH-iz"', accepted: [] },
+    { id: 33, group: 's', base: "language", clue: "more than one", key: "languages", target: "She speaks four languages.", cue: 'Add a full beat: "LANG-gwi-jiz"', accepted: ["she speaks for languages"] },
+
+    // Pt. 1, slide 30 and Pt. 2, slide 17 - RELAX the careful version
+    { id: 34, group: 'talk', full: "Do you want to come over?", target: "Do you wanna come over?", cue: 'Say it as one beat: "wanna"', accepted: ["you wanna come over"] },
+    { id: 35, group: 'talk', full: "Are you going to leave early?", target: "Are you gunna leave early?", say: "Are you gonna leave early?", cue: 'Squeeze "going to" into "gunna"', accepted: ["are you gonna leave early"] },
+    { id: 36, group: 'talk', full: "Can you help me out?", target: "Kenya help me out?", say: "Can ya help me out?", cue: 'Squeeze "can you" into "kenya"', accepted: ["can you help me out", "can ya help me out"] },
+    { id: 37, group: 'talk', full: "I don't know.", target: "I dunno.", cue: 'Squeeze "don\'t know" into "dunno"', accepted: ["i don't know", "i do not know"] },
+    { id: 38, group: 'talk', full: "What do you think about the project?", target: "Whadaya think about the project?", say: "Whaddaya think about the project?", cue: 'Squeeze "what do you" into "whadaya"', accepted: ["what do you think about the project", "what do you think of the project", "what you think about the project"] },
+    { id: 39, group: 'talk', full: "What are you wearing to the party?", target: "Whadarya wearing to the party?", say: "What are ya wearing to the party?", cue: 'Squeeze "what are you" into "whadarya"', accepted: ["what are you wearing to the party", "what you wearing to the party", "what do you wearing to the party"] },
+    { id: 40, group: 'talk', full: "I got to go.", target: "I gotta go.", cue: 'Say it as one beat: "gotta"', accepted: ["i got to go", "i've got to go", "gotta go"] },
+    { id: 41, group: 'talk', full: "He has to go.", target: "He hasta go.", say: "He has to go.", cue: 'Squeeze "has to" into "hasta"', accepted: ["he has to go"] },
+    { id: 42, group: 'talk', full: "We have to go.", target: "We hafta go.", say: "We have to go.", cue: 'Squeeze "have to" into "hafta"', accepted: ["we have to go"] },
+    { id: 43, group: 'talk', full: "Can't you stay longer?", target: "Cancha stay longer?", say: "Can't cha stay longer?", cue: 'Squeeze "can\'t you" into "cancha"', accepted: ["can't you stay longer", "can you stay longer", "can't ya stay longer"] },
+    { id: 44, group: 'talk', full: "Don't you", target: "Don'tcha", say: "Don't cha", cue: 'Blend T and Y into CH: "don\'t-cha"', accepted: ["don't you", "don't ya", "doncha"] },
+    { id: 45, group: 'talk', full: "Won't you", target: "Won'tcha", say: "Won't cha", cue: 'Blend T and Y into CH: "won\'t-cha"', accepted: ["won't you", "won't ya", "want you", "wontcha"] },
+
+    // Pt. 2, slide 30 - RECALL lines with a dropped H
+    { id: 46, group: 'h', key: "he", target: "Was he on time?", cue: 'Drop the H: "wuz-ee on time"', accepted: ["was it on time", "was he on time"] },
+    { id: 47, group: 'h', key: "he", target: "Would he be free tonight?", cue: 'Drop the H: "wood-ee be free"', accepted: [] },
+    { id: 48, group: 'h', key: "he", target: "Can he speak Russian?", cue: 'Drop the H: "can-ee speak"', accepted: [] },
+    { id: 49, group: 'h', key: "he", target: "Tell me if he calls.", cue: 'Drop the H: "if-ee calls"', accepted: ["tell me if he call"] },
+    { id: 50, group: 'h', key: "him", target: "Please give him the message.", cue: 'Drop the H: "giv-im the message"', accepted: ["please give him a message"] },
+    { id: 51, group: 'h', key: "him", target: "Let him know I'm thinking of him.", cue: 'Drop both H sounds: "led-im... uv-im"', accepted: ["let him know i'm thinking about him"] },
+    { id: 52, group: 'h', key: "him", target: "Ask him to bring the CDs.", cue: 'Drop the H: "ask-im to bring"', accepted: ["ask him to bring the cd", "ask him to bring the seeds"] },
+    { id: 53, group: 'h', key: "him", target: "Remind him to set the alarm.", cue: 'Drop the H: "remind-im to set"', accepted: ["remind him to set an alarm"] },
+    { id: 54, group: 'h', key: "her", target: "What's her phone number?", cue: 'Drop the H: "whuts-er phone number"', accepted: [] },
+    { id: 55, group: 'h', key: "her", target: "Where's her office?", cue: 'Drop the H: "wherz-er office"', accepted: [] },
+
+    // Pt. 2, slide 34 - RECALL lines with a quick "and"
+    { id: 56, group: 'and', key: "cream and sugar", target: "I like coffee with cream and sugar.", cue: 'Shrink the "and": "cream-in-sugar"', accepted: ["i like my coffee with cream and sugar"] },
+    { id: 57, group: 'and', key: "back and forth", target: "She flies back and forth between Boston and DC.", cue: 'Shrink the "and": "back-in-forth"', accepted: ["she flies back and forth between boston and washington dc", "she flies back and forth from boston and dc"] },
+    { id: 58, group: 'and', key: "rich and famous", target: "Someday you'll be rich and famous.", cue: 'Shrink the "and": "rich-in-famous"', accepted: ["some day you'll be rich and famous", "someday you be rich and famous"] },
+    { id: 59, group: 'and', key: "now and then", target: "I go to the movies every now and then.", cue: 'Shrink the "and": "now-in-then"', accepted: ["i go to the movie every now and then"] },
+    { id: 60, group: 'and', key: "boys and girls", target: "The ski club is for boys and girls.", cue: 'Shrink the "and": "boyz-in-girlz"', accepted: ["the ski club is for boy and girls"] },
+
+    // Pt. 2, slides 4, 8, 9, 10, 12, 14 - RECALL lines with a tricky T
+    { id: 61, group: 't', key: "respects", target: "He respects his superiors.", cue: 'Skip the T: "respeks"', accepted: ["he respects his superior"] },
+    { id: 62, group: 't', key: "experiments", target: "She conducts experiments.", cue: 'Skip the Ts: "conduks experimens"', accepted: ["she conduct experiments"] },
+    { id: 63, group: 't', key: "tests", target: "He runs tests at the tech center.", cue: 'Skip the last T: "tess"', accepted: ["he runs tests at the tech centre", "he runs test at the tech center"] },
+    { id: 64, group: 't', key: "acts", target: "She acts responsibly.", cue: 'Skip the T: "aks"', accepted: ["she act responsibly"] },
+    { id: 65, group: 't', key: "lifts", target: "The space shuttle lifts off at noon.", cue: 'Skip the T: "lifs-off"', accepted: ["the space shuttle lift off at noon"] },
+    { id: 66, group: 't', key: "lists", target: "I have four lists of chores.", cue: 'Skip the T: "liss"', accepted: ["i have four list of chores", "i have for lists of chores"] },
+    { id: 67, group: 't', key: "water", target: "May I have a glass of water?", cue: 'Tap it like a quick D: "wah-der"', accepted: [] },
+    { id: 68, group: 't', key: "liter", target: "Buy a liter of Coke.", cue: 'Tap it like a quick D: "lee-der"', accepted: ["buy a litre of coke", "by a liter of coke", "buy a leader of coke"] },
+    { id: 69, group: 't', key: "hotter", target: "It's hotter in Mexico than in Canada.", cue: 'Tap it like a quick D: "hah-der"', accepted: ["it's hotter in mexico than canada"] },
+    { id: 70, group: 't', key: "metal", target: "The beam is made of metal.", cue: 'Tap it like a quick D: "med-dle"', accepted: ["the beam is made of medal"] },
+    { id: 71, group: 't', key: "pretty", target: "That's a pretty ring.", cue: 'Tap it like a quick D: "prid-dee"', accepted: [] },
+    { id: 72, group: 't', key: "Atoms", target: "Atoms are electrically charged.", cue: 'Tap it like a quick D: "ad-dums"', accepted: ["adams are electrically charged", "atoms are electronically charged"] },
+    { id: 73, group: 't', key: "better", target: "You did a better job.", cue: 'Tap it like a quick D: "bed-der"', accepted: [] },
+    { id: 74, group: 't', key: "heated", target: "It's a heated swimming pool.", cue: 'Tap it like a quick D: "hee-did"', accepted: [] },
+    { id: 75, group: 't', key: "beautiful", target: "She has a beautiful smile.", cue: 'Tap it like a quick D: "byoo-di-ful"', accepted: ["she's a beautiful smile"] },
+    { id: 76, group: 't', key: "ate it", target: "I ate it!", cue: 'Tap and link: "ay-dit"', accepted: ["i 8 it", "i hate it"] },
+    { id: 77, group: 't', key: "parted", target: "They parted ways.", cue: 'Tap it like a quick D: "par-did"', accepted: ["they parted way"] },
+    { id: 78, group: 't', key: "Carter", target: "Do you know Mr. Carter?", cue: 'Tap it like a quick D: "car-der"', accepted: [] },
+    { id: 79, group: 't', key: "hearted", target: "She's a hard-hearted woman.", cue: 'Tap it like a quick D: "har-did"', accepted: ["she's a hard hearted women"] },
+    { id: 80, group: 't', key: "forty", target: "There are forty engineers at the plant.", cue: 'Tap it like a quick D: "for-dee"', accepted: ["they're forty engineers at the plant"] },
+    { id: 81, group: 't', key: "bottle", target: "I'd like a bottle of beer.", cue: 'Tap it like a quick D: "bah-dle"', accepted: ["i like a bottle of beer"] },
+    { id: 82, group: 't', key: "cattle", target: "The rancher raises cattle.", cue: 'Tap it like a quick D: "cad-dle"', accepted: ["the ranchers raise cattle"] },
+    { id: 83, group: 't', key: "prattles", target: "The car prattles when the engine starts.", cue: 'Tap it like a quick D: "prad-dles"', accepted: ["the car rattles when the engine starts", "the car prattle when the engine starts"] },
+    { id: 84, group: 't', key: "Little by little", target: "Little by little you'll get there!", cue: 'Tap it like a quick D: "lid-dle"', accepted: ["little by little you get there"] },
+    { id: 85, group: 't', key: "It'll", target: "It'll all work out.", cue: 'Tap it like a quick D: "id-dle"', accepted: ["it all work out", "it will all work out"] },
+    { id: 86, group: 't', key: "Fountain", target: "Fountain pens are old-fashioned.", cue: 'Swallow the T: "foun-(t)n"', accepted: ["fountain pens are old fashion"] },
+    { id: 87, group: 't', key: "mountain", target: "She's a mountain climber.", cue: 'Swallow the T: "moun-(t)n"', accepted: ["she's a mountain climb"] },
+    { id: 88, group: 't', key: "Clinton", target: "President Clinton will always be remembered.", cue: 'Swallow the T: "clin-(t)n"', accepted: ["president clinton will always be remember"] },
+    { id: 89, group: 't', key: "sentence", target: "A complete sentence needs a subject and a verb.", cue: 'Swallow the T: "sen-(t)nce"', accepted: ["a complete sentence needs a subject and verb"] },
+    { id: 90, group: 't', key: "What's", target: "What's up?", cue: 'Cut the T short: "wuh(t)s-up"', accepted: ["wassup", "whats up"] },
+    { id: 91, group: 't', key: "It's", target: "It's a boy!", cue: 'Cut the T short: "i(t)s-a"', accepted: [] },
+    { id: 92, group: 't', key: "regrets", target: "She regrets her decision.", cue: 'Cut the T short: "regre(t)s"', accepted: ["she regrets the decision"] },
+    { id: 93, group: 't', key: "habits", target: "He has good study habits.", cue: 'Cut the T short: "habi(t)s"', accepted: ["he has a good study habits"] },
+    { id: 94, group: 't', key: "That's", target: "That's a good idea.", cue: 'Cut the T short: "tha(t)s-a"', accepted: [] },
+    { id: 95, group: 't', key: "forgets", target: "He always forgets his wallet.", cue: 'Cut the T short: "forge(t)s"', accepted: ["he always forget his wallet"] },
+    { id: 96, group: 't', key: "cats", target: "They have two cats and three dogs.", cue: 'Cut the T short: "ca(t)s"', accepted: [] },
+    { id: 97, group: 't', key: "hits", target: "He hits a home run every game.", cue: 'Cut the T short: "hi(t)s"', accepted: ["he hits a homerun every game", "he hit a home run every game"] },
+
+    // Pt. 2, slides 19 and 21 - RECALL lines with X
+    { id: 98,  group: 'x', key: "explore", target: "Let's explore the canyon.", cue: 'Sharp KS: "eks-PLORE"', accepted: ["let's explore the canyons"] },
+    { id: 99,  group: 'x', key: "excellent", target: "You did an excellent job.", cue: 'Sharp KS: "EK-sellent"', accepted: [] },
+    { id: 100, group: 'x', key: "expert", target: "He's an expert in his field.", cue: 'Sharp KS: "EKS-pert"', accepted: ["he's an expert in this field"] },
+    { id: 101, group: 'x', key: "extradited", target: "The suspect will be extradited.", cue: 'Sharp KS: "EKS-tra-die-did"', accepted: ["the suspects will be extradited"] },
+    { id: 102, group: 'x', key: "exciting", target: "That's exciting news!", cue: 'Sharp KS: "ek-SY-ding"', accepted: ["that's an exciting news"] },
+    { id: 103, group: 'x', key: "exclaimed", target: "\"Wow!\" he exclaimed.", cue: 'Sharp KS: "eks-CLAIMD"', accepted: ["wow he exclaim", "while he exclaimed"] },
+    { id: 104, group: 'x', key: "exam", target: "He studied hard and passed the exam.", cue: 'Buzzing GZ, like "eggs": "eg-ZAM"', accepted: ["he studied hard and pass the exam", "he study hard and passed the exam"] },
+    { id: 105, group: 'x', key: "exhibited", target: "She exhibited strange and unusual behavior.", cue: 'Buzzing GZ, silent H: "eg-ZIB-i-did"', accepted: [] },
+    { id: 106, group: 'x', key: "exist", target: "Dinosaurs no longer exist.", cue: 'Buzzing GZ, like "eggs": "eg-ZIST"', accepted: ["dinosaur no longer exist", "dinosaurs no longer exists", "dinosaur no longer exists"] },
+    { id: 107, group: 'x', key: "exit", target: "Be careful getting off the exit ramp.", cue: 'Buzzing GZ, like "eggs": "EG-zit"', accepted: ["be careful getting off the exit ram"] },
+    { id: 108, group: 'x', key: "example", target: "The father set a good example for his son.", cue: 'Buzzing GZ, like "eggs": "eg-ZAM-pul"', accepted: ["the father sets a good example for his son", "the father set a good example to his son"] },
+    { id: 109, group: 'x', key: "Exhaust", target: "Exhaust fumes are a big cause of pollution.", cue: 'Buzzing GZ, silent H: "eg-ZOST"', accepted: ["exhaust fumes are the big cause of pollution"] },
+
+    // Pt. 2, slides 24 and 26 - RECALL lines with a hidden glide
+    { id: 110, group: 'glide', key: "request", target: "I'd like to make a request.", cue: 'Slip in a W: "re-KWEST"', accepted: ["i like to make a request"] },
+    { id: 111, group: 'glide', key: "question", target: "I have a question.", cue: 'Slip in a W: "KWES-chun"', accepted: [] },
+    { id: 112, group: 'glide', key: "language", target: "What's your first language?", cue: 'Slip in a W: "LANG-gwij"', accepted: ["what's your 1st language"] },
+    { id: 113, group: 'glide', key: "usually", target: "I usually arrive on time. It's unusual for me to be late.", cue: 'Slip in a W: "YU-zhu-wully... un-YU-zhu-wul"', accepted: ["i usually arrive on time it's unusual for me to be late", "i usually arrived on time it's unusual for me to be late"] },
+    { id: 114, group: 'glide', key: "liquid", target: "Handle liquid nitrogen with caution.", cue: 'Slip in a W: "LIK-wid"', accepted: ["handle the liquid nitrogen with caution"] },
+    { id: 115, group: 'glide', key: "casual", target: "It'll be a casual meeting.", cue: 'Slip in a W: "KA-zhu-wul"', accepted: ["it will be a casual meeting"] },
+    { id: 116, group: 'glide', key: "union", target: "We're members of the automotive union.", cue: 'Slip in a Y: "YOON-yun"', accepted: ["we are member of the automotive union"] },
+    { id: 117, group: 'glide', key: "circulate", target: "Please circulate the memo.", cue: 'Slip in a Y: "SER-kyu-late"', accepted: ["please circulate the memos"] },
+    { id: 118, group: 'glide', key: "security", target: "Airport security is tight.", cue: 'Slip in a Y: "se-KYUR-i-tee"', accepted: ["airport securities tight", "airport's security is tight"] },
+    { id: 119, group: 'glide', key: "fabulous", target: "He's a fabulous cook.", cue: 'Slip in a Y: "FAB-yu-lus"', accepted: ["he's a fabulous coke"] },
+    { id: 120, group: 'glide', key: "ambulance", target: "Call an ambulance!", cue: 'Slip in a Y: "AM-byu-lance"', accepted: ["call the ambulance"] },
+    { id: 121, group: 'glide', key: "confused", target: "I'm confused.", cue: 'Slip in a Y: "con-FYUZD"', accepted: ["i am confused"] },
+    { id: 122, group: 'glide', key: "peculiar", target: "My project manager is a peculiar person.", cue: 'Slip in two Ys: "pe-KYUL-yer"', accepted: ["my project managers a peculiar person"] }
+  ]
+};
+
+/* =====================================================================
+   3) LEVEL INFO - names, goals and colors of the 3 levels
+   ===================================================================== */
+const LEVELS = [
+  { data: 'stage1Linking', name: 'ECHO', color: 'var(--teal)',
+    goal: 'Flow. Copy the rhythm and glide from word to word.',
+    steps: ['The full line and the tip are on screen.', 'Listen first, then say it in one smooth breath.', 'Bridges under the words show where to join them.'] },
+  { data: 'stage2Contrasts', name: 'DECIDE', color: 'var(--yellow)',
+    goal: 'Meaning. Work out which line fits, then make it unmistakable.',
+    steps: ['Read the situation and compare two look-alike lines.', 'Say ONLY the line that fits. No clicking an answer.', 'Some lines hide one word with two beats. Find both beats.'] },
+  { data: 'stage3Sentences', name: 'PRODUCE', color: 'var(--orange)',
+    goal: 'Independence. Build the line yourself, with no script to read.',
+    steps: ['BUILD: add the right ending to the word shown.', 'RELAX: turn careful English into everyday speech.', 'RECALL: hear the line, then say it back from memory.'] }
+];
+
+/* What each kind of drill asks the trainee to do.
+   "mode" decides how the line is shown. "hideCue" keeps the tip secret until the first try. */
+const DRILLS = {
+  flow:     { mode: 'read',   name: 'LINK IT',        text: 'Say the whole line without gaps.' },
+  the:      { mode: 'read',   name: 'LINK "THE"',     text: 'Quick or long? Follow the tip.' },
+  inside:   { mode: 'read',   name: 'GLIDE INSIDE',   text: 'Slide through the middle of the word.' },
+  same:     { mode: 'read',   name: 'SHARE THE SOUND', text: 'Two words meet on one sound. Say it once.' },
+  trim:     { mode: 'read',   name: 'TRIM IT',        text: 'One syllable disappears.' },
+  soft:     { mode: 'read',   name: 'SOFTEN IT',      text: 'Relax the T.' },
+  number:   { mode: 'pair',   name: 'WHICH NUMBER?',  text: 'Say the line that fits.' },
+  can:      { mode: 'pair',   name: 'YES OR NO?',     text: 'Say the line that fits.' },
+  compound: { mode: 'pair',   name: 'WHICH MEANING?', text: 'Say the line that fits.' },
+  himthem:  { mode: 'pair',   name: 'ONE OR MANY?',   text: 'Say the line that fits.' },
+  shift:    { mode: 'beats',  name: 'FIND BOTH BEATS', text: 'Same root word, two different beats.', hideCue: 'Decide which part of each marked word is louder. Then say the line.' },
+  ed:       { mode: 'build',  name: 'BUILD IT',       text: 'Add the ending, then say the full line.', hideCue: 'Finish the word yourself. Make the ending easy to hear.' },
+  s:        { mode: 'build',  name: 'BUILD IT',       text: 'Add the ending, then say the full line.', hideCue: 'Finish the word yourself. Make the ending easy to hear.' },
+  talk:     { mode: 'relax',  name: 'RELAX IT',       text: 'Say this the everyday way.', hideCue: 'Which words melt together when people talk fast?' },
+  h:        { mode: 'recall', name: 'RECALL IT',      text: 'Press Listen, then say it from memory.' },
+  and:      { mode: 'recall', name: 'RECALL IT',      text: 'Press Listen, then say it from memory.' },
+  t:        { mode: 'recall', name: 'RECALL IT',      text: 'Press Listen, then say it from memory.' },
+  x:        { mode: 'recall', name: 'RECALL IT',      text: 'Press Listen, then say it from memory.' },
+  glide:    { mode: 'recall', name: 'RECALL IT',      text: 'Press Listen, then say it from memory.' }
+};
+
+/* =====================================================================
+   4) SMALL HELPERS
+   ===================================================================== */
+const $ = id => document.getElementById(id);          // shortcut to find an element
+const show = (id, on) => $(id).classList.toggle('hidden', !on);
+
+// Make an element with a class and some text (text is always safe, never HTML)
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+// Mix a list into a random order
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+// Save and load small notes in the browser (still works if the browser blocks saving)
+const memory = {};
+function load(key, fallback) {
+  if (key in memory) return memory[key];
+  try { const v = JSON.parse(localStorage.getItem('rhythm.' + key)); return v === null ? fallback : v; } catch (e) { return fallback; }
+}
+function save(key, value) {
+  memory[key] = value;
+  try { localStorage.setItem('rhythm.' + key, JSON.stringify(value)); } catch (e) { /* saving is optional */ }
+}
+
+/* Pixel lettering: each letter is 5 dots wide and 7 dots tall.
+   Every number is one row of dots written in binary (31 = all five dots on). */
+const FONT = {
+  A:[14,17,17,31,17,17,17], B:[30,17,17,30,17,17,30], C:[14,17,16,16,16,17,14], D:[30,17,17,17,17,17,30], E:[31,16,16,30,16,16,31],
+  F:[31,16,16,30,16,16,16], G:[14,17,16,23,17,17,14], H:[17,17,17,31,17,17,17], I:[31,4,4,4,4,4,31], J:[7,2,2,2,2,18,12],
+  K:[17,18,20,24,20,18,17], L:[16,16,16,16,16,16,31], M:[17,27,21,21,17,17,17], N:[17,25,21,19,17,17,17], O:[14,17,17,17,17,17,14],
+  P:[30,17,17,30,16,16,16], Q:[14,17,17,17,21,18,13], R:[30,17,17,30,20,18,17], S:[15,16,16,14,1,1,30], T:[31,4,4,4,4,4,4],
+  U:[17,17,17,17,17,17,14], V:[17,17,17,17,17,10,4], W:[17,17,17,21,21,27,17], X:[17,17,10,4,10,17,17], Y:[17,17,10,4,4,4,4],
+  Z:[31,1,2,4,8,16,31], 1:[4,12,4,4,4,4,14], 2:[14,17,1,6,8,16,31], 3:[30,1,1,14,1,1,30], '!':[4,4,4,4,4,0,4], ':':[0,4,0,0,4,0,0], ' ':[0,0,0,0,0,0,0]
+};
+function pixelText(svgId, text, color) {
+  let front = '';
+  [...text].forEach((ch, n) => (FONT[ch] || FONT[' ']).forEach((row, y) => {
+    for (let x = 0; x < 5; x++) if (row & (16 >> x)) front += `M${n * 6 + x} ${y}h1v1h-1z`;
+  }));
+  $(svgId).setAttribute('viewBox', `0 0 ${text.length * 6} 8`);
+  $(svgId).innerHTML = `<path fill="#4a51a8" transform="translate(.5 .7)" d="${front}"/><path style="fill:${color}" d="${front}"/>`;
+}
+
+/* =====================================================================
+   5) SOUND EFFECTS (8-bit beeps made with the Web Audio API)
+   ===================================================================== */
+let audio = null;                       // the browser's sound engine, started on the first click
+let volumeKnob = null;                  // one master volume, so Mute works instantly
+let muted = load('muted', false);
+
+function beep(notes, type = 'square', loud = 0.06) {   // notes = [[pitch, start, length], ...] in Hz and seconds
+  if (muted || game.micOpen) return;                   // never beep while the mic is listening
+  try {
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      volumeKnob = audio.createGain();
+      volumeKnob.connect(audio.destination);
+    }
+    if (audio.state === 'suspended') audio.resume();
+    volumeKnob.gain.value = 1;
+    notes.forEach(([pitch, start, length]) => {
+      const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + start;
+      osc.type = type; osc.frequency.value = pitch;
+      gain.gain.setValueAtTime(loud, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      osc.connect(gain).connect(volumeKnob);
+      osc.start(t); osc.stop(t + length);
+    });
+  } catch (e) { /* no sound available: the game still works */ }
+}
+const sfx = {
+  click:   () => beep([[420, 0, .05]], 'square', .03),
+  micOn:   () => beep([[660, 0, .06], [990, .06, .08]], 'square', .04),
+  correct: () => beep([[784, 0, .09], [1047, .08, .09], [1319, .16, .2]]),
+  wrong:   () => beep([[180, 0, .1], [140, .1, .16]], 'sawtooth', .045),
+  clear:   () => beep([[523, 0, .12], [659, .12, .12], [784, .24, .12], [1047, .36, .35]]),
+  victory: () => beep([[523, 0, .12], [523, .14, .12], [659, .28, .12], [784, .42, .12], [1047, .56, .18], [784, .76, .12], [1047, .9, .5]])
+};
+function silenceSfx() { if (volumeKnob) volumeKnob.gain.value = 0; }
+
+/* =====================================================================
+   6) LISTEN - the computer voice (SpeechSynthesis)
+   ===================================================================== */
+const voiceBox = window.speechSynthesis;
+let voiceWorks = !!(voiceBox && window.SpeechSynthesisUtterance);
+let voiceTicket = 0;                    // goes up each time, so old voices cannot interrupt new ones
+let voiceKeep = [];                     // keeps the voice lines alive (avoids a Chrome bug)
+
+function pickVoice() {
+  const voices = voiceBox.getVoices(), want = CONFIG.lang.toLowerCase();
+  const code = v => v.lang.replace('_', '-').toLowerCase();
+  const matches = voices.filter(v => code(v) === want);
+  return matches.find(v => /google|natural|online/i.test(v.name)) || matches[0] || voices.find(v => code(v).startsWith(want.slice(0, 2))) || null;
+}
+function stopVoice() {
+  voiceTicket++;
+  if (voiceBox) voiceBox.cancel();
+}
+// Read one or more lines aloud. onDone gets true (finished) or false (this device has no working voice).
+function sayAloud(lines, rate, onDone = () => {}) {
+  stopVoice();
+  if (!voiceWorks) return onDone(false);
+  const ticket = voiceTicket;
+  let started = false, finished = false;
+  const finish = ok => { if (ticket === voiceTicket && !finished) { finished = true; onDone(ok); } };
+  const voice = pickVoice();
+  voiceKeep = lines.map((text, i) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = CONFIG.lang; u.rate = rate;
+    if (voice) u.voice = voice;
+    u.onstart = () => { started = true; };
+    if (i === lines.length - 1) u.onend = () => finish(true);
+    u.onerror = e => { if (!['interrupted', 'canceled'].includes(e.error)) finish(false); };
+    return u;
+  });
+  // A tiny wait lets the browser finish cancelling the previous voice first
+  setTimeout(() => { if (ticket === voiceTicket) voiceKeep.forEach(u => voiceBox.speak(u)); }, 60);
+  setTimeout(() => { if (!started) { finish(false); if (ticket === voiceTicket) voiceBox.cancel(); } }, 5000);
+}
+if (voiceBox) voiceBox.getVoices();     // ask early, because browsers load voices slowly
+
+/* =====================================================================
+   7) SPEAK - the microphone (SpeechRecognition)
+   ===================================================================== */
+const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;                         // the microphone session that is open right now (or null)
+
+/* Opens the mic. Calls onHeard(list of possible transcripts) or onProblem(error name) exactly once.
+   manyParts = true keeps listening through short pauses (for lines with two sentences or a comma). */
+function openMic({ manyParts, onOpen, onPartial, onHeard, onProblem }) {
+  const r = new Recognizer();
+  rec = r;
+  r.lang = CONFIG.lang; r.interimResults = true; r.maxAlternatives = 4; r.continuous = !!manyParts;
+  let results = [], error = null, quiet = null, limit = null;
+  const mine = () => rec === r;         // false once this session was cancelled
+
+  r.onstart = () => { if (mine()) { limit = setTimeout(() => r.stop(), CONFIG.maxListenMs); onOpen(); } };
+  r.onresult = e => {
+    if (!mine()) return;
+    results = Array.from(e.results);
+    onPartial(results.map(x => x[0].transcript).join(' '));
+    clearTimeout(quiet);
+    if (manyParts) quiet = setTimeout(() => r.stop(), 1600);  // stop after 1.6 seconds of silence
+  };
+  r.onerror = e => { error = e.error; };
+  r.onend = () => {
+    clearTimeout(quiet); clearTimeout(limit);
+    if (!mine()) return;
+    rec = null;
+    const joined = results.map(x => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+    if (joined) {
+      const heard = [joined];
+      if (results.length === 1) for (const alt of Array.from(results[0]).slice(1)) heard.push(alt.transcript.trim());
+      onHeard(heard);
+    } else onProblem(error || 'no-speech');
+  };
+  try { r.start(); } catch (e) { rec = null; onProblem('start-failed'); }
+}
+function closeMic() {                   // cancel the mic and ignore anything it heard
+  const old = rec;
+  rec = null;
+  if (old) try { old.abort(); } catch (e) { /* already closed */ }
+}
+const MIC_MESSAGES = {
+  'no-speech':           'I did not hear anything. Move closer to the mic and try again. (This did not use a try.)',
+  'not-allowed':         'The mic is blocked. Click the icon beside the web address, choose Allow, then try again.',
+  'service-not-allowed': 'This browser is blocking speech recognition. Try Chrome or Edge, or use Self-Check.',
+  'audio-capture':       'No microphone was found. Plug one in and try again, or use Self-Check.',
+  'network':             'Speech recognition could not go online. Check your connection, or use Self-Check.',
+  'other':               'The mic stopped early. Please try again. (This did not use a try.)'
+};
+const needsSelfCheck = error => ['not-allowed', 'service-not-allowed', 'audio-capture', 'network'].includes(error);
+
+/* =====================================================================
+   8) FAIR MATCHING - compares what was said with the target
+   ===================================================================== */
+const NUMBER_WORDS = { zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14,
+  fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19, twenty:20, thirty:30, forty:40, fourty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90 };
+// Different spellings of the same thing. The left side is changed into the right side.
+const SAME_AS = { cant:'can not', cannot:'can not', dont:'do not', wont:'will not', wanna:'want to', gonna:'going to', gunna:'going to', gotta:'got to', hafta:'have to', hasta:'has to',
+  dunno:'do not know', kenya:'can you', cancha:'can not you', cantcha:'can not you', dontcha:'do not you', wontcha:'will not you', whadaya:'what do you', whaddaya:'what do you', whatdaya:'what do you',
+  whadarya:'what are you', whatarya:'what are you', whatcha:'what are you', em:'them', im:'him', ya:'you', its:'it is', whats:'what is', thats:'that is', mister:'mr', missus:'mrs', misses:'mrs', doctor:'dr',
+  disc:'disk', colour:'color', favourite:'favorite', centre:'center', litre:'liter', cheque:'check', behaviour:'behavior', ok:'okay', um:'', uh:'' };
+
+function simplify(text) {
+  let t = text.toLowerCase().replace(/[\u2018\u2019\u02bc`]/g, "'").replace(/&/g, ' and ').replace(/(\d+):00/g, '$1').replace(/o'clock/g, ' ');
+  t = t.replace(/\blet's\b/g, 'let us').replace(/\bcan't\b/g, 'can not').replace(/\bwon't\b/g, 'will not').replace(/\b(don|won)'tcha\b/g, '$1tcha')
+       .replace(/n't\b/g, ' not').replace(/'cha\b/g, ' you').replace(/\b(it|he|she|that|what|where|who|there|here)'s\b/g, '$1 is')
+       .replace(/'ll\b/g, ' will').replace(/'re\b/g, ' are').replace(/'ve\b/g, ' have').replace(/'d\b/g, ' would').replace(/\bi'm\b/g, 'i am');
+  t = t.replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  t = t.split(' ').map(w => Object.hasOwn(SAME_AS, w) ? SAME_AS[w] : Object.hasOwn(NUMBER_WORDS, w) ? String(NUMBER_WORDS[w]) : w).join(' ');
+  return t.replace(/\s+/g, ' ').trim();
+}
+// Tiny words the speech engine often drops or swaps. One slip on these is forgiven in long lines.
+const TINY_WORDS = new Set('a an the to of in is are at that and it on'.split(' '));
+
+function sameLine(heard, line, item, strict) {
+  const a = simplify(heard), b = simplify(line);
+  if (a.replace(/ /g, '') === b.replace(/ /g, '')) return true;     // ignoring spaces also makes "make-up" = "makeup"
+  if (strict) return false;
+  const A = a.split(' '), B = b.split(' ');
+  if (B.length < 5) return false;
+  if (item.key && !` ${a} `.includes(` ${simplify(item.key)} `)) return false;  // the key word must be there
+  while (A.length && B.length && A[0] === B[0]) { A.shift(); B.shift(); }       // cut the matching start...
+  while (A.length && B.length && A[A.length - 1] === B[B.length - 1]) { A.pop(); B.pop(); }  // ...and the matching end
+  return A.length <= 1 && B.length <= 1 && [...A, ...B].every(w => TINY_WORDS.has(w));
+}
+// Goes through the possible transcripts, best guess first. Returns { ok, said, twin }
+function judge(item, heardList) {
+  const wrongLine = item.twin || (item.base ? item.target.replace(item.key, item.base) : null);
+  for (const said of heardList) {
+    if ([item.target, ...item.accepted].some(line => sameLine(said, line, item, !!item.twin))) return { ok: true, said };
+    if (wrongLine && sameLine(said, wrongLine, item, true)) return { ok: false, said, twin: true };  // clearly the look-alike: stop here
+  }
+  return { ok: false, said: heardList[0] };
+}
+
+/* =====================================================================
+   9) RANDOM LINES WITH NO REPEATS
+   The browser remembers which lines were already shown in each level.
+   A line only comes back after every other line in that level was used.
+   ===================================================================== */
+const pairKey = item => item.twin ? [item.target, item.twin].sort().join('|') : 'id' + item.id;   // both halves of a pair share one key
+
+function drawLines(level) {
+  const all = LESSON_DATA[LEVELS[level].data];
+  const count = Math.min(CONFIG.promptsPerLevel, all.length);
+  let seen = load('seen' + level, []);
+  const picked = [];
+
+  // Take one line from each drill group in turn, so every round is a good mix
+  function take(pool) {
+    const groups = {};
+    shuffle(pool).forEach(item => (groups[item.group] = groups[item.group] || []).push(item));
+    let order = shuffle(Object.keys(groups));
+    while (picked.length < count && order.length) {
+      for (const g of order.slice()) {
+        if (picked.length >= count) break;
+        const i = groups[g].findIndex(item => !picked.some(p => pairKey(p) === pairKey(item)));  // never both halves of a pair in one round
+        if (i < 0) { order = order.filter(x => x !== g); continue; }
+        picked.push(groups[g].splice(i, 1)[0]);
+      }
+    }
+  }
+  const unseen = all.filter(item => !seen.includes(item.id));
+  take(unseen);
+  if (picked.length < count) {          // nearly everything was used: start a new cycle
+    const left = unseen.filter(item => !picked.includes(item)).map(item => item.id);
+    const lastRound = load('last' + level, []);
+    seen = all.map(item => item.id).filter(id => !left.includes(id) && lastRound.includes(id));
+    save('seen' + level, seen);         // lines from the round just played still wait their turn
+    take(all.filter(item => !seen.includes(item.id) && !picked.includes(item)));
+    take(all.filter(item => !picked.includes(item)));   // only matters if you make a very short list
+  }
+  save('last' + level, []);
+  // Level 1 warms up from short to long. Levels 2 and 3 stay fully mixed.
+  return level === 0 ? shuffle(picked).sort((a, b) => a.target.split(' ').length - b.target.split(' ').length) : shuffle(picked);
+}
+function markSeen(level, item) {        // called when a line appears on screen
+  const seen = load('seen' + level, []), last = load('last' + level, []);
+  if (!seen.includes(item.id)) save('seen' + level, [...seen, item.id]);
+  if (!last.includes(item.id)) save('last' + level, [...last, item.id]);
+}
+
+/* =====================================================================
+   10) GAME STATE - everything the game needs to remember
+   ===================================================================== */
+let choice = 'all';                     // start menu choice: 'all', 0, 1 or 2
+let selfCheck = !Recognizer;            // true = no mic, the trainee checks themselves
+const game = {
+  screen: 'start',                      // start, intro, play, clear, results
+  paused: false, micOpen: false, name: 'LVA',
+  rounds: [], round: 0,                 // each round = { level, items, log }
+  index: 0, item: null,                 // which line we are on
+  tries: 0, solved: false, revealed: false, hintUsed: false, heardIt: false, rating: false, pairOrder: [],
+  score: 0, streak: 0, bestStreak: 0, retry: false, shownAt: 0
+};
+let timers = [];                        // waiting actions, so Pause can cancel all of them
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+function stopEverything() {             // close the mic, stop the voice, cancel waiting actions
+  timers.forEach(clearTimeout); timers = [];
+  closeMic(); stopVoice();
+  game.micOpen = false;
+  $('gameScreen').classList.remove('listening');
+  testing = false;
+}
+function goTo(screen) {
+  game.screen = screen;
+  show('startScreen', screen === 'start');
+  show('bannerScreen', screen === 'intro' || screen === 'clear');
+  show('gameScreen', screen === 'play');
+  show('resultsScreen', screen === 'results');
+}
+const round = () => game.rounds[game.round];
+const setColor = level => document.documentElement.style.setProperty('--level', LEVELS[level].color);
+
+/* =====================================================================
+   11) START SCREEN
+   ===================================================================== */
+let testing = false;
+
+function buildMenu() {
+  const cards = [{ v: 'all', num: 'ALL 3 LEVELS', name: 'FULL RUN', goal: 'Echo, then Decide, then Produce. Each level asks more of you.', color: 'var(--cream)', hard: 0 }]
+    .concat(LEVELS.map((l, i) => ({ v: i, num: 'LEVEL ' + (i + 1), name: l.name, goal: l.goal, color: l.color, hard: i + 1 })));
+  cards.forEach(c => {
+    const b = el('button', 'levelCard');
+    b.style.setProperty('--c', c.color);
+    b.setAttribute('role', 'radio'); b.dataset.v = c.v;
+    const num = el('span', 'num', c.num);
+    if (c.hard) {
+      const pips = el('span', 'pips'); pips.title = 'Difficulty ' + c.hard + ' of 3';
+      for (let i = 1; i <= 3; i++) pips.append(el('i', i <= c.hard ? 'on' : ''));
+      num.append(pips);
+    }
+    b.append(num, el('span', 'name', c.name), el('span', 'goal', c.goal));
+    b.onclick = () => { choice = c.v; sfx.click(); drawMenu(); };
+    b.onkeydown = e => {                // arrow keys move between the cards
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const all = [...document.querySelectorAll('.levelCard')], next = all[(all.indexOf(b) + step + all.length) % all.length];
+      next.focus(); next.click();
+    };
+    $('levels').append(b);
+  });
+}
+function drawMenu() {
+  document.querySelectorAll('.levelCard').forEach(b => {
+    const on = b.dataset.v === String(choice);
+    b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1;
+  });
+  $('modeBtn').textContent = selfCheck ? 'Mode: Self-check' : 'Mode: Mic';
+  $('testMicBtn').disabled = !Recognizer;
+}
+function micNote(text) { $('micStatus').textContent = text; }
+function menuNote() {
+  micNote(!Recognizer ? 'This browser cannot use the mic game, so Self-Check is on. For mic play, open this page in Chrome or Edge.'
+    : selfCheck ? 'Self-Check: say each line, then rate yourself.' : 'Tip: test your mic before you start.');
+}
+function testMic() {
+  if (testing) { if (rec) rec.stop(); return; }
+  stopEverything(); testing = game.micOpen = true;    // micOpen also keeps the beeps quiet
+  micNote('Opening the mic... click Allow if the browser asks.');
+  openMic({
+    onOpen: () => { micNote('LISTENING... say "I have no idea."'); },
+    onPartial: t => micNote('Hearing: ' + t),
+    onHeard: list => { testing = game.micOpen = false; selfCheck = false; drawMenu(); micNote('Mic works! I heard: "' + list[0] + '"'); sfx.correct(); },
+    onProblem: err => {
+      testing = game.micOpen = false; sfx.wrong();
+      if (needsSelfCheck(err)) { selfCheck = true; drawMenu(); micNote((MIC_MESSAGES[err]) + ' Self-Check is on for now.'); }
+      else micNote('I did not hear anything. Check your mic and test again.');
+    }
+  });
+}
+function goToMenu() {
+  stopEverything(); setPaused(false); setColor(0); goTo('start'); drawMenu(); menuNote();
+}
+
+/* =====================================================================
+   12) RUNNING THE LEVELS
+   ===================================================================== */
+function newRun(rounds, retry) {
+  stopEverything(); setPaused(false);
+  Object.assign(game, { rounds, round: 0, retry, score: 0, streak: 0, bestStreak: 0 });
+  showIntro();
+}
+function startGame() {
+  game.name = $('nameInput').value.trim() || 'LVA';
+  const levels = choice === 'all' ? [0, 1, 2] : [Number(choice)];
+  newRun(levels.map(level => ({ level, items: null, log: [] })), false);
+}
+function showIntro() {
+  const r = round(), info = LEVELS[r.level];
+  // Remember the numbers at the start of the level, so "Restart level" can go back to them
+  r.startScore = game.score; r.startBest = game.bestStreak;
+  setColor(r.level); goTo('intro');
+  const title = `LEVEL ${r.level + 1}: ${info.name}`;
+  pixelText('bannerArt', title, info.color); $('bannerSr').textContent = title;
+  $('bannerGoal').replaceChildren(el('b', '', 'GOAL  '), game.retry ? 'Clear the lines you missed.' : info.goal);
+  $('bannerSteps').replaceChildren(...info.steps.map(s => el('li', '', s)));
+  $('bannerBtn').textContent = 'Go'; $('bannerBtn').append(el('kbd', '', 'Enter'));
+}
+function startLevel() {
+  const r = round();
+  if (!game.retry) r.items = drawLines(r.level);   // fresh random lines every time
+  r.log = []; game.index = 0;
+  goTo('play'); showLine();
+}
+function restartLevel() {                          // from the pause menu
+  const r = round();
+  if (game.screen === 'clear') { game.round--; }   // paused on the "clear" banner: redo the level just finished
+  stopEverything(); setPaused(false);
+  const again = round();
+  if (again.startScore !== undefined) { game.score = again.startScore; game.bestStreak = again.startBest; }
+  game.streak = 0; again.log = [];
+  if (r !== again) r.log = [];
+  startLevel();
+}
+function bannerNext() {
+  if (Date.now() - game.shownAt < 300) return;
+  game.shownAt = Date.now();
+  sfx.click();
+  if (game.screen === 'intro') startLevel(); else showIntro();
+}
+function finishLevel() {
+  if (game.round === game.rounds.length - 1) return showResults();
+  const done = round(), cleared = done.log.filter(x => x.ok).length;
+  goTo('clear'); game.shownAt = Date.now(); sfx.clear();
+  const title = `LEVEL ${done.level + 1} ${100 * cleared / done.items.length >= CONFIG.rankSolid ? 'CLEAR!' : 'DONE!'}`;
+  pixelText('bannerArt', title, 'var(--yellow)'); $('bannerSr').textContent = title;
+  $('bannerGoal').replaceChildren(el('b', '', `${cleared} of ${done.items.length}`), ' lines cleared. Score: ' + game.score);
+  game.round++;
+  const next = LEVELS[round().level];
+  $('bannerSteps').replaceChildren(el('li', '', `Next: Level ${round().level + 1}, ${next.name}. ${next.goal}`));
+  $('bannerBtn').textContent = 'Next level'; $('bannerBtn').append(el('kbd', '', 'Enter'));
+}
+
+/* =====================================================================
+   13) SHOWING ONE LINE
+   ===================================================================== */
+function showLine() {
+  stopEverything();
+  const r = round(), item = r.items[game.index];
+  Object.assign(game, { item, tries: 0, solved: false, revealed: false, hintUsed: false, heardIt: false, rating: false, shownAt: Date.now() });
+  game.pairOrder = item.twin ? shuffle([item.target, item.twin]) : [];
+  markSeen(r.level, item);
+  $('saidBox').classList.remove('good', 'bad');
+  $('card').classList.remove('flash', 'shake');
+  setSaid(null);
+  drawLine(); drawHud(); drawControls();
+  setStatus('');
+}
+const drill = () => DRILLS[game.item.group];
+const outOfTries = () => game.tries > CONFIG.maxRetriesPerItem;
+const finished = () => game.solved || outOfTries();
+// Level 3 "build" and "relax" lines: the voice would give away the answer before the first try
+const listenIsHint = () => ['build', 'relax'].includes(drill().mode) && !game.revealed && !game.hintUsed;
+
+function drawLine() {
+  const item = game.item, d = drill(), open = game.revealed;     // open = the answer may be shown now
+  $('taskName').textContent = d.name; $('taskText').textContent = d.text;
+  show('mission', d.mode === 'pair'); $('mission').textContent = item.mission || '';
+  const box = $('lines'); box.className = d.mode === 'pair' ? 'two' : ''; box.replaceChildren();
+
+  if (d.mode === 'pair') {                                       // Level 2: two look-alike lines
+    game.pairOrder.forEach(text => box.append(el('p', 'line' + (open ? (text === item.target ? ' right' : ' wrong') : ''), text)));
+  } else {
+    const p = el('p', 'line' + (item.target.length > 42 ? ' long' : ''));
+    if (d.mode === 'relax') p.textContent = open ? item.target : item.full;
+    else if (d.mode === 'beats') markWords(p, item.target, item.words);
+    else if (d.mode === 'build' && !open) {                      // show a gap instead of the finished word
+      const at = item.target.indexOf(item.key), gap = el('span', 'gap', item.base + '__ ');
+      gap.append(el('small', '', `(${item.clue})`));
+      p.append(item.target.slice(0, at), gap, item.target.slice(at + item.key.length));
+    } else if (d.mode === 'recall' && !open && CONFIG.hideTextInLevel3 && voiceWorks) hideWords(p, item);
+    else if (item.link) drawBridges(p, item);
+    else p.textContent = item.target;
+    box.append(p);
+  }
+  // The speaking tip (kept secret at first when it would give the answer away)
+  const secret = d.hideCue && !open;
+  $('cueLabel').textContent = secret ? 'THINK' : 'TIP'; $('cueText').textContent = secret ? d.hideCue : item.cue;
+  // Target box
+  const secretTarget = d.mode !== 'read' && d.mode !== 'beats' && !open;
+  $('targetText').replaceChildren(el('span', secretTarget ? 'idle' : '', secretTarget ? 'Shown after your first try' : item.target));
+  $('targetBox').classList.toggle('good', game.solved);
+}
+function drawBridges(p, item) {         // "one_in_a" becomes one-bridge-in-bridge-a
+  const plain = item.link.replace(/_/g, ' '), at = item.target.indexOf(plain);
+  if (at < 0) { p.textContent = item.target; return; }
+  p.append(item.target.slice(0, at));
+  item.link.split('_').forEach((word, i) => { if (i) p.append(el('i', 'bridge')); p.append(word); });
+  p.append(item.target.slice(at + plain.length));
+}
+function markWords(p, text, words) {    // underline the two words that change their beat
+  let rest = text;
+  words.forEach(w => { const at = rest.indexOf(w); p.append(rest.slice(0, at), el('span', 'beat', w)); rest = rest.slice(at + w.length); });
+  p.append(rest);
+}
+function hideWords(p, item) {           // blocks for hidden words, only the key word stays readable
+  const at = item.target.indexOf(item.key);
+  const blocks = part => part.split(/\s+/).filter(w => /\w/.test(w)).forEach(w => { const m = el('span', 'mask'); m.style.width = Math.max(1, w.length) * .55 + 'em'; p.append(m); });
+  blocks(item.target.slice(0, at)); p.append(' ', el('span', 'beat', item.key), ' '); blocks(item.target.slice(at + item.key.length));
+  p.append(el('span', 'srOnly', 'Other words are hidden. Press Listen to hear the line.'));
+}
+function drawHud() {
+  const r = round();
+  $('hudName').textContent = game.name;
+  $('hudLevel').textContent = `${r.level + 1} ${LEVELS[r.level].name}`;
+  $('hudPrompt').textContent = `${game.index + 1} of ${r.items.length}`;
+  $('hudStreak').textContent = 'x' + game.streak;
+  $('hudScore').textContent = String(game.score).padStart(5, '0');
+  $('track').replaceChildren(...r.items.map((_, i) => el('i', i < r.log.length ? (r.log[i].ok ? 'ok' : 'no') : i === game.index ? 'now' : '')));
+}
+function label(id, text, key) { $(id).textContent = text; if (key) $(id).append(el('kbd', '', key)); }
+
+function drawControls() {
+  const busy = game.micOpen, rating = selfCheck && game.revealed && !finished() && game.rating;
+  label('listenBtn', listenIsHint() ? `Listen (-${CONFIG.hintCost})` : 'Listen', 'L');
+  label('slowBtn', listenIsHint() ? `Slow (-${CONFIG.hintCost})` : 'Slow');
+  $('listenBtn').title = $('slowBtn').title = listenIsHint() ? 'Hearing the answer first costs a few points' : '';
+  $('listenBtn').disabled = $('slowBtn').disabled = busy;
+  $('listenBtn').classList.toggle('glow', drill().mode === 'recall' && !game.heardIt && !game.revealed && voiceWorks);
+  // The big button changes: SPEAK -> STOP -> TRY AGAIN
+  label('speakBtn', busy ? 'Stop' : outOfTries() && !game.solved ? 'No tries left' : game.solved ? 'Cleared!' : selfCheck ? (game.tries ? 'Try again: I said it' : 'I said it') : game.tries ? 'Try again' : 'Speak', finished() ? '' : 'Space');
+  $('speakBtn').className = 'btn ' + (busy ? 'red' : game.tries ? 'yellow' : 'orange') + (rating ? ' hidden' : '');
+  $('speakBtn').disabled = finished();
+  show('clearBtn', rating); show('moreBtn', rating);
+  label('nextBtn', finished() ? 'Next' : 'Skip', 'Enter');
+  $('nextBtn').className = 'btn' + (finished() ? ' teal glow' : '');
+}
+function setStatus(text, mood, offerSelfCheck) {
+  $('status').className = mood || ''; $('statusText').textContent = text;
+  if (offerSelfCheck) {
+    const b = el('button', 'btn small yellow', 'Use Self-Check');
+    b.id = 'useSelfCheck';
+    b.onclick = () => { selfCheck = true; sfx.click(); setStatus('Self-Check is on. Say the line out loud, then press "I said it".'); drawControls(); };
+    $('statusText').append(' ', b);
+  }
+}
+function setSaid(text, item) {          // fills the YOU SAID box and marks words that are not in the target
+  const p = $('saidText'); p.replaceChildren();
+  if (!text) { p.append(el('span', 'idle', selfCheck ? 'Say the line out loud, then rate yourself' : 'Your words appear here')); return; }
+  if (!item) { p.textContent = text; return; }
+  const right = new Set(simplify(item.target).split(' '));
+  text.split(/\s+/).forEach(w => p.append(el('span', simplify(w).split(' ').every(x => !x || right.has(x)) ? '' : 'off', w), ' '));
+}
+function replay(id, cls) {              // restart a short animation
+  $(id).classList.remove(cls); void $(id).offsetWidth; $(id).classList.add(cls);
+}
+
+/* =====================================================================
+   14) BUTTON ACTIONS WHILE PLAYING
+   ===================================================================== */
+function listen(rate) {
+  if (game.micOpen) return;
+  if (listenIsHint()) { game.hintUsed = true; game.score = Math.max(0, game.score - CONFIG.hintCost); drawHud(); }
+  game.heardIt = true;
+  const item = game.item;
+  const lines = item.twin && !game.revealed ? game.pairOrder : [item.say || item.target];   // Level 2 plays BOTH lines at first
+  setStatus(lines.length > 1 ? 'Playing both lines, left then right...' : 'Playing...');
+  drawControls();
+  sayAloud(lines, rate, ok => {
+    if (game.screen !== 'play' || game.item !== item) return;
+    if (!ok) {                          // this device has no computer voice: show the words instead
+      voiceWorks = false; drawLine(); drawControls();
+      return setStatus('No computer voice is available here, so the words stay on screen.');
+    }
+    if (!finished()) setStatus('Your turn. Say it out loud.');
+  });
+}
+
+function speak() {                      // SPEAK, STOP and TRY AGAIN are the same button
+  if (finished()) return;
+  if (game.micOpen) { if (rec) { rec.stop(); } else { stopEverything(); drawControls(); setStatus(''); } return; }
+  timers.forEach(clearTimeout); timers = [];
+  stopVoice();
+  if (selfCheck) {                      // no mic: show the answer and let the trainee decide
+    if (game.rating) return;
+    game.rating = game.revealed = true; sfx.click();
+    drawLine(); drawControls(); setSaid('(your voice)');
+    return setStatus('Compare with the target. How did it sound?');
+  }
+  const item = game.item;
+  sfx.micOn();
+  game.micOpen = true;                  // from here on, no sound effects can play
+  $('saidBox').classList.remove('good', 'bad');
+  setSaid('...'); setStatus('Opening the mic... click Allow if the browser asks.');
+  drawControls();
+  later(() => openMic({                 // short wait, so the mic does not hear the beep
+    manyParts: /[,.!?]"?\s\S/.test(item.target.replace(/Mrs?\./g, '')),
+    onOpen: () => { $('gameScreen').classList.add('listening'); },
+    onPartial: t => setSaid(t),
+    onHeard: list => { micDone(); checkAnswer(list); },
+    onProblem: err => {
+      micDone(); setSaid(null);
+      setStatus(MIC_MESSAGES[err] || MIC_MESSAGES.other, 'bad', needsSelfCheck(err));
+      drawControls();
+    }
+  }), 220);
+}
+function micDone() { game.micOpen = false; $('gameScreen').classList.remove('listening'); }
+
+function checkAnswer(heardList) {
+  const result = judge(game.item, heardList);
+  setSaid(result.said, result.ok ? null : game.item);
+  if (result.ok) lineCleared(); else lineMissed(result.twin);
+}
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
+function lineCleared() {
+  game.tries++; game.solved = game.revealed = true; game.rating = false;
+  game.streak++; game.bestStreak = Math.max(game.bestStreak, game.streak);
+  const points = (game.tries === 1 ? CONFIG.pointsPerMatch : CONFIG.pointsPerRetryMatch) + CONFIG.streakBonus * Math.min(5, game.streak - 1);
+  game.score += points;
+  $('saidBox').classList.remove('bad'); $('saidBox').classList.add('good');
+  drawLine(); drawHud(); drawControls(); replay('card', 'flash'); sfx.correct();
+  const beats = drill().mode === 'beats' ? ' The mic checks words, not beats, so replay it and compare.' : '';
+  setStatus(`${pick(['Clear and smooth!', 'Nailed it!', 'Great rhythm!', 'Client-ready!'])} +${points}.${beats}`, 'good');
+}
+function lineMissed(saidTwin) {
+  game.tries++; game.streak = 0; game.revealed = true; game.rating = false;
+  $('saidBox').classList.add('bad');
+  drawLine(); drawHud(); drawControls(); replay('card', 'shake'); sfx.wrong();
+  const why = saidTwin ? (game.item.twin ? 'The mic heard the other line. ' : 'The ending went missing. ') : 'Not quite yet. ';
+  setStatus(outOfTries() ? why + 'Saved to your practice list. Press Next.' : why + 'Use the tip and try again.', 'bad');
+}
+function next() {                       // NEXT after a line is done, SKIP before that
+  if (Date.now() - game.shownAt < 300) return;          // ignore an accidental double press
+  const r = round();
+  stopEverything(); sfx.click();
+  if (!game.solved) game.streak = 0;
+  r.log.push({ item: game.item, ok: game.solved, tries: game.tries });
+  game.rating = false; game.index++;
+  if (game.index < r.items.length) showLine(); else finishLevel();
+}
+
+/* =====================================================================
+   15) PAUSE AND MUTE
+   ===================================================================== */
+function setPaused(on) {
+  game.paused = on; show('overlay', on); $('cabinet').inert = on;
+  if (!on && $('overlay').contains(document.activeElement)) document.activeElement.blur();   // so Space and Enter work right away
+}
+function pause() {
+  if (game.paused || !['intro', 'play', 'clear'].includes(game.screen)) return;
+  const wasBusy = game.micOpen;
+  stopEverything();
+  if (game.screen === 'play') {
+    if (wasBusy) setSaid(null);
+    drawControls(); if (!finished()) setStatus('');
+  }
+  setPaused(true); $('resumeBtn').focus({ focusVisible: false });
+}
+function resume() { setPaused(false); sfx.click(); }
+function toggleMute() {
+  muted = !muted; save('muted', muted);
+  if (muted) silenceSfx(); else sfx.click();
+  drawMute();
+}
+function drawMute() { $('muteBtn').textContent = muted ? 'SFX off' : 'SFX on'; $('muteBtn').setAttribute('aria-pressed', muted); $('muteBtn').title = 'Sound effects only. The Listen voice always plays.'; }
+
+/* =====================================================================
+   16) RESULTS CARD
+   ===================================================================== */
+let missed = [];                        // [{ level, item }]
+function showResults() {
+  goTo('results'); sfx.victory();
+  const logs = game.rounds.flatMap(r => r.log), cleared = logs.filter(x => x.ok).length;
+  const accuracy = Math.round(100 * cleared / logs.length);
+  missed = game.rounds.flatMap(r => r.log.filter(x => !x.ok).map(x => ({ level: r.level, item: x.item })));
+
+  $('resName').textContent = game.name;
+  $('resWhat').textContent = (game.retry ? 'RETRY ROUND' : game.rounds.length > 1 ? 'ALL LEVELS COMPLETE' : `LEVEL ${game.rounds[0].level + 1} COMPLETE`) + (selfCheck ? ' (SELF-CHECK)' : '');
+  $('resDate').textContent = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  const [rank, note, color] = accuracy >= CONFIG.rankFluent ? ['FLUENT SPEAKER!', 'Clear, connected and easy to follow. Keep that rhythm on your next call.', 'var(--teal)']
+    : accuracy >= CONFIG.rankSolid ? ['SOLID RUN!', 'Strong work. Polish the lines below and run it again.', 'var(--yellow)']
+    : ['KEEP PRACTICING', 'Every rep counts. Listen, shadow the rhythm, then retry your missed lines.', 'var(--orange)'];
+  pixelText('rankPix', rank, color); $('rankSr').textContent = rank; $('rankNote').textContent = note;
+  $('resScore').textContent = game.score; $('resAcc').textContent = accuracy + '%';
+  $('resLines').textContent = `${cleared}/${logs.length}`; $('resStreak').textContent = 'x' + game.bestStreak;
+
+  $('byLevel').replaceChildren(...game.rounds.map(r => {
+    const ok = r.log.filter(x => x.ok).length, first = r.log.filter(x => x.ok && x.tries === 1).length;
+    const row = el('div', 'lvRow'), bar = el('span', 'bar'), fill = el('i');
+    row.style.setProperty('--c', LEVELS[r.level].color); fill.style.width = 100 * ok / r.log.length + '%'; bar.append(fill);
+    row.append(el('span', '', `LEVEL ${r.level + 1} ${LEVELS[r.level].name}`), bar, el('span', '', `${ok}/${r.log.length}, ${first} first try`));
+    return row;
+  }));
+  show('againBox', missed.length > 0); show('retryBtn', missed.length > 0);
+  $('againList').scrollTop = 0;
+  $('againList').replaceChildren(...missed.map(({ item }) => {
+    const row = el('div', 'again'), text = el('div', '', item.target), b = el('button', 'btn small', 'Listen');
+    text.append(el('em', '', item.cue)); b.setAttribute('aria-label', 'Listen: ' + item.target);
+    b.onclick = () => sayAloud([item.say || item.target], CONFIG.normalRate, ok => { if (!ok) b.textContent = 'No voice'; });
+    row.append(text, b); return row;
+  }));
+}
+function retryMissed() {
+  const rounds = [0, 1, 2].map(level => ({ level, items: shuffle(missed.filter(m => m.level === level).map(m => m.item)), log: [] })).filter(r => r.items.length);
+  newRun(rounds, true);
+}
+
+/* =====================================================================
+   17) CONNECT THE BUTTONS AND KEYS
+   ===================================================================== */
+const onClick = (id, fn, sound) => { $(id).onclick = () => { if (sound) sfx.click(); fn(); }; };
+onClick('startBtn', startGame, true);
+onClick('testMicBtn', testMic);
+onClick('modeBtn', () => { if (Recognizer) { stopEverything(); selfCheck = !selfCheck; drawMenu(); } menuNote(); }, true);
+onClick('bannerBtn', bannerNext);
+onClick('bannerPauseBtn', pause, true);
+onClick('listenBtn', () => listen(CONFIG.normalRate));
+onClick('slowBtn', () => listen(CONFIG.slowRate));
+onClick('speakBtn', speak);
+onClick('clearBtn', lineCleared);
+onClick('moreBtn', () => lineMissed(false));
+onClick('nextBtn', next);
+onClick('muteBtn', toggleMute);
+onClick('pauseBtn', pause, true);
+onClick('resumeBtn', resume);
+onClick('restartBtn', restartLevel, true);
+onClick('menuBtn', goToMenu, true);
+onClick('retryBtn', retryMissed, true);
+onClick('againBtn', startGame, true);
+onClick('resMenuBtn', goToMenu, true);
+
+// After a MOUSE click, let go of the button so Space and Enter keep working as game shortcuts
+document.addEventListener('click', e => {
+  const b = document.activeElement;
+  if (e.detail > 0 && b && b.tagName === 'BUTTON') b.blur();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target === $('nameInput')) { if (e.key === 'Enter') startGame(); return; }   // typing a name: no shortcuts
+  const key = e.key.toLowerCase(), onButton = e.target.closest && e.target.closest('button');
+  if (key === 'p' || key === 'escape') { if (game.paused) resume(); else if (key === 'p') pause(); return; }
+  if (game.paused) return;
+  if (onButton && (key === 'enter' || key === ' ')) return;    // the focused button handles its own key press
+  if (game.screen === 'start' && key === 'enter') startGame();
+  else if ((game.screen === 'intro' || game.screen === 'clear') && key === 'enter') bannerNext();
+  else if (game.screen === 'play') {
+    if (key === 'l' && !$('listenBtn').disabled) listen(CONFIG.normalRate);
+    else if (key === ' ' || key === 'm') { e.preventDefault(); speak(); }
+    else if (key === 'enter') next();
+  }
+});
+// Switching to another browser tab pauses the game and closes the mic
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+/* =====================================================================
+   18) START THE GAME
+   ===================================================================== */
+pixelText('titleArt', 'SPEAK THE RHYTHM', 'var(--orange)');
+pixelText('pauseArt', 'PAUSED', 'var(--yellow)');
+buildMenu(); drawMute(); goToMenu();
+</script>
+</body>
+</html>

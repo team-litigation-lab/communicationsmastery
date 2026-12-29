@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tense Files: Verb Tense Memory Match</title>
+<!-- The tab icon (a case folder with a clock) is drawn right here, so no image file is needed -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23171a2e' d='M1 1h6v1H1zM0 2h1v1H0zM7 2h1v1H7zM0 3h1v1H0zM7 3h8v1H7zM0 4h1v1H0zM15 4h1v1H15zM0 5h1v1H0zM5 5h6v1H5zM15 5h1v1H15zM0 6h1v1H0zM4 6h1v1H4zM11 6h1v1H11zM15 6h1v1H15zM0 7h1v1H0zM3 7h1v1H3zM12 7h1v1H12zM15 7h1v1H15zM0 8h1v1H0zM3 8h1v1H3zM12 8h1v1H12zM15 8h1v1H15zM0 9h1v1H0zM3 9h1v1H3zM12 9h1v1H12zM15 9h1v1H15zM0 10h1v1H0zM3 10h1v1H3zM12 10h1v1H12zM15 10h1v1H15zM0 11h1v1H0zM3 11h1v1H3zM12 11h1v1H12zM15 11h1v1H15zM0 12h1v1H0zM4 12h1v1H4zM11 12h1v1H11zM15 12h1v1H15zM0 13h1v1H0zM5 13h6v1H5zM15 13h1v1H15zM1 14h14v1H1z'/%3E%3Cpath fill='%23ffd23f' d='M1 2h6v1H1zM1 3h6v1H1zM1 4h14v1H1zM1 6h3v1H1zM12 6h3v1H12zM1 7h2v1H1zM13 7h2v1H13zM1 8h2v1H1zM13 8h2v1H13zM1 9h2v1H1zM13 9h2v1H13zM1 10h2v1H1zM13 10h2v1H13zM1 11h2v1H1zM13 11h2v1H13zM1 12h3v1H1zM12 12h3v1H12z'/%3E%3Cpath fill='%23e8a92e' d='M1 5h4v1H1zM11 5h4v1H11zM1 13h4v1H1zM11 13h4v1H11z'/%3E%3Cpath fill='%23fff8e3' d='M5 6h6v1H5zM4 7h3v1H4zM8 7h4v1H8zM4 8h3v1H4zM8 8h4v1H8zM4 9h3v1H4zM8 9h4v1H8zM4 10h3v1H4zM10 10h2v1H10zM4 11h8v1H4zM5 12h6v1H5z'/%3E%3Cpath fill='%23d62839' d='M7 7h1v1H7zM7 8h1v1H7zM7 9h1v1H7zM7 10h3v1H7z'/%3E%3C/svg%3E">
+
+<style>
+/* =====================================================================
+   1. COLORS  (change the look of the whole game here)
+   ===================================================================== */
+:root {
+  --bg:        #171a2e;   /* dark navy page background */
+  --panel:     #242844;   /* slightly lighter panels */
+  --line:      #4a5080;   /* quiet borders */
+  --text:      #f6f2e4;   /* main light text */
+  --soft:      #b9bddb;   /* secondary light text */
+  --yellow:    #ffd23f;   /* titles, START button, folders */
+  --folder:    #e8a92e;   /* darker edge of the folders */
+  --paper:     #fff8e3;   /* face-up card paper */
+  --ink:       #171a2e;   /* text on paper */
+  --blue:      #1f6fd1;   /* BASE / CLUE / SENTENCE badge */
+  --orange:    #b34700;   /* PAST / FORM / TENSE badge */
+  --plum:      #8a2a6b;   /* REASON badge */
+  --green:     #4df08a;   /* match */
+  --red:       #ff5964;   /* mismatch and traps */
+  --font: "Lucida Console", Consolas, Menlo, Monaco, "Courier New", monospace;
+}
+
+/* =====================================================================
+   2. PAGE BASICS
+   ===================================================================== */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+body {
+  min-height: 100vh;
+  background-color: var(--bg);
+  /* a faint dot pattern, like the halftone on the lesson slides */
+  background-image: radial-gradient(#262b4a 2px, transparent 2px);
+  background-size: 16px 16px;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.screen {
+  min-height: 100vh;
+  padding: 14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+button, input { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* Blocky arcade button: it sinks when pressed */
+.btn {
+  background: var(--panel);
+  border: 3px solid var(--text);
+  box-shadow: 4px 4px 0 #000;
+  padding: 9px 16px;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+.btn:hover  { background: #343a63; }
+.btn:active { transform: translate(4px, 4px); box-shadow: none; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn small  { display: block; font-size: 12px; font-weight: normal; text-transform: none; }
+
+.btn-main       { background: var(--yellow); color: var(--ink); border-color: #fff; }
+.btn-main:hover { background: #ffe07a; }
+
+/* =====================================================================
+   3. START SCREEN
+   ===================================================================== */
+.start-box { width: 100%; max-width: 1040px; text-align: center; }
+
+.title svg { width: min(620px, 90%); height: auto; }
+.subtitle  { color: var(--soft); margin: 10px 0 16px; }
+.how       { max-width: 760px; margin: 0 auto 18px; }
+
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: left; }
+.level-btn {
+  background: var(--panel);
+  border: 4px solid var(--line);
+  padding: 14px;
+  text-align: left;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.level-btn:hover { border-color: var(--soft); }
+.level-btn[aria-pressed="true"] { border-color: var(--yellow); background: #30365c; }
+.level-btn .num  { color: var(--soft); font-size: 13px; }
+.level-btn .name { color: var(--yellow); font-size: 21px; font-weight: bold; }
+.level-btn .goal { font-size: 14px; }
+
+.setup {
+  margin: 18px 0 20px;
+  display: flex; flex-wrap: wrap; gap: 14px 32px;
+  justify-content: center; align-items: center;
+}
+.setup label { font-weight: bold; }
+#nameInput {
+  background: #0e1020; border: 3px solid var(--line);
+  padding: 8px 10px; width: 210px; margin-left: 8px;
+}
+#nameInput::placeholder { color: var(--soft); }
+.rounds { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.round-btn {
+  background: #0e1020; border: 3px solid var(--line); padding: 7px 11px; font-size: 14px;
+}
+.round-btn[aria-pressed="true"] { background: var(--yellow); color: var(--ink); border-color: #fff; font-weight: bold; }
+
+#startBtn { font-size: 24px; padding: 12px 52px; animation: glow 1.4s steps(4) infinite alternate; }
+@keyframes glow {
+  from { box-shadow: 4px 4px 0 #000, 0 0 0 0 rgba(255,210,63,0); }
+  to   { box-shadow: 4px 4px 0 #000, 0 0 26px 5px rgba(255,210,63,.6); }
+}
+
+/* =====================================================================
+   4. GAME SCREEN  (stats on the left, board on the right)
+   ===================================================================== */
+#gameScreen { align-items: stretch; height: 100vh; min-height: 560px; }
+.game {
+  width: 100%; max-width: 1360px;
+  display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 14px;
+}
+
+.side {
+  background: var(--panel); border: 4px solid var(--line); padding: 12px;
+  display: flex; flex-direction: column; gap: 9px; min-height: 0;
+}
+.side .player { font-weight: bold; font-size: 17px; overflow-wrap: anywhere; }
+.side .where  { color: var(--yellow); font-weight: bold; font-size: 14px; }
+.side .goal   { font-size: 13px; color: var(--text); border-left: 4px solid var(--yellow); padding-left: 8px; }
+.stats { display: grid; gap: 1px; }
+.stat  { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; border-bottom: 2px dotted var(--line); }
+.stat dt { color: var(--soft); font-size: 13px; }
+.stat dd { font-weight: bold; font-size: 18px; font-variant-numeric: tabular-nums; }
+.side .buttons { margin-top: auto; display: grid; gap: 10px; padding-right: 4px; padding-bottom: 4px; }
+.side .btn { padding: 7px 10px; font-size: 14px; }
+
+.play { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; min-width: 0; min-height: 0; position: relative; }
+
+.board[inert] { visibility: hidden; }                 /* fully hidden while paused */
+.board { display: grid; gap: 10px; min-height: 0; }   /* rows and columns are set in renderBoard() */
+
+/* The message bar under the board */
+.feedback {
+  min-height: 84px; padding: 8px 14px;      /* room for three lines, so the board never jumps */
+  background: #0e1020; border: 3px solid var(--line);
+  display: flex; flex-direction: column; justify-content: center;
+  font-size: 14px;
+}
+.feedback b { font-size: 15px; }
+.feedback.good { border-color: var(--green); }
+.feedback.good b { color: var(--green); }
+.feedback.bad  { border-color: var(--red); }
+.feedback.bad b  { color: var(--red); }
+
+/* =====================================================================
+   5. CARDS
+   ===================================================================== */
+.card {
+  background: none; border: none; min-width: 0; min-height: 0;
+  perspective: 900px; position: relative; display: block; width: 100%; height: 100%;
+}
+.card-inner {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transition: transform .3s steps(6);     /* steps() gives the choppy retro flip */
+}
+.card.up .card-inner { transform: rotateY(180deg); }
+
+.back, .front {
+  position: absolute; inset: 0;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border: 4px solid #000;
+}
+
+/* Face-down side: a pixel file folder with a number tab */
+.back {
+  background: linear-gradient(var(--folder) 0 6px, transparent 6px) 0 26px / 100% 6px no-repeat, var(--yellow);
+  color: var(--ink);
+  box-shadow: inset -5px -5px 0 var(--folder);
+}
+.back .tab {
+  position: absolute; left: 0; top: 0; height: 26px; min-width: 52px; padding: 0 8px;
+  background: var(--paper); border-right: 4px solid #000; border-bottom: 4px solid #000;
+  font-weight: bold; font-size: 14px; line-height: 22px;
+}
+.back .lines, .back .lines::before, .back .lines::after {
+  position: absolute; height: 5px; background: var(--folder);
+}
+.back .lines { left: 22%; right: 22%; top: 58%; }
+.back .lines::before { content: ""; left: 0; right: 0; top: -13px; }
+.back .lines::after  { content: ""; left: 0; right: 30%; top: 13px; }
+.card:hover:not(.up) .back { background-color: #ffe07a; }
+.card:active:not(.up) { transform: translate(2px, 2px); }
+
+/* Face-up side: a sheet of paper */
+.front {
+  transform: rotateY(180deg);
+  background: var(--paper); color: var(--ink);
+  display: flex; flex-direction: column; text-align: center;
+}
+.badge {
+  align-self: flex-start; color: #fff; background: var(--blue);
+  font-size: 12px; font-weight: bold; padding: 2px 8px; flex: none;
+}
+.badge.answer { background: var(--orange); }
+.badge.reason { background: var(--plum); }
+.words {
+  flex: 1; min-height: 0; padding: 2px 8px 4px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  line-height: 1.28; font-weight: bold;
+}
+.words mark { background: #ffe07a; color: var(--ink); box-shadow: 0 2px 0 var(--orange); }
+
+/* Hide the words while face down, so Ctrl+F cannot find them */
+.front { visibility: hidden; transition: visibility 0s .3s; }
+.card.up .front { visibility: visible; transition-delay: 0s; }
+
+/* Matched, mismatched and trap cards */
+.card.matched { cursor: default; }
+.card.matched .front { border-color: #0b7a3b; background: #d9ffe4; box-shadow: 0 0 0 3px var(--green); }
+.card.flash   .front { animation: flash .5s steps(2) 2; }
+@keyframes flash { 50% { background: #fff; box-shadow: 0 0 0 7px var(--yellow); } }
+
+.card.wrong .front { border-color: #b3202c; box-shadow: 0 0 0 3px var(--red); }
+.card.wrong { animation: shake .36s steps(6); }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.card.trap .front { border-color: #b3202c; background: #ffd9dc; }
+.card.trap .front::after {
+  content: "TRAP"; position: absolute; right: 6px; top: 3px;
+  color: #b3202c; border: 3px solid #b3202c; padding: 0 5px; font-size: 13px; font-weight: bold;
+}
+
+/* Pause cover: fully hides the board so nobody can study it while paused */
+.pause-cover {
+  position: absolute; inset: 0; z-index: 5;
+  background: var(--bg); border: 4px solid var(--yellow);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: 16px; text-align: center;
+}
+.pause-cover h2 { font-size: 38px; color: var(--yellow); }
+.pause-cover .row { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+
+/* =====================================================================
+   6. RESULTS SCREEN
+   ===================================================================== */
+.results {
+  width: 100%; max-width: 1240px;
+  background: var(--panel); border: 4px solid var(--yellow); box-shadow: 8px 8px 0 #000;
+  display: grid; grid-template-columns: 330px minmax(0, 1fr);
+}
+.summary { padding: 13px 18px; border-right: 4px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.summary h2 { font-size: 15px; color: var(--soft); }
+.rank { background: var(--yellow); color: var(--ink); border: 4px solid #fff; text-align: center; font-weight: bold; font-size: 22px; padding: 10px 6px; }
+.who b { font-size: 20px; overflow-wrap: anywhere; }
+.who span { display: block; color: var(--soft); font-size: 13px; }
+.note { font-size: 12px; color: var(--soft); }
+.actions { margin-top: auto; display: grid; gap: 11px; padding: 0 4px 4px 0; }
+.actions .btn { padding: 7px 10px; }
+
+.review { padding: 16px 18px; }
+.review h2 { color: var(--yellow); font-size: 18px; margin-bottom: 6px; }
+.review ul { list-style: none; }
+.review li { padding: 5px 0 5px 10px; border-bottom: 2px dotted var(--line); border-left: 5px solid transparent; font-size: 14px; line-height: 1.32; }
+.review li:last-child { border-bottom: none; }
+.review li.missed { border-left-color: var(--red); }
+.review li b { font-size: 15px; }
+.review li .tag { color: var(--red); font-weight: bold; margin-left: 8px; }
+.review li .extra { color: var(--soft); }
+
+/* =====================================================================
+   7. SMALLER WINDOWS AND ACCESSIBILITY
+   ===================================================================== */
+@media (max-width: 1000px) {
+  #gameScreen { height: auto; }
+  .game, .results, .levels { grid-template-columns: 1fr; }
+  .summary { border-right: none; border-bottom: 4px solid var(--line); }
+  .board { grid-template-columns: repeat(2, 1fr) !important; grid-template-rows: none !important; grid-auto-rows: 150px; }
+  .feedback { position: sticky; bottom: 0; }
+}
+@media (max-height: 700px) and (min-width: 1001px) {
+  .summary { gap: 6px; padding: 10px 18px; }
+  .rank { padding: 5px; }
+  .actions { gap: 8px; }
+  .actions .btn { padding: 4px 10px; }
+  .title svg { width: min(480px, 90%); }
+  .subtitle, .how { margin-bottom: 10px; }
+  .setup { margin: 12px 0 14px; }
+  .side { gap: 6px; padding: 10px; }
+  .side .buttons { gap: 8px; }
+  .stat { padding: 1px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= START SCREEN ================= -->
+<main class="screen" id="startScreen">
+  <div class="start-box">
+    <h1 class="title" id="title" aria-label="Tense Files"></h1>
+    <p class="subtitle">Verb tense memory match for legal virtual assistants</p>
+    <p class="how"><b>How to play:</b> flip the folders, remember what is inside, and match the cards that belong together.</p>
+
+    <div class="levels" id="levelButtons"></div>
+
+    <div class="setup">
+      <label>Trainee name <input id="nameInput" type="text" maxlength="24" placeholder="Player" autocomplete="off"></label>
+      <div class="rounds" id="roundButtons"></div>
+    </div>
+
+    <button class="btn btn-main" id="startBtn">Start</button>
+  </div>
+</main>
+
+<!-- ================= GAME SCREEN ================= -->
+<main class="screen" id="gameScreen" hidden>
+  <div class="game">
+    <section class="side" aria-label="Game stats">
+      <div class="player" id="hudName"></div>
+      <div class="where" id="hudWhere"></div>
+      <div class="goal" id="hudGoal"></div>
+      <dl class="stats">
+        <div class="stat"><dt>Score</dt><dd id="hudScore">0</dd></div>
+        <div class="stat"><dt id="hudFoundLabel">Pairs</dt><dd id="hudFound">0 / 0</dd></div>
+        <div class="stat"><dt>Moves</dt><dd id="hudMoves">0</dd></div>
+        <div class="stat"><dt>Streak</dt><dd id="hudStreak">0</dd></div>
+        <div class="stat"><dt>Time</dt><dd id="hudTime">0:00</dd></div>
+      </dl>
+      <div class="buttons">
+        <button class="btn" id="pauseBtn">Pause (P)</button>
+        <button class="btn mute-btn" id="muteBtn">Sound: on</button>
+      </div>
+    </section>
+
+    <section class="play">
+      <div class="board" id="board"></div>
+      <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+
+      <div class="pause-cover" id="pauseCover" hidden>
+        <h2>Paused</h2>
+        <p>The timer is stopped and the board is hidden.</p>
+        <div class="row">
+          <button class="btn btn-main" id="resumeBtn">Resume (P)</button>
+          <button class="btn" id="restartBtn">Restart (R)</button>
+          <button class="btn" id="pauseMenuBtn">Level select</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= RESULTS SCREEN ================= -->
+<main class="screen" id="resultsScreen" hidden>
+  <div class="results">
+    <section class="summary">
+      <h2 id="resWhere"></h2>
+      <div class="rank" id="resRank"></div>
+      <div class="who"><b id="resName"></b><span id="resDate"></span></div>
+      <dl class="stats">
+        <div class="stat"><dt>Final score</dt><dd id="resScore"></dd></div>
+        <div class="stat"><dt>Total moves</dt><dd id="resMoves"></dd></div>
+        <div class="stat"><dt>Time taken</dt><dd id="resTime"></dd></div>
+        <div class="stat"><dt>Accuracy</dt><dd id="resAccuracy"></dd></div>
+      </dl>
+      <p class="note">First-time peeks are free. Accuracy only drops when you miss with cards you had already seen.</p>
+      <div class="actions">
+        <button class="btn btn-main" id="nextBtn"></button>
+        <button class="btn" id="againBtn">Play again (R)<small>New words</small></button>
+        <button class="btn" id="shuffleBtn">Shuffle &amp; replay<small>Same words, new positions</small></button>
+        <button class="btn" id="menuBtn">Level select</button>
+      </div>
+    </section>
+    <section class="review">
+      <h2 id="reviewTitle"></h2>
+      <ul id="reviewList"></ul>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   CONFIG: the numbers you can safely change to tune the game
+   ===================================================================== */
+const CONFIG = {
+  // One block per level, in order: Level 1, Level 2, Level 3
+  levels: [
+    {
+      name: "Form Flip",
+      goal: "Clear the board. Match each base verb to its past or participle form.",
+      foundLabel: "Pairs",
+      setsPerRound: 8,        // 8 pairs = 16 cards. Use 6 for an easier 12-card board
+      columns: 4,
+      flipBackDelayMs: 1000,  // how long a wrong pair stays visible
+      pointsPerMatch: 100
+    },
+    {
+      name: "Clue Cracker",
+      goal: "Crack every clue. Match each sentence to the right verb form, and leave the trap cards unmatched.",
+      foundLabel: "Clues",
+      setsPerRound: 6,        // 6 clue pairs (12 cards)...
+      trapsPerRound: 4,       // ...plus 4 trap cards = 16 cards
+      columns: 4,
+      flipBackDelayMs: 3500,  // longer, because there are sentences to read
+      pointsPerMatch: 150
+    },
+    {
+      name: "Case Closer",
+      goal: "Close the case files. Each file needs THREE cards: a sentence, its tense, and the reason for that tense.",
+      foundLabel: "Files",
+      setsPerRound: 4,        // 4 files x 3 cards = 12 cards
+      columns: 4,
+      flipBackDelayMs: 4500,
+      pointsPerMatch: 250
+    }
+  ],
+  streakBonus: 50,            // extra points for each match in a row after the first
+  knownTrapPenalty: 25,       // Level 2: points lost for reusing a trap you already saw
+  startGuardMs: 350,          // ignores the second half of a double-click on Start or Resume
+  minimumLookMs: 700,         // after this, a click turns wrong cards back early
+  endPauseMs: 1500,           // short celebration before the results screen
+  trapRevealMs: 3000,         // Level 2: how long the traps are shown at the end
+  ranks: [                    // checked from top to bottom, using accuracy %
+    { min: 90, title: "Memory Master!" },
+    { min: 70, title: "Tense Whiz!" },
+    { min: 0,  title: "Keep Practicing" }
+  ]
+};
+
+/* =====================================================================
+   LESSON_DATA: every verb and sentence, taken from the two lesson decks
+   ---------------------------------------------------------------------
+   To edit: change the words between the "quotes".
+   To add:  copy a whole { ... }, line, paste it below, and change it.
+   To add a round: copy a whole { name: ..., items: [ ... ] }, block.
+   Keep every id different.
+
+   Each round deals a random handful from its list, so keep MORE items in
+   a list than one round uses. The longer the list, the fewer repeats.
+   ===================================================================== */
+// Level 1 word lists. Round 1 uses the first list, Round 2 uses the second,
+// and Round 3 mixes both.
+const PAST_PAIRS = [
+  { id: 101, formA: "lose", labelA: "BASE", formB: "lost", labelB: "PAST", example: "The driver exited the highway, lost control of the vehicle, and struck the guardrail." },
+  { id: 102, formA: "strike", labelA: "BASE", formB: "struck", labelB: "PAST", example: "The driver exited the highway, lost control of the vehicle, and struck the guardrail." },
+  { id: 103, formA: "withhold", labelA: "BASE", formB: "withheld", labelB: "PAST", example: "The vendor had breached the service agreement before our client withheld payment." },
+  { id: 104, formA: "take", labelA: "BASE", formB: "took", labelB: "PAST", example: "The client had been operating under the informal verbal agreement since 2020 until new management took over." },
+  { id: 105, formA: "be", labelA: "BASE", formB: "was", labelB: "PAST", example: "The delivery driver was visibly exhausted when the collision occurred because he had been driving for twelve consecutive hours without a rest break." },
+  { id: 106, formA: "do", labelA: "BASE", formB: "did", labelB: "PAST", example: "Lesson pattern: \"I did...\" Irregular verbs change in form." },
+  { id: 107, formA: "serve", labelA: "BASE", formB: "served", labelB: "PAST", example: "The paralegal served the summons and complaint on October 12th." },
+  { id: 108, formA: "sign", labelA: "BASE", formB: "signed", labelB: "PAST", example: "The judge signed the protective order yesterday afternoon." },
+  { id: 109, formA: "visit", labelA: "BASE", formB: "visited", labelB: "PAST", example: "The patient visited the physical therapy clinic twice weekly following the collision." },
+  { id: 110, formA: "maintain", labelA: "BASE", formB: "maintained", labelB: "PAST", example: "The defendant corporation maintained its corporate headquarters in Delaware for two decades." },
+  { id: 111, formA: "own", labelA: "BASE", formB: "owned", labelB: "PAST", example: "The decedent owned the deed to the property." },
+  { id: 112, formA: "email", labelA: "BASE", formB: "emailed", labelB: "PAST", example: "I emailed the client yesterday." },
+  { id: 113, formA: "exit", labelA: "BASE", formB: "exited", labelB: "PAST", example: "The driver exited the highway, lost control of the vehicle, and struck the guardrail." },
+  { id: 114, formA: "work", labelA: "BASE", formB: "worked", labelB: "PAST", example: "The plaintiff worked for the defendant company from 2018 to 2022." },
+  { id: 115, formA: "experience", labelA: "BASE", formB: "experienced", labelB: "PAST", example: "The claimant experienced severe joint inflammation because she had been lifting heavy storage crates all morning." },
+  { id: 116, formA: "file", labelA: "BASE", formB: "filed", labelB: "PAST", example: "Our office filed the motion to compel because opposing counsel had been withholding the requested maintenance logs for over six months." },
+  { id: 117, formA: "issue", labelA: "BASE", formB: "issued", labelB: "PAST", example: "The insurer issued a denial only after our intake team had been requesting an update for ninety days." },
+  { id: 118, formA: "miss", labelA: "BASE", formB: "missed", labelB: "PAST", example: "The defendant missed three consecutive court deadlines; the judge is going to issue an order to show cause." },
+  { id: 119, formA: "reject", labelA: "BASE", formB: "rejected", labelB: "PAST", example: "The e-filing system rejected the PDF attachment; I will re-scan the exhibit at a lower resolution right now." },
+  { id: 120, formA: "modify", labelA: "BASE", formB: "modified", labelB: "PAST", example: "The injured employee had been operating the machinery for five years before the company modified the safety protocol." },
+  { id: 121, formA: "fail", labelA: "BASE", formB: "failed", labelB: "PAST", example: "While the pedestrian was crossing within the marked crosswalk, the vehicle failed to stop." },
+  { id: 122, formA: "occur", labelA: "BASE", formB: "occurred", labelB: "PAST", example: "The delivery driver was visibly exhausted when the collision occurred because he had been driving for twelve consecutive hours without a rest break." },
+  { id: 123, formA: "close", labelA: "BASE", formB: "closed", labelB: "PAST", example: "By the time the court closed at 5:00 PM, opposing counsel had not filed an objection." },
+  { id: 124, formA: "bake", labelA: "BASE", formB: "baked", labelB: "PAST", example: "Lesson pattern: \"I baked...\" Regular verbs add d/ed." }
+];
+
+const PARTICIPLE_PAIRS = [
+  { id: 131, formA: "be", labelA: "BASE", formB: "been", labelB: "PARTICIPLE", example: "The defendant has been in default since May 1st." },
+  { id: 132, formA: "do", labelA: "BASE", formB: "done", labelB: "PARTICIPLE", example: "Lesson pattern: \"I have done...\" = has/have + past participle." },
+  { id: 133, formA: "grant", labelA: "BASE", formB: "granted", labelB: "PARTICIPLE", example: "The court has granted our motions for continuance twice this term." },
+  { id: 134, formA: "receive", labelA: "BASE", formB: "received", labelB: "PARTICIPLE", example: "The plaintiff has never received prior chiropractic treatment." },
+  { id: 135, formA: "stamp", labelA: "BASE", formB: "stamped", labelB: "PARTICIPLE", example: "The court clerk has just stamped the summons." },
+  { id: 136, formA: "execute", labelA: "BASE", formB: "executed", labelB: "PARTICIPLE", example: "The parties have recently executed the confidential settlement agreement." },
+  { id: 137, formA: "draft", labelA: "BASE", formB: "drafted", labelB: "PARTICIPLE", example: "Our team has drafted four demand letters this week." },
+  { id: 138, formA: "declare", labelA: "BASE", formB: "declared", labelB: "PARTICIPLE", example: "Have you ever declared bankruptcy?" },
+  { id: 139, formA: "dismiss", labelA: "BASE", formB: "dismissed", labelB: "PARTICIPLE", example: "The court has dismissed the complaint; therefore, we must file an immediate motion for reconsideration." },
+  { id: 140, formA: "breach", labelA: "BASE", formB: "breached", labelB: "PARTICIPLE", example: "The vendor had breached the service agreement before our client withheld payment." },
+  { id: 141, formA: "submit", labelA: "BASE", formB: "submitted", labelB: "PARTICIPLE", example: "By the 5:00 PM statutory cutoff today, our office will have submitted all verified responses to interrogatories." },
+  { id: 142, formA: "fulfill", labelA: "BASE", formB: "fulfilled", labelB: "PARTICIPLE", example: "The plaintiff will have fulfilled the statutory notice requirement once the thirty-day window expires." },
+  { id: 143, formA: "serve", labelA: "BASE", formB: "served", labelB: "PARTICIPLE", example: "The attorney has served as lead counsel for three years." },
+  { id: 144, formA: "email", labelA: "BASE", formB: "emailed", labelB: "PARTICIPLE", example: "I have emailed the client." },
+  { id: 145, formA: "file", labelA: "BASE", formB: "filed", labelB: "PARTICIPLE", example: "By the time the court closed at 5:00 PM, opposing counsel had not filed an objection." },
+  { id: 146, formA: "finalize", labelA: "BASE", formB: "finalized", labelB: "PARTICIPLE", example: "The parties will have finalized the settlement draft before the judge convenes the status call on Monday." },
+  { id: 147, formA: "retain", labelA: "BASE", formB: "retained", labelB: "PARTICIPLE", example: "By next Monday, our office will have retained the client's medical files for the mandatory seven-year retention period." },
+  { id: 148, formA: "remain", labelA: "BASE", formB: "remained", labelB: "PARTICIPLE", example: "By the end of this month, the settlement funds will have remained in the escrow trust account for the required thirty-day clearance window." },
+  { id: 149, formA: "inform", labelA: "BASE", formB: "informed", labelB: "PARTICIPLE", example: "In Miranda v. Arizona, the Supreme Court holds that custodial suspects must be informed of their constitutional rights." }
+];
+
+const LESSON_DATA = {
+
+  /* ---- LEVEL 1: base form <-> past or participle ----
+     The words are in PAST_PAIRS and PARTICIPLE_PAIRS, just above. */
+  level1: [
+    { name: "Past forms",  items: PAST_PAIRS },
+    { name: "Participles", items: PARTICIPLE_PAIRS },
+    { name: "Mixed forms", items: [...PAST_PAIRS, ...PARTICIPLE_PAIRS] }
+  ],
+
+  /* ---- LEVEL 2: sentence clue <-> correct verb form, plus a trap ----
+     Put ___ where the verb goes.
+     answer = the correct form, trap = a tempting wrong form,
+     why    = one short line that explains the choice. */
+  level2: [
+    {
+      name: "Everyday signals",
+      items: [
+        { id: 201, tense: "PAST SIMPLE",         clue: "I ___ the client yesterday.", verb: "email", answer: "emailed", trap: "have emailed", why: "\"Yesterday\" is finished time, so the present perfect does not work." },
+        { id: 202, tense: "PRESENT SIMPLE",      clue: "The paralegal ___ trust account ledgers every Friday.", verb: "audit", answer: "audits", trap: "audit", why: "\"Every Friday\" signals a habitual action. Add s/es in third person." },
+        { id: 203, tense: "PRESENT PERFECT",     clue: "The defendant ___ in default since May 1st.", verb: "be", answer: "has been", trap: "was", why: "\"Since\" shows it started in the past and continues now." },
+        { id: 204, tense: "PRESENT SIMPLE",      clue: "We ___ that the deposition is set for Thursday.", verb: "understand", answer: "understand", trap: "are understanding", why: "\"Understand\" is a state verb, so use the simple form." },
+        { id: 205, tense: "PRESENT PROGRESSIVE", clue: "Attorney Lopez cannot take your call because she ___ a client conference.", verb: "currently / conduct", answer: "is currently conducting", trap: "currently conducts", why: "The action is happening right now, at the moment of speaking." },
+        { id: 206, tense: "PAST SIMPLE",         clue: "The judge ___ the protective order yesterday afternoon.", verb: "sign", answer: "signed", trap: "has signed", why: "\"Yesterday afternoon\" is a specific, finished time." },
+        { id: 231, tense: "PRESENT SIMPLE", clue: "The legal discovery window ___ on December 1st.", verb: "close", answer: "closes", trap: "has closed", why: "The present simple refers to a fixed schedule." },
+        { id: 232, tense: "PRESENT SIMPLE", clue: "The court hearing ___ at 9:00 AM on Monday.", verb: "convene", answer: "convenes", trap: "has convened", why: "The present simple refers to a fixed schedule." },
+        { id: 233, tense: "PRESENT SIMPLE", clue: "The claimant ___ an in-person consultation.", verb: "prefer", answer: "prefers", trap: "is preferring", why: "\"Prefer\" is a state verb, so use the simple form." },
+        { id: 234, tense: "PRESENT SIMPLE", clue: "Our client ___ to proceed with the formal filing.", verb: "want", answer: "wants", trap: "is wanting", why: "\"Want\" is a state verb, so use the simple form." },
+        { id: 235, tense: "PRESENT SIMPLE", clue: "The contract ___ an arbitration clause.", verb: "contain", answer: "contains", trap: "is containing", why: "\"Contain\" is a state verb, so use the simple form." },
+        { id: 236, tense: "PRESENT SIMPLE", clue: "These confidential files ___ to corporate counsel.", verb: "belong", answer: "belong", trap: "are belonging", why: "\"Belong\" is a state verb, so use the simple form." },
+        { id: 237, tense: "PRESENT SIMPLE", clue: "The firm ___ three partners.", verb: "have", answer: "has", trap: "is having", why: "\"Have\" shows possession here, so use the simple form." },
+        { id: 238, tense: "PRESENT SIMPLE", clue: "I ___ opposing counsel clearly on the conference line.", verb: "hear", answer: "hear", trap: "am hearing", why: "\"Hear\" is a state verb, so use the simple form." },
+        { id: 239, tense: "PRESENT PROGRESSIVE", clue: "Opposing counsel ___ document discovery responses.", verb: "constantly / delay", answer: "is constantly delaying", trap: "constantly delaying", why: "The present progressive needs am/is/are + present participle." },
+        { id: 240, tense: "PAST SIMPLE", clue: "The paralegal ___ the summons and complaint on October 12th.", verb: "serve", answer: "served", trap: "has served", why: "\"On October 12th\" is a specific, finished time." },
+        { id: 241, tense: "PRESENT PROGRESSIVE", clue: "Attorney Jenkins ___ Courtroom B while Partner Davis is in trial.", verb: "cover", answer: "is covering", trap: "was covering", why: "It is a temporary situation: Partner Davis is in trial now." },
+        { id: 242, tense: "PRESENT PROGRESSIVE", clue: "Attorney Lopez ___ the medical examiner tomorrow at 10:00 AM.", verb: "depose", answer: "is deposing", trap: "has deposed", why: "The present progressive can show a definite plan with arrangement." }
+      ]
+    },
+    {
+      name: "Linking past and present",
+      items: [
+        { id: 211, tense: "PRESENT PERFECT",             clue: "Our team ___ four demand letters this week.", verb: "draft", answer: "has drafted", trap: "has draft", why: "\"This week\" is not over yet, so use has/have + past participle." },
+        { id: 212, tense: "PAST PERFECT",                clue: "By the time the court closed at 5:00 PM, opposing counsel ___ an objection.", verb: "not / file", answer: "had not filed", trap: "has not filed", why: "It looks back from a point in the past: when the court closed." },
+        { id: 213, tense: "PAST PROGRESSIVE",            clue: "While the pedestrian ___ within the marked crosswalk, the vehicle failed to stop.", verb: "cross", answer: "was crossing", trap: "is crossing", why: "\"While\" marks the longer past action that started earlier." },
+        { id: 214, tense: "PAST SIMPLE",                 clue: "The plaintiff ___ for the defendant company from 2018 to 2022.", verb: "work", answer: "worked", trap: "has worked", why: "The time period, 2018 to 2022, is finished." },
+        { id: 215, tense: "PRESENT PERFECT PROGRESSIVE", clue: "The insurance adjuster ___ the claim since last Friday.", verb: "evaluate", answer: "has been evaluating", trap: "is evaluating", why: "It started last Friday and is still continuing now." },
+        { id: 216, tense: "PRESENT SIMPLE",              clue: "Counsel ___ with the proposed stipulation.", verb: "agree", answer: "agrees", trap: "is agreeing", why: "\"Agree\" is a state verb, so use the simple form." },
+        { id: 251, tense: "PRESENT PERFECT", clue: "The attorney ___ as lead counsel for three years.", verb: "serve", answer: "has served", trap: "serves", why: "It started in the past and continues in the present." },
+        { id: 252, tense: "PRESENT PERFECT", clue: "The court ___ our motions for continuance twice this term.", verb: "grant", answer: "has granted", trap: "is granting", why: "It has happened several times, and the term is not over." },
+        { id: 253, tense: "PRESENT PERFECT", clue: "The plaintiff ___ prior chiropractic treatment.", verb: "never / receive", answer: "has never received", trap: "never receives", why: "Use the present perfect with \"never\" for experience up to the present." },
+        { id: 254, tense: "PRESENT PERFECT", clue: "The court clerk ___ the summons.", verb: "just / stamp", answer: "has just stamped", trap: "just stamps", why: "\"Just\" refers to the recent past, so use the present perfect." },
+        { id: 255, tense: "PRESENT PERFECT", clue: "The parties ___ the confidential settlement agreement.", verb: "recently / execute", answer: "have recently executed", trap: "recently execute", why: "\"Recently\" refers to the recent past, so use the present perfect." },
+        { id: 256, tense: "PRESENT PERFECT PROGRESSIVE", clue: "Our firm ___ this plaintiff for over eighteen months.", verb: "represent", answer: "has been representing", trap: "is representing", why: "It started in the past and is continuing at the present time." },
+        { id: 257, tense: "PAST PROGRESSIVE", clue: "The court reporter ___ the testimony while counsel was presenting the evidence.", verb: "record", answer: "was recording", trap: "is recording", why: "Two actions were happening at the same time in the past." },
+        { id: 258, tense: "PAST SIMPLE", clue: "The driver ___ the highway, lost control of the vehicle, and struck the guardrail.", verb: "exit", answer: "exited", trap: "has exited", why: "A series of past actions in order uses the past simple." },
+        { id: 259, tense: "PAST SIMPLE", clue: "The defendant corporation ___ its corporate headquarters in Delaware for two decades.", verb: "maintain", answer: "maintained", trap: "maintains", why: "It is a long-term past situation that is no longer true." },
+        { id: 260, tense: "USED TO + INFINITIVE", clue: "The witness ___ the loading dock daily.", verb: "inspect", answer: "used to inspect", trap: "use to inspect", why: "\"Used to\" + infinitive describes past repeated actions." },
+        { id: 261, tense: "PAST SIMPLE", clue: "The claimant ___ the property.", verb: "own", answer: "owned", trap: "would own", why: "\"Own\" is a state verb, and state verbs never go with \"would\" for the past." },
+        { id: 262, tense: "PRESENT PERFECT", clue: "The court ___ the complaint; therefore, we must file an immediate motion for reconsideration.", verb: "dismiss", answer: "has dismissed", trap: "had dismissed", why: "It happened in the past but is important now." }
+      ]
+    },
+    {
+      name: "Deadlines and timelines",
+      items: [
+        { id: 221, tense: "FUTURE PERFECT",             clue: "The parties ___ the settlement draft before the judge convenes the status call on Monday.", verb: "finalize", answer: "will have finalized", trap: "had finalized", why: "It will be complete before another point in the future." },
+        { id: 222, tense: "FUTURE PROGRESSIVE",         clue: "At 9:00 AM tomorrow, our team ___ the emergency petition.", verb: "e-file", answer: "will be e-filing", trap: "was e-filing", why: "The action will be ongoing at a point in the future." },
+        { id: 223, tense: "FUTURE PERFECT PROGRESSIVE", clue: "By the trial date, our litigation department ___ these vehicle maintenance logs for fourteen months.", verb: "investigate", answer: "will have been investigating", trap: "has been investigating", why: "It is a continuous effort measured up to a future milestone." },
+        { id: 224, tense: "PAST PERFECT PROGRESSIVE",   clue: "The injured employee ___ the machinery for five years before the company modified the safety protocol.", verb: "operate", answer: "had been operating", trap: "has been operating", why: "It continued up until another time in the past." },
+        { id: 225, tense: "PAST PERFECT",               clue: "The vendor ___ the service agreement before our client withheld payment.", verb: "breach", answer: "had breached", trap: "has breached", why: "The past perfect shows which past action happened first." },
+        { id: 226, tense: "PAST SIMPLE",                clue: "The employee ___ there for 10 years.", verb: "work", answer: "worked", trap: "used to work", why: "Do not use \"used to\" when you say how long it lasted." },
+        { id: 271, tense: "FUTURE PERFECT", clue: "By the 5:00 PM statutory cutoff today, our office ___ all verified responses to interrogatories.", verb: "submit", answer: "will have submitted", trap: "has submitted", why: "It will be complete before another point in the future." },
+        { id: 272, tense: "FUTURE PERFECT", clue: "The plaintiff ___ the statutory notice requirement once the thirty-day window expires.", verb: "fulfill", answer: "will have fulfilled", trap: "has fulfilled", why: "The condition will be fulfilled in a future time clause sequence." },
+        { id: 273, tense: "FUTURE PERFECT", clue: "Opposing counsel ___ the electronic filing notice by now.", verb: "receive", answer: "will have received", trap: "will receive", why: "\"By now\" makes this a deduction about the recent past." },
+        { id: 274, tense: "FUTURE PERFECT PROGRESSIVE", clue: "In December, the litigation team ___ this class-action suit for three consecutive years.", verb: "defend", answer: "will have been defending", trap: "has been defending", why: "It will continue up until a point in the future." },
+        { id: 275, tense: "FUTURE PROGRESSIVE", clue: "Attorney Ross ___ the defense between 2:00 PM and 4:00 PM tomorrow.", verb: "question", answer: "will be questioning", trap: "was questioning", why: "The action will be ongoing at a point in the future." },
+        { id: 276, tense: "FUTURE PROGRESSIVE", clue: "The paralegal team ___ electronic discovery responses throughout next week.", verb: "review", answer: "will be reviewing", trap: "has been reviewing", why: "It will continue over a period of time in the future." },
+        { id: 277, tense: "FUTURE PROGRESSIVE", clue: "Do not call Attorney Vance at 11:00 AM; she ___ to the district courthouse at that time.", verb: "travel", answer: "will be traveling", trap: "was traveling", why: "It starts before a specific future time and continues after it." },
+        { id: 278, tense: "FUTURE SIMPLE", clue: "The phone is ringing on the intake line—I ___ it and screen the caller.", verb: "answer", answer: "will answer", trap: "answered", why: "The future simple shows willingness." },
+        { id: 279, tense: "FUTURE SIMPLE", clue: "We ___ the executed settlement release by five PM on Friday.", verb: "transmit", answer: "will transmit", trap: "have transmitted", why: "The future simple makes a promise." },
+        { id: 280, tense: "PAST PERFECT PROGRESSIVE", clue: "The tenant ___ rent on the tenth of each month for three years before the landlord issued the eviction notice.", verb: "pay", answer: "had been paying", trap: "has been paying", why: "It was an ongoing routine up until a certain point in the past." },
+        { id: 281, tense: "PAST PERFECT PROGRESSIVE", clue: "The claimant experienced severe joint inflammation because she ___ heavy storage crates all morning.", verb: "lift", answer: "had been lifting", trap: "has been lifting", why: "It shows the cause of a past result." },
+        { id: 282, tense: "BE ON THE VERGE OF", clue: "After six hours of mediation, the parties ___ a global settlement.", verb: "verge / execute", answer: "are on the verge of executing", trap: "are on the verge to execute", why: "\"On the verge of\" takes a gerund or noun." }
+      ]
+    }
+  ],
+
+  /* ---- LEVEL 3: sentence + tense + reason (three cards) ----
+     Put [square brackets] around the verb to highlight it on the card.
+     Several lines can share the same tense: the game picks one of them
+     at random each time, so replays feel fresh.
+     Tip: inside one round, every reason must fit only one tense.
+     If two tenses mean nearly the same thing, give them the same
+     group: "..." and they will never appear on the same board. */
+  level3: [
+    {
+      name: "Present files",
+      items: [
+        { id: 301, tense: "PRESENT SIMPLE", sentence: "Our intake team [screens] potential personal injury clients daily.", reason: "A habitual action, done every day" },
+        { id: 302, tense: "PRESENT SIMPLE", sentence: "The law firm [operates] offices in Miami and Atlanta.", reason: "A permanent situation" },
+        { id: 303, tense: "PRESENT SIMPLE", sentence: "Attorney-client privilege [protects] these confidential memoranda.", reason: "A fact or generally accepted truth" },
+        { id: 304, tense: "PRESENT SIMPLE", sentence: "The court hearing [convenes] at 9:00 AM on Monday.", reason: "A fixed schedule" },
+        { id: 305, tense: "PRESENT PROGRESSIVE", sentence: "Attorney Jenkins [is covering] Courtroom B while Partner Davis is in trial.", reason: "A temporary situation" },
+        { id: 306, tense: "PRESENT PROGRESSIVE", sentence: "Filing fees [are increasing] across all municipal jurisdictions.", reason: "A trend or changing situation" },
+        { id: 307, tense: "PRESENT PROGRESSIVE", sentence: "Opposing counsel [is constantly delaying] document discovery responses.", reason: "A habit with a negative meaning" },
+        { id: 308, tense: "PRESENT PERFECT", sentence: "The court [has dismissed] the complaint; therefore, we must file an immediate motion for reconsideration.", reason: "A past event that is important now" },
+        { id: 309, tense: "PRESENT PERFECT", sentence: "The plaintiff [has never received] prior chiropractic treatment.", reason: "Experience up to the present (negative form)" },
+        { id: 310, tense: "PRESENT PERFECT", sentence: "The parties [have recently executed] the confidential settlement agreement.", reason: "An action in the recent past (just, recently)" },
+        { id: 311, tense: "PRESENT PERFECT PROGRESSIVE", sentence: "Our firm [has been representing] this plaintiff for over eighteen months.", reason: "Started in the past and still continuing, for a stated length of time" },
+        { id: 312, tense: "PRESENT PERFECT PROGRESSIVE", sentence: "The paralegal [has been requesting] the police crash report weekly without response.", reason: "Repeated over a period, up to now, and still continuing" },
+        { id: 371, tense: "PRESENT SIMPLE", sentence: "The managing partner [specializes] in intellectual property.", reason: "A permanent situation" },
+        { id: 372, tense: "PRESENT SIMPLE", sentence: "The statute of limitations [bars] claims filed after two years.", reason: "A fact or generally accepted truth" },
+        { id: 373, tense: "PRESENT SIMPLE", sentence: "The legal discovery window [closes] on December 1st.", reason: "A fixed schedule" },
+        { id: 374, tense: "PRESENT SIMPLE", sentence: "The paralegal [audits] trust account ledgers every Friday.", reason: "A habitual action, done every Friday" },
+        { id: 375, tense: "PRESENT PROGRESSIVE", sentence: "Our firm [is currently transitioning] to a new cloud case management system.", reason: "A temporary situation" },
+        { id: 376, tense: "PRESENT PROGRESSIVE", sentence: "Our litigation team [is expanding] its mass tort caseload.", reason: "A trend or changing situation" },
+        { id: 377, tense: "PRESENT PROGRESSIVE", sentence: "The defendant [is continually violating] the preliminary injunction.", reason: "A habit with a negative meaning" },
+        { id: 378, tense: "PRESENT PROGRESSIVE", sentence: "Attorney Lopez cannot take your call because she [is currently conducting] a client conference.", reason: "Happening right now, at the moment of speaking" },
+        { id: 379, tense: "PRESENT PERFECT", sentence: "The court clerk [has just stamped] the summons.", reason: "An action in the recent past (just, recently)" },
+        { id: 380, tense: "PRESENT PERFECT", sentence: "[Have] you [ever declared] bankruptcy?", reason: "Experience up to the present (question with ever)" },
+        { id: 381, tense: "PRESENT PERFECT", sentence: "Our team [has drafted] four demand letters this week.", reason: "Within a time period that is not yet finished" },
+        { id: 382, tense: "PRESENT PERFECT PROGRESSIVE", sentence: "The insurance adjuster [has been evaluating] the claim since last Friday.", reason: "Started in the past and still continuing, since a stated time" }
+      ]
+    },
+    {
+      name: "Past files",
+      items: [
+        { id: 321, tense: "PAST SIMPLE", sentence: "The paralegal [served] the summons and complaint on October 12th.", reason: "Completed at a specific past time" },
+        { id: 322, tense: "PAST SIMPLE", sentence: "The driver [exited] the highway, [lost] control of the vehicle, and [struck] the guardrail.", reason: "A series of actions in the order they happened" },
+        { id: 323, tense: "PAST SIMPLE", sentence: "The patient [visited] the physical therapy clinic twice weekly following the collision.", reason: "A past repeated action" },
+        { id: 324, tense: "PAST SIMPLE", sentence: "The defendant corporation [maintained] its corporate headquarters in Delaware for two decades.", reason: "A long-term past situation that is no longer true" },
+        { id: 325, tense: "PAST PROGRESSIVE", sentence: "The court reporter [was recording] the testimony while counsel [was presenting] the evidence.", reason: "Two past actions happening at the same time" },
+        { id: 326, tense: "PAST PROGRESSIVE", sentence: "Last July, I [was working] at the courthouse.", reason: "An ongoing action at a certain time in the past" },
+        { id: 327, tense: "PAST PERFECT", sentence: "The vendor [had breached] the service agreement before our client withheld payment.", reason: "A single action that happened first, before another past action" },
+        { id: 328, tense: "PAST PERFECT", sentence: "By the time the court closed at 5:00 PM, opposing counsel [had not filed] an objection.", reason: "What had not happened by a certain point in the past" },
+        { id: 329, tense: "PAST PERFECT PROGRESSIVE", sentence: "The claimant experienced severe joint inflammation because she [had been lifting] heavy storage crates all morning.", reason: "A continuing activity that caused a past result or condition" },
+        { id: 330, tense: "PAST PERFECT PROGRESSIVE", sentence: "Our office filed the motion to compel because opposing counsel [had been withholding] the requested maintenance logs for over six months.", reason: "Stresses how long an activity went on before another past event" },
+        { id: 391, tense: "PAST SIMPLE", sentence: "The judge [signed] the protective order yesterday afternoon.", reason: "Completed at a specific past time" },
+        { id: 392, tense: "PAST SIMPLE", sentence: "The plaintiff [worked] for the defendant company from 2018 to 2022.", reason: "Within a time period that is finished" },
+        { id: 393, tense: "PAST PERFECT PROGRESSIVE", sentence: "The delivery driver was visibly exhausted when the collision occurred because he [had been driving] for twelve consecutive hours without a rest break.", reason: "A continuing activity that caused a past result or condition" },
+        { id: 394, tense: "PAST PERFECT PROGRESSIVE", sentence: "The insurer issued a denial only after our intake team [had been requesting] an update for ninety days.", reason: "Stresses how long an activity went on before another past event" }
+      ]
+    },
+    {
+      name: "Future files",
+      items: [
+        { id: 341, tense: "FUTURE SIMPLE", sentence: "The e-filing system rejected the PDF attachment; I [will re-scan] the exhibit at a lower resolution right now.", reason: "A sudden decision" },
+        { id: 342, tense: "FUTURE SIMPLE", sentence: "Our office [will keep] your confidential medical records secure under strict HIPAA guidelines.", reason: "A promise" },
+        { id: 343, tense: "FUTURE SIMPLE", sentence: "The phone is ringing on the intake line—I [will answer] it and screen the caller.", reason: "Showing willingness" },
+        { id: 344, tense: "FUTURE SIMPLE", sentence: "Based on the clear police report and camera footage, the insurance carrier [will likely settle] the property claim without litigation.", reason: "A prediction with evidence" },
+        { id: 345, tense: "FUTURE PROGRESSIVE", sentence: "Attorney Ross [will be questioning] the defense between 2:00 PM and 4:00 PM tomorrow.", reason: "Ongoing at a point in the future" },
+        { id: 346, tense: "FUTURE PROGRESSIVE", sentence: "Do not call Attorney Vance at 11:00 AM; she [will be traveling] to the district courthouse at that time.", reason: "Starts before a specific time and continues after it" },
+        { id: 347, tense: "FUTURE PERFECT", sentence: "By the 5:00 PM statutory cutoff today, our office [will have submitted] all verified responses to interrogatories.", reason: "Complete before another point in the future" },
+        { id: 348, tense: "FUTURE PERFECT", sentence: "Opposing counsel [will have received] the electronic filing notice by now.", reason: "A deduction about what probably happened recently" },
+        { id: 349, tense: "FUTURE PERFECT PROGRESSIVE", sentence: "In December, the litigation team [will have been defending] this class-action suit for three consecutive years.", reason: "Measures how long an activity has continued up to a future point" },
+        { id: 350, tense: "FUTURE PERFECT PROGRESSIVE", sentence: "When the witness concludes cross-examination, she will need a recess because she [will have been testifying] under oath for six straight hours.", reason: "The ongoing cause of a future result" },
+        { id: 401, tense: "FUTURE SIMPLE", sentence: "The client sounds very distressed on the phone; I [will transfer] her directly to Attorney Vance's line.", reason: "A sudden decision" },
+        { id: 402, tense: "FUTURE SIMPLE", sentence: "The managing partner needs the hearing exhibits organized; I [will compile and bookmark] the digital binders today.", reason: "Showing willingness" },
+        { id: 403, tense: "FUTURE SIMPLE", sentence: "The client feels anxious, but our supervising attorney believes opposing counsel [will contest] the jurisdiction.", reason: "A prediction without evidence" },
+        { id: 404, tense: "FUTURE PROGRESSIVE", sentence: "At 9:00 AM tomorrow, our team [will be e-filing] the emergency petition.", reason: "Ongoing at a point in the future" },
+        { id: 405, tense: "FUTURE PROGRESSIVE", sentence: "The clerk [will probably be reviewing] our motion when you arrive to submit the fee waiver.", reason: "Starts before a specific time and continues after it" },
+        { id: 406, tense: "FUTURE PROGRESSIVE", sentence: "The paralegal team [will be reviewing] electronic discovery responses throughout next week.", reason: "Continues over a period of time in the future" },
+        { id: 407, tense: "FUTURE PROGRESSIVE", sentence: "Attorney Miller [will be representing] the plaintiff at the arbitration hearing tomorrow afternoon.", reason: "Emphasizes a definite plan with arrangement" },
+        { id: 408, tense: "FUTURE PERFECT", sentence: "The parties [will have finalized] the settlement draft before the judge convenes the status call on Monday.", reason: "Complete before another point in the future" },
+        { id: 409, tense: "FUTURE PERFECT", sentence: "The plaintiff [will have fulfilled] the statutory notice requirement once the thirty-day window expires.", reason: "A condition fulfilled in a time clause sequence" },
+        { id: 410, tense: "FUTURE PERFECT PROGRESSIVE", sentence: "By the end of this month, the claimant [will have been receiving] temporary disability benefits for a full year.", reason: "Measures how long an activity has continued up to a future point" },
+        { id: 411, tense: "FUTURE PERFECT PROGRESSIVE", sentence: "By the trial date, our litigation department [will have been investigating] these vehicle maintenance logs for fourteen months.", reason: "Measures how long an activity has continued up to a future point" },
+        { id: 412, tense: "FUTURE PERFECT PROGRESSIVE", sentence: "If the mediation continues into next week, the parties [will have been negotiating] this settlement release for nearly six months.", reason: "Measures how long an activity has continued up to a future point" }
+      ]
+    },
+    {
+      name: "Expressions",
+      items: [
+        { id: 361, tense: "USED TO + INFINITIVE", sentence: "The witness [used to inspect] the loading dock daily.", reason: "A past repeated action" },
+        { id: 362, tense: "BE TO + INFINITIVE", sentence: "The respondent [is to produce] complete corporate ledgers within fourteen business days.", reason: "An official instruction" },
+        { id: 363, tense: "BE TO + INFINITIVE", sentence: "The parties [are not to contact] the protected witness directly under penalty of contempt.", reason: "An official prohibition" },
+        { id: 364, tense: "BE DUE TO + INFINITIVE", sentence: "The mediator's written assessment [is due to arrive] in our office by the end of the week.", reason: "Arranged to happen at a determined time" },
+        { id: 365, tense: "BE ABOUT TO + INFINITIVE", sentence: "The judge [is just about to take] the bench; please mute all background lines.", reason: "Will happen very soon", group: "very soon" },
+        { id: 366, tense: "BE GOING TO + INFINITIVE", sentence: "The defendant missed three consecutive court deadlines; the judge [is going to issue] an order to show cause.", reason: "A prediction with evidence" },
+        { id: 367, tense: "BE GOING TO + INFINITIVE", sentence: "The supervising attorney [is going to file] an amended complaint once we receive the final medical report.", reason: "A definite plan without arrangement" },
+        { id: 421, tense: "BE GOING TO + INFINITIVE", sentence: "Look at the discrepancy in the police accident report; opposing counsel [is going to object] to this exhibit during the hearing.", reason: "A prediction with evidence" },
+        { id: 422, tense: "BE GOING TO + INFINITIVE", sentence: "Our firm [is going to transition] its client intake records to a new cloud-based CRM next month.", reason: "A definite plan without arrangement" },
+        { id: 423, tense: "BE DUE TO + INFINITIVE", sentence: "Our responsive pleading [is due to be filed] by 4:00 PM today under local court rules.", reason: "Arranged to happen at a determined time" },
+        { id: 424, tense: "BE ABOUT TO + INFINITIVE", sentence: "I [am about to transmit] the confidential settlement agreement for the managing partner's final signature.", reason: "Will happen very soon", group: "very soon" },
+        { id: 425, tense: "BE ON THE VERGE OF + GERUND", sentence: "After six hours of mediation, the parties [are on the verge of executing] a global settlement.", reason: "In the very immediate future", group: "very soon" },
+        { id: 426, tense: "BE ON THE EDGE OF + NOUN", sentence: "The debtor enterprise [is on the edge of] involuntary Chapter 7 bankruptcy.", reason: "In the very immediate future", group: "very soon" },
+        { id: 427, tense: "BE ON THE POINT OF + GERUND", sentence: "The defense [is on the point of defaulting] if no answer is lodged by close of business.", reason: "In the very immediate future", group: "very soon" }
+      ]
+    }
+  ]
+};
+
+/* =====================================================================
+   GAME STATE: everything the game needs to remember
+   ===================================================================== */
+const state = {
+  screen: "start",     // "start", "game" or "results"
+  phase: "idle",       // "playing", "paused", "ending" or "idle"
+  level: 0,            // 0, 1 or 2 (Level 1, 2 or 3)
+  round: 0,
+  player: "Player",
+  cards: [],           // every card on the board, in board order
+  sets: [],            // every pair (or three-card file) to find
+  usedIds: new Set(),      // items already dealt, so new games use new words
+  lastDealIds: new Set(),  // items in the most recent game
+  flipped: [],         // cards turned over in the current move
+  locked: false,       // true while wrong cards are still showing
+  lockedAt: 0,         // when the wrong cards appeared
+  shownMs: 0,          // how long they had been showing when the game was paused
+  readyAt: 0,          // card clicks before this moment are ignored
+  score: 0, moves: 0, found: 0, streak: 0, misses: 0,
+  elapsedMs: 0, lastTick: 0,
+  lookTimer: null, endTimer: null,
+  focusBeforePause: null   // so keyboard players return to the same card
+};
+
+/* Small helpers */
+const $ = (id) => document.getElementById(id);
+const levelInfo   = () => CONFIG.levels[state.level];
+const levelRounds = (level) => [LESSON_DATA.level1, LESSON_DATA.level2, LESSON_DATA.level3][level];
+
+// Fisher-Yates shuffle: every order is equally likely. Returns a new list.
+function shuffle(list) {
+  const copy = list.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// Turns milliseconds into "1:05"
+function formatTime(ms) {
+  const total = Math.floor(ms / 1000);
+  return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+}
+
+// Creates an HTML element. Text is added safely, never as HTML.
+function make(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+const removeBrackets = (text) => text.replace(/[\[\]]/g, "");
+
+/* =====================================================================
+   SOUND: beeps made by the browser, no audio files
+   ===================================================================== */
+let audio = null, volume = null, muted = false;
+
+// Browsers only allow sound after a click or key press, so we start it then.
+function unlockAudio() {
+  if (!audio) {
+    const AudioMaker = window.AudioContext || window.webkitAudioContext;
+    if (!AudioMaker) return;
+    audio = new AudioMaker();
+    volume = audio.createGain();
+    volume.gain.value = muted ? 0 : 0.12;
+    volume.connect(audio.destination);
+  }
+  if (audio.state === "suspended") audio.resume();
+}
+
+// Plays one beep: pitch, start delay (seconds), length (seconds), wave shape
+function beep(pitch, delay, length, shape) {
+  if (!audio || muted) return;
+  const start = audio.currentTime + delay;
+  const osc = audio.createOscillator();
+  const env = audio.createGain();
+  osc.type = shape || "square";
+  osc.frequency.value = pitch;
+  env.gain.setValueAtTime(1, start);
+  env.gain.exponentialRampToValueAtTime(0.001, start + length);
+  osc.connect(env).connect(volume);
+  osc.start(start);
+  osc.stop(start + length);
+}
+
+const sounds = {
+  flip:    () => beep(520, 0, 0.05),
+  click:   () => beep(330, 0, 0.06),
+  half:    () => { beep(660, 0, 0.07); beep(784, 0.07, 0.08); },
+  match:   () => { beep(784, 0, 0.09); beep(988, 0.08, 0.09); beep(1319, 0.16, 0.2); },
+  miss:    () => { beep(150, 0, 0.14, "sawtooth"); beep(110, 0.13, 0.18, "sawtooth"); },
+  victory: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((p, i) => beep(p, i * 0.12, 0.16))
+};
+
+function toggleMute() {
+  muted = !muted;
+  if (volume) volume.gain.setValueAtTime(muted ? 0 : 0.12, audio.currentTime);  // takes effect at once
+  $("muteBtn").textContent = muted ? "Sound: off" : "Sound: on";
+  sounds.click();
+}
+
+/* =====================================================================
+   DEALING: turns LESSON_DATA into sets and cards
+   ---------------------------------------------------------------------
+   A "set" is a group of cards that belong together.
+   Levels 1 and 2 use two cards per set. Level 3 uses three.
+   ===================================================================== */
+// Picks random items the trainee has not seen yet. When a list runs out it
+// starts over, and items from the last game are only used if nothing else is left.
+// keyOf gives a word that must not repeat on one board, such as the base verb.
+function pickFresh(items, howMany, keyOf) {
+  const unseen = items.filter((item) => !state.usedIds.has(item.id));
+  const older  = items.filter((item) => state.usedIds.has(item.id) && !state.lastDealIds.has(item.id));
+  const recent = items.filter((item) => state.usedIds.has(item.id) && state.lastDealIds.has(item.id));
+  const picked = [], keys = new Set();
+
+  for (const item of [...shuffle(unseen), ...shuffle(older), ...shuffle(recent)]) {
+    if (picked.length === howMany) break;
+    if (keys.has(keyOf(item))) continue;
+    keys.add(keyOf(item));
+    picked.push(item);
+  }
+  // The list ran out: forget what was used so everything can come back
+  if (picked.some((item) => state.usedIds.has(item.id))) items.forEach((item) => state.usedIds.delete(item.id));
+  picked.forEach((item) => state.usedIds.add(item.id));
+  return picked;
+}
+
+function dealRound() {
+  const info  = levelInfo();
+  const items = levelRounds(state.level)[state.round].items;
+  const sets = [], cards = [];
+
+  // Adds one card. color picks the badge color: "", "answer" or "reason"
+  const addCard = (setId, label, text, color, extra) => {
+    cards.push(Object.assign({ setId, label, text, color, isTrap: false }, extra));
+  };
+
+  if (state.level === 0) {
+    pickFresh(items, info.setsPerRound, (item) => item.formA).forEach((item) => {
+      sets.push({ id: item.id, size: 2, title: item.formA + " \u2192 " + item.formB, tag: item.labelB, example: item.example, extra: "" });
+      addCard(item.id, item.labelA, item.formA, "");
+      addCard(item.id, item.labelB, item.formB, "answer");
+    });
+  }
+
+  if (state.level === 1) {
+    // "never / receive" and "receive" count as the same verb
+    const chosen = pickFresh(items, info.setsPerRound, (item) => item.verb.split("/").pop().trim());
+    chosen.forEach((item) => {
+      sets.push({ id: item.id, size: 2, title: item.answer, tag: item.tense, example: item.clue.replace("___", item.answer), extra: item.why, trap: item.trap });
+      addCard(item.id, "CLUE", item.clue + " (" + item.verb + ")", "");
+      addCard(item.id, "FORM", item.answer, "answer");
+    });
+    // Traps look exactly like the other FORM cards
+    shuffle(chosen).slice(0, info.trapsPerRound).forEach((item) => {
+      addCard(item.id, "FORM", item.trap, "answer", { isTrap: true });
+    });
+  }
+
+  if (state.level === 2) {
+    // Group the items by tense, so the same tense never appears twice
+    const byTense = {};
+    items.forEach((item) => {
+      const group = item.group || item.tense;
+      (byTense[group] = byTense[group] || []).push(item);
+    });
+    shuffle(Object.keys(byTense)).slice(0, info.setsPerRound).forEach((tense) => {
+      const item = pickFresh(byTense[tense], 1, (item) => item.id)[0];
+      sets.push({ id: item.id, size: 3, title: item.tense, tag: "", example: removeBrackets(item.sentence), extra: "Reason: " + item.reason + "." });
+      addCard(item.id, "SENTENCE", item.sentence, "");
+      addCard(item.id, "TENSE", item.tense, "answer");
+      addCard(item.id, "REASON", item.reason, "reason");
+    });
+  }
+
+  state.lastDealIds = new Set(sets.map((set) => set.id));
+  state.sets  = sets;
+  state.cards = shuffle(cards);
+}
+
+/* =====================================================================
+   DRAWING THE BOARD
+   ===================================================================== */
+function renderBoard() {
+  const board = $("board");
+  const columns = levelInfo().columns;
+  board.textContent = "";
+  board.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
+  board.style.gridTemplateRows = "repeat(" + Math.ceil(state.cards.length / columns) + ", minmax(0, 1fr))";
+
+  state.cards.forEach((card, index) => {
+    const button = make("button", "card");
+    const inner  = make("span", "card-inner");
+    const back   = make("span", "back");
+    const front  = make("span", "front");
+    const words  = make("span", "words");
+    const line   = make("span");
+
+    back.append(make("span", "tab", String(index + 1).padStart(2, "0")), make("span", "lines"));
+
+    // Text inside [brackets] is highlighted
+    card.text.split(/(\[[^\]]*\])/).forEach((part) => {
+      if (part) line.append(part[0] === "[" ? make("mark", "", removeBrackets(part)) : part);
+    });
+    words.append(line);
+    front.append(make("span", "badge " + card.color, card.label), words);
+    inner.append(back, front);
+    button.append(inner);
+    button.addEventListener("click", () => handleCardClick(card));
+
+    card.number = index + 1;
+    card.el = button;
+    card.words = words;
+    board.append(button);
+    describeCard(card);
+  });
+  fitAllText();
+}
+
+// Tells screen readers what a card shows, without giving away hidden cards
+function describeCard(card) {
+  card.el.setAttribute("aria-label", "Card " + card.number + ", " +
+    (card.faceUp ? card.label + ": " + removeBrackets(card.text).replace("___", "blank") + (card.matched ? ", matched" : "") : "face down"));
+}
+
+// Starts with big text and shrinks it until it fits inside the card
+function fitAllText() {
+  state.cards.forEach((card) => {
+    let size = card.text.length < 14 ? 26 : card.text.length < 32 ? 20 : 16;
+    if (window.innerHeight > 800) size += 4;       // larger text on big screens
+    card.words.style.fontSize = size + "px";
+    while (size > 11 && (card.words.scrollHeight > card.words.clientHeight || card.words.scrollWidth > card.words.clientWidth)) {
+      size--;
+      card.words.style.fontSize = size + "px";
+    }
+  });
+}
+
+function turnCard(card, faceUp) {
+  card.faceUp = faceUp;
+  card.el.classList.toggle("up", faceUp);
+  describeCard(card);
+}
+
+function updateHud() {
+  $("hudScore").textContent  = state.score;
+  $("hudMoves").textContent  = state.moves;
+  $("hudFound").textContent  = state.found + " / " + state.sets.length;
+  $("hudStreak").textContent = state.streak;
+  $("hudTime").textContent   = formatTime(state.elapsedMs);
+}
+
+// mood is "", "good" or "bad"
+function showFeedback(heading, message, mood) {
+  $("feedback").className = "feedback " + (mood || "");
+  $("feedback").replaceChildren(make("b", "", heading), make("span", "", message));
+}
+
+/* =====================================================================
+   PLAYING: what happens when a card is clicked
+   ===================================================================== */
+function handleCardClick(card) {
+  if (state.phase !== "playing" || performance.now() < state.readyAt) return;
+
+  // Wrong cards are still showing: this click can only turn them back early
+  if (state.locked) {
+    if (performance.now() - state.lockedAt >= CONFIG.minimumLookMs) turnWrongCardsBack();
+    return;
+  }
+  if (card.faceUp) return;             // the same card cannot be clicked twice
+
+  card.seenBefore = Boolean(card.seen);  // had the trainee seen it before this move?
+  card.seen = true;
+  turnCard(card, true);
+  state.flipped.push(card);
+  sounds.flip();
+
+  const first = state.flipped[0];
+  if (state.flipped.length === 1) { showHint(card); return; }
+
+  const belongs = !first.isTrap && !card.isTrap && first.setId === card.setId;
+  const set = findSet(first);
+
+  if (!belongs) handleMiss();
+  else if (state.flipped.length === set.size) handleMatch(set);
+  else {
+    sounds.half();
+    const have = state.flipped.map((c) => c.label);
+    const missing = ["SENTENCE", "TENSE", "REASON"].find((label) => !have.includes(label));
+    showFeedback("Two of three!", "These belong together. Now find the " + missing + " card to close the file.", "good");
+  }
+}
+
+const findSet = (card) => state.sets.find((set) => set.id === card.setId);
+
+// Message shown after the first card of a move
+function showHint(card) {
+  const hints = {
+    CLUE:     "Which verb form fits this sentence?",
+    FORM:     "Which clue does it fit? It might be a trap that fits none of them.",
+    SENTENCE: "Look at the highlighted verb. Find its tense or the reason for it.",
+    TENSE:    "Find a sentence that uses it, or the reason to use it.",
+    REASON:   "Which sentence or tense does this explain?"
+  };
+  showFeedback(card.label + " card", hints[card.label] || "Find the card that goes with \"" + card.text + "\".");
+}
+
+function handleMatch(set) {
+  state.moves++;
+  state.found++;
+  state.streak++;
+  const points = levelInfo().pointsPerMatch + CONFIG.streakBonus * (state.streak - 1);
+  state.score += points;
+
+  state.flipped.forEach((card) => {
+    card.matched = true;
+    card.el.classList.add("matched", "flash");
+    describeCard(card);
+  });
+  state.flipped = [];
+  sounds.match();
+  showFeedback("Match! +" + points + "  " + set.title + (set.tag ? " (" + set.tag + ")" : ""),
+               set.example + (set.extra ? " " + set.extra : ""), "good");
+  updateHud();
+  if (state.found === state.sets.length) finishRound();
+}
+
+function handleMiss() {
+  const flipped = state.flipped;
+  const first = flipped[0];
+  const last  = flipped[flipped.length - 1];
+  const set   = findSet(first);
+
+  state.moves++;
+  state.streak = 0;
+
+  // Was this miss avoidable? A first look at new cards is free.
+  // It counts as a mistake if the last card was already known, or if every
+  // card still needed for the set had been seen before.
+  const needed = state.cards.filter((c) => c.setId === first.setId && !c.isTrap && !flipped.includes(c));
+  const avoidable = last.seenBefore || (first.isTrap ? first.seenBefore : needed.every((c) => c.seen));
+  if (avoidable) { state.misses++; set.misses = (set.misses || 0) + 1; }
+
+  // Level 2: a clue flipped with its own trap is a chance to teach
+  const trap = flipped.find((c) => c.isTrap);
+  const penalty = flipped.some((c) => c.isTrap && c.seenBefore) ? Math.min(CONFIG.knownTrapPenalty, state.score) : 0;
+  state.score -= penalty;
+  const lost = penalty ? " \u2212" + penalty + " for reusing a card that fits nothing." : "";
+
+  if (trap && flipped.every((c) => c.setId === trap.setId)) {
+    showFeedback("Trap: \"" + trap.text + "\"", set.extra + lost, "bad");
+  } else {
+    showFeedback("Not a match", "Remember where these are. Click any card to turn them back sooner." + lost, "bad");
+  }
+
+  sounds.miss();
+  flipped.forEach((card) => card.el.classList.add("wrong"));
+  state.locked = true;
+  state.lockedAt = performance.now();
+  state.lookTimer = setTimeout(turnWrongCardsBack, levelInfo().flipBackDelayMs);
+  updateHud();
+}
+
+function turnWrongCardsBack() {
+  clearTimeout(state.lookTimer);
+  state.flipped.forEach((card) => {
+    card.el.classList.remove("wrong");
+    turnCard(card, false);
+  });
+  state.flipped = [];
+  state.locked = false;
+}
+
+/* =====================================================================
+   GAME FLOW: start, pause, finish, results
+   ===================================================================== */
+function showScreen(name) {
+  state.screen = name;
+  ["start", "game", "results"].forEach((s) => { $(s + "Screen").hidden = s !== name; });
+  window.scrollTo(0, 0);
+}
+
+// sameWords = true keeps the same words and only shuffles their positions.
+// sameWords = false deals new words.
+function startRound(sameWords) {
+  clearTimeout(state.lookTimer);
+  clearTimeout(state.endTimer);
+  if (sameWords) state.cards = shuffle(state.cards);
+  else dealRound();
+
+  // Full reset
+  state.cards.forEach((card) => { card.faceUp = card.matched = card.seen = card.seenBefore = false; });
+  state.sets.forEach((set) => { set.misses = 0; });
+  Object.assign(state, {
+    flipped: [], locked: false, score: 0, moves: 0, found: 0, streak: 0, misses: 0,
+    elapsedMs: 0, lastTick: performance.now(), phase: "playing",
+    readyAt: performance.now() + CONFIG.startGuardMs
+  });
+
+  const info = levelInfo();
+  $("pauseCover").hidden = true;
+  $("pauseBtn").disabled = false;
+  $("board").inert = false;
+  $("hudName").textContent = state.player;
+  $("hudWhere").textContent = "Level " + (state.level + 1) + ": " + info.name + ", round " + (state.round + 1);
+  $("hudGoal").textContent = info.goal;
+  $("hudFoundLabel").textContent = info.foundLabel;
+  showScreen("game");
+  renderBoard();
+  updateHud();
+  showFeedback("Round " + (state.round + 1) + ": " + levelRounds(state.level)[state.round].name, "Click any folder to begin.");
+  state.cards[0].el.focus();
+}
+
+function pauseGame() {
+  if (state.phase !== "playing") return;
+  tickClock();
+  state.phase = "paused";
+  clearTimeout(state.lookTimer);
+  state.shownMs = performance.now() - state.lockedAt;
+  state.focusBeforePause = document.activeElement;
+  $("board").inert = true;             // the hidden cards cannot be reached
+  $("pauseCover").hidden = false;
+  $("resumeBtn").focus();
+}
+
+function resumeGame() {
+  if (state.phase !== "paused") return;
+  state.phase = "playing";
+  state.lastTick = performance.now();
+  state.readyAt = performance.now() + CONFIG.startGuardMs;
+  $("board").inert = false;
+  $("pauseCover").hidden = true;
+  const inBoard = $("board").contains(state.focusBeforePause);
+  (inBoard ? state.focusBeforePause : state.cards[0].el).focus();
+  if (state.locked) {                  // give back the reading time that was left
+    state.lockedAt = performance.now() - state.shownMs;
+    state.lookTimer = setTimeout(turnWrongCardsBack, Math.max(CONFIG.minimumLookMs, levelInfo().flipBackDelayMs - state.shownMs));
+  }
+}
+
+// Adds the time since the last tick. Runs four times a second.
+function tickClock() {
+  const now = performance.now();
+  if (state.phase === "playing") {
+    state.elapsedMs += now - state.lastTick;
+    $("hudTime").textContent = formatTime(state.elapsedMs);
+  }
+  state.lastTick = now;
+}
+setInterval(tickClock, 250);
+
+function finishRound() {
+  tickClock();
+  state.phase = "ending";
+  $("pauseBtn").disabled = true;
+  const traps = state.cards.filter((card) => card.isTrap);
+  setTimeout(sounds.victory, 350);
+  state.endTimer = setTimeout(() => {
+    if (!traps.length) { showResults(); return; }
+    // Level 2: show the traps that were hiding on the board
+    traps.forEach((card) => { card.el.classList.add("trap"); turnCard(card, true); });
+    showFeedback("All clues cracked!", "The cards left over were traps. The review explains each one.", "good");
+    state.endTimer = setTimeout(showResults, CONFIG.trapRevealMs);
+  }, CONFIG.endPauseMs);
+}
+
+function showResults() {
+  state.phase = "idle";
+  const info = levelInfo();
+  const accuracy = Math.round(100 * state.found / (state.found + state.misses));
+
+  $("resWhere").textContent = "Level " + (state.level + 1) + ": " + info.name + ", round " + (state.round + 1);
+  $("resRank").textContent  = CONFIG.ranks.find((rank) => accuracy >= rank.min).title;
+  $("resName").textContent  = state.player;
+  $("resDate").textContent  = "Completed " + new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  $("resScore").textContent = state.score;
+  $("resMoves").textContent = state.moves;
+  $("resTime").textContent  = formatTime(state.elapsedMs);
+  $("resAccuracy").textContent = accuracy + "%";
+
+  // Review list: most-missed sets first
+  $("reviewTitle").textContent = info.foundLabel + " review";
+  $("reviewList").replaceChildren(...state.sets.slice().sort((a, b) => b.misses - a.misses).map((set) => {
+    const row = make("li", set.misses ? "missed" : "");
+    row.append(make("b", "", set.title + (set.tag ? " (" + set.tag + ")" : "")));
+    if (set.misses) row.append(make("span", "tag", "Missed \u00d7" + set.misses));
+    row.append(make("div", "", set.example));
+    if (set.extra) row.append(make("div", "extra", (set.trap ? "Not \"" + set.trap + "\". " : "") + set.extra));
+    return row;
+  }));
+
+  // The gold button moves to the next round, then to the next level
+  const next = findNext();
+  $("nextBtn").hidden = !next;
+  if (next) {
+    const sameLevel = next.level === state.level;
+    $("nextBtn").replaceChildren(sameLevel ? "Next round" : "Next level",
+      make("small", "", sameLevel ? levelRounds(next.level)[next.round].name : CONFIG.levels[next.level].name));
+  }
+  showScreen("results");
+  $(next ? "nextBtn" : "againBtn").focus();
+}
+
+function findNext() {
+  if (state.round + 1 < levelRounds(state.level).length) return { level: state.level, round: state.round + 1 };
+  if (state.level + 1 < CONFIG.levels.length) return { level: state.level + 1, round: 0 };
+  return null;   // that was the very last round
+}
+
+/* =====================================================================
+   START SCREEN: title, level buttons and round buttons
+   ===================================================================== */
+
+// Each letter is 7 rows of 5 pixels. # is a filled pixel.
+const PIXEL_LETTERS = {
+  T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+  N: ["#...#", "##..#", "##..#", "#.#.#", "#..##", "#..##", "#...#"],
+  S: [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
+  F: ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+  I: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
+  L: ["#....", "#....", "#....", "#....", "#....", "#....", "#####"]
+};
+
+function drawTitle(text) {
+  let pixels = "", x = 0;
+  for (const letter of text) {
+    if (letter === " ") { x += 4; continue; }
+    PIXEL_LETTERS[letter].forEach((row, y) => {
+      [...row].forEach((dot, i) => { if (dot === "#") pixels += "M" + (x + i) + " " + y + "h1v1h-1z"; });
+    });
+    x += 6;
+  }
+  $("title").innerHTML =
+    '<svg viewBox="0 0 ' + x + ' 8" shape-rendering="crispEdges" aria-hidden="true">' +
+    '<path d="' + pixels + '" fill="#d62839" transform="translate(.6 .6)"/>' +
+    '<path d="' + pixels + '" fill="#ffd23f"/></svg>';
+}
+
+function drawMenu() {
+  // Level buttons
+  $("levelButtons").replaceChildren(...CONFIG.levels.map((info, index) => {
+    const button = make("button", "level-btn");
+    button.setAttribute("aria-pressed", index === state.level);
+    button.append(make("span", "num", "LEVEL " + (index + 1)), make("span", "name", info.name), make("span", "goal", info.goal));
+    button.addEventListener("click", () => {
+      state.level = index; state.round = 0; sounds.click(); drawMenu();
+      $("levelButtons").children[index].focus();
+    });
+    return button;
+  }));
+
+  // Round buttons for the chosen level
+  $("roundButtons").replaceChildren(make("b", "", "Round"), ...levelRounds(state.level).map((round, index) => {
+    const button = make("button", "round-btn", (index + 1) + ". " + round.name);
+    button.setAttribute("aria-pressed", index === state.round);
+    button.addEventListener("click", () => {
+      state.round = index; sounds.click(); drawMenu();
+      $("roundButtons").children[index + 1].focus();   // +1 skips the word "Round"
+    });
+    return button;
+  }));
+}
+
+function goToMenu() {
+  clearTimeout(state.lookTimer);
+  state.phase = "idle";
+  drawMenu();
+  showScreen("start");
+}
+
+function startFromMenu() {
+  state.player = $("nameInput").value.trim() || "Player";
+  startRound(false);
+}
+
+/* =====================================================================
+   BUTTONS AND KEYBOARD
+   ===================================================================== */
+document.addEventListener("pointerdown", unlockAudio);
+document.addEventListener("keydown", unlockAudio);
+
+// Connects a button to an action, with a click sound
+function onClick(id, action) {
+  $(id).addEventListener("click", () => { sounds.click(); action(); });
+}
+onClick("startBtn", startFromMenu);
+onClick("pauseBtn", pauseGame);
+onClick("resumeBtn", resumeGame);
+onClick("restartBtn", () => startRound(false));
+onClick("pauseMenuBtn", goToMenu);
+onClick("menuBtn", goToMenu);
+onClick("againBtn", () => startRound(false));
+onClick("shuffleBtn", () => startRound(true));
+onClick("nextBtn", () => { Object.assign(state, findNext()); startRound(false); });
+$("muteBtn").addEventListener("click", toggleMute);
+
+document.addEventListener("keydown", (event) => {
+  // Leave browser shortcuts such as Ctrl+R and Ctrl+P alone
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+
+  // While typing a name, letters are just letters. Enter starts the game.
+  if (event.target === $("nameInput")) {
+    if (event.key === "Enter") {
+      event.preventDefault();          // so the same key press does not also flip a card
+      startFromMenu();
+    }
+    return;
+  }
+  const key = event.key.toLowerCase();
+  if (key === "p" && state.screen === "game") {
+    sounds.click();
+    if (state.phase === "paused") resumeGame(); else pauseGame();
+  }
+  if (key === "r" && (state.phase === "paused" || state.screen === "results")) {
+    sounds.click();
+    startRound(false);
+  }
+});
+
+// Pause by itself if the trainee switches to another browser tab
+document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
+window.addEventListener("resize", () => { if (state.screen === "game") fitAllText(); });
+
+// Everything is ready: draw the start screen
+drawTitle("TENSE FILES");
+drawMenu();
+</script>
+</body>
+</html>

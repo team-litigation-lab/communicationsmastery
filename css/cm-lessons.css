@@ -6,15 +6,20 @@
 .deck-full:hover{background:rgba(255,255,255,.16);border-color:var(--dk-gold-soft);color:#fff;}
 @media (min-width:900px){
   .stage-module:has(.frame iframe) .stage-chiprow{display:none;}
-  .stage-module:has(.deck-full) .stage-body{position:static;}
-  .stage-module:has(.deck-full) .stage-title{padding-left:150px;padding-right:150px;}
+  .stage:has(.deck-full) .stage-body{position:static;}
+  .stage:has(.deck-full) .stage-title{padding-left:150px;padding-right:150px;}
   .deck-full{position:absolute;top:20px;right:26px;z-index:4;margin:0;}
 }
 
-/* 🎮 an activity takes the whole stage (it isn't a 16:9 slide); on a phone, most of the screen's height. */
+/* 🧊 an ice breaker takes the whole stage (it isn't a 16:9 slide); on a phone, most of the screen's height. */
 .stage .game-frame{width:100%;aspect-ratio:auto;height:72vh;}
 .stage .game-frame:fullscreen{height:100%;}
 @media (min-width:1001px) and (min-height:560px){ .stage .frame-box .game-frame{width:100cqw;height:100cqh;} }
+
+.ice-mic{margin:0;font-size:13.5px;font-weight:700;color:#8A4312;text-align:center;}
+.lab-grid .lab-card.ice-card .lab-card-h{background:linear-gradient(135deg,#1E2340 0%,#353C68 100%);border-bottom-color:#DB8437;}
+.ice-card .lab-card-h .mh-day{opacity:1;}
+.ice-card .lab-desc{flex:1;text-align:center;}
 
 /* 11 lessons sit in two rows on a laptop or desktop (--days is the cards per row): compact cards, so both rows fit. */
 @media (min-width:1280px){

@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accent Myth Buster: Communications Kickoff</title>
+<meta name="description" content="A retro MYTH vs. FACT arcade game for Legal Virtual Assistants, based on Introduction to Accent Reduction.">
+
+<!-- TAB ICON: a pixel speech bubble, split orange (MYTH) and teal (FACT). It is drawn right here, so there is no image file. -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff6dc' d='M2 0h12v1h1v1h1v8h-1v1h-1v1H8v1H7v1H6v1H5v1H3v-4H2v-1H1v-1H0V2h1V1h1z'/%3E%3Cpath fill='%23ff8a3d' d='M2 2h7v2H8v2H7v2H6v2H2z'/%3E%3Cpath fill='%2335d6c0' d='M10 2h4v8H7V8h1V6h1V4h1z'/%3E%3C/svg%3E">
+
+<style>
+/* ==========================================================
+   1. COLORS  (change these to re-skin the whole game)
+   ========================================================== */
+:root {
+  --bg: #17182a;        /* page background            */
+  --panel: #2b2d42;     /* boxes and cards            */
+  --panel-deep: #20223a;/* darker boxes               */
+  --cream: #fff6dc;     /* main text                  */
+  --soft: #c3c4d6;      /* quieter text               */
+  --myth: #ff8a3d;      /* MYTH orange                */
+  --myth-dark: #a8480f;
+  --fact: #35d6c0;      /* FACT teal                  */
+  --fact-dark: #0f7c6e;
+  --gold: #ffd23f;      /* score, streak, START       */
+  --gold-dark: #a87a00;
+  --good: #8be04e;      /* correct                    */
+  --bad: #ff6b74;       /* incorrect                  */
+  --ink: #17182a;       /* dark text on bright colors */
+}
+
+/* ==========================================================
+   2. BASICS
+   ========================================================== */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    radial-gradient(circle at 2px 2px, #262844 2px, transparent 2.5px) 0 0 / 24px 24px,
+    var(--bg);
+  color: var(--cream);
+  font: 16px/1.45 "Lucida Console", Consolas, Menlo, "DejaVu Sans Mono", monospace;
+}
+/* Faint old-TV lines over everything */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.13) 0 1px, transparent 1px 4px);
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; border-radius: 0; }
+:focus-visible { outline: 4px solid #fff; outline-offset: 5px; }
+[tabindex="-1"]:focus { outline: none; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+
+/* Letters drawn as real pixels (see PIXEL LETTERS in the script) */
+.px { display: inline-flex; flex-wrap: wrap; gap: .3em .62em; justify-content: center; vertical-align: middle; line-height: 1; }
+.px svg { height: 1em; width: auto; display: block; fill: currentColor; }
+
+/* A blocky pixel frame with notched corners. --edge sets its color. */
+.frame {
+  --edge: var(--cream);
+  background: var(--panel);
+  margin: 4px;
+  box-shadow: 0 -4px 0 var(--edge), 0 4px 0 var(--edge), -4px 0 0 var(--edge), 4px 0 0 var(--edge);
+}
+
+/* Every arcade button: thick bottom edge that squashes when pressed */
+.btn {
+  --face: var(--panel); --edge: var(--cream); --side: #0c0d18;
+  background: var(--face);
+  padding: 12px 18px;
+  margin: 4px 4px 10px;
+  font-weight: bold;
+  box-shadow: 0 -4px 0 var(--edge), -4px 0 0 var(--edge), 4px 0 0 var(--edge), 0 4px 0 var(--edge), 0 10px 0 var(--side);
+  transition: transform .06s, box-shadow .06s, filter .1s;
+}
+.btn:hover { filter: brightness(1.13); }
+.btn:active, .btn.pressed {
+  transform: translateY(6px);
+  box-shadow: 0 -4px 0 var(--edge), -4px 0 0 var(--edge), 4px 0 0 var(--edge), 0 4px 0 var(--edge), 0 4px 0 var(--side);
+}
+.btn.gold { --face: var(--gold); --edge: #fff3b8; --side: var(--gold-dark); color: var(--ink); }
+
+/* ==========================================================
+   3. SCREENS
+   ========================================================== */
+.screen {
+  min-height: 100vh; max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+  display: flex; flex-direction: column; justify-content: center; gap: 14px;
+}
+.wire { display: block; width: 100%; height: 44px; image-rendering: pixelated; }
+
+/* ---- Start screen ---- */
+#menuScreen { text-align: center; }
+#menuScreen h1 { font-size: clamp(26px, 5.4vw, 58px); color: var(--cream); }
+#menuScreen h1 .m { color: var(--myth); }
+#menuScreen h1 .f { color: var(--fact); }
+.subtitle { font-size: 16px; color: var(--gold); margin-top: 14px; }
+.levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.level {
+  --edge: #6a6d92;
+  background: var(--panel); padding: 12px 10px; text-align: left;
+  display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.35;
+}
+.level:hover { --edge: var(--cream); }
+.level .num { font-size: 26px; color: var(--soft); }
+.level b { font-size: 15px; }
+.level .skill { color: var(--gold); }
+.level .goal { color: var(--soft); flex: 1; }
+.level .best { color: var(--good); min-height: 1.35em; }
+.level[aria-pressed="true"] { --edge: var(--gold); background: #3d3f5e; }
+.level[aria-pressed="true"] .num { color: var(--gold); }
+.startRow { display: flex; gap: 22px; justify-content: center; align-items: flex-end; flex-wrap: wrap; }
+.startRow label { text-align: left; font-size: 14px; color: var(--soft); }
+.startRow input {
+  display: block; width: 240px; padding: 11px 12px; margin: 8px 4px 10px;
+  background: var(--panel-deep); border: 0; font-size: 18px; color: var(--cream);
+  box-shadow: 0 -4px 0 #6a6d92, 0 4px 0 #6a6d92, -4px 0 0 #6a6d92, 4px 0 0 #6a6d92;
+}
+.startRow input::placeholder { color: #9a9cb8; }
+#startBtn { font-size: 26px; padding: 14px 40px; animation: glow 1.5s steps(3) infinite alternate; }
+@keyframes glow { to { filter: brightness(1.12) drop-shadow(0 0 12px var(--gold)); } }
+.small { font-size: 13px; color: var(--soft); }
+.linkBtn { background: none; color: var(--soft); text-decoration: underline; padding: 6px; font-size: 13px; }
+.linkBtn:hover { color: var(--cream); }
+
+/* ---- Level briefing ---- */
+#briefScreen { align-items: center; }
+.brief { width: min(760px, 100%); padding: 28px 34px; display: flex; flex-direction: column; gap: 16px; --edge: var(--gold); }
+.brief h2 { font-size: 34px; color: var(--gold); justify-content: flex-start; }
+.brief dl { display: grid; grid-template-columns: 110px 1fr; gap: 12px 16px; margin: 0; }
+.brief dt { color: var(--fact); font-weight: bold; }
+.brief dd { margin: 0; }
+.row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+
+/* ---- Gameplay ---- */
+#playScreen { overflow: clip; justify-content: flex-start; padding-top: max(14px, calc((100vh - 690px) / 2)); }
+.hud { display: flex; align-items: center; gap: 10px 26px; flex-wrap: wrap; }
+.hud div { font-size: 13px; color: var(--soft); }
+.hud strong { display: block; font-size: 20px; color: var(--cream); line-height: 1.2; }
+.hud #hudScore { color: var(--gold); }
+.hud .name { max-width: 210px; }
+.hud .name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud .tools { margin-left: auto; display: flex; gap: 10px; }
+.hud .btn { padding: 8px 12px; font-size: 14px; }
+.goalBar { display: flex; align-items: center; gap: 16px; }
+.goalBar .wire { flex: 1; min-width: 0; }
+.goalText { font-size: 14px; color: var(--soft); flex: none; }
+.pips { display: flex; gap: 5px; flex: none; }
+.pips svg { width: 21px; height: 21px; fill: #4a4d70; }
+.pips svg.on { fill: var(--gold); }
+.pips.hearts svg.on { fill: var(--bad); }
+
+.card {
+  position: relative; min-height: 236px; padding: 18px 30px 22px;
+  display: flex; flex-direction: column; justify-content: center; gap: 12px; text-align: center;
+}
+.card .tag { align-self: center; background: var(--panel-deep); color: var(--gold); padding: 3px 12px; font-size: 14px; }
+.card .scene { font-size: 17px; color: var(--soft); }
+.card .statement { font-size: 25px; line-height: 1.4; font-weight: bold; max-width: 50ch; align-self: center; text-wrap: balance; }
+.card .statement.long { font-size: 22px; }
+.broken { color: var(--bad); text-decoration: line-through 3px; }
+.card.right { --edge: var(--good); }
+.card.wrong { --edge: var(--bad); animation: shake .35s steps(6); }
+.card.deal { animation: deal .2s steps(4); }
+@keyframes deal { from { transform: translateY(18px); opacity: 0; } }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+/* The rubber stamp that slams onto the card */
+.stamp {
+  position: absolute; right: 14px; top: 12px; font-size: 26px; padding: 9px 12px;
+  border: 5px solid currentColor; background: var(--panel); transform: rotate(7deg);
+  animation: stamp .22s steps(5);
+}
+.stamp.MYTH { color: var(--myth); }
+.stamp.FACT { color: var(--fact); }
+@keyframes stamp { from { transform: rotate(-14deg) scale(3.2); opacity: 0; } }
+
+/* Flying pixels on a correct answer */
+.bit { position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; pointer-events: none; animation: fly .65s steps(9) forwards; }
+@keyframes fly { to { transform: translate(var(--x), var(--y)); opacity: 0; } }
+
+.actions { min-height: 216px; }
+.verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-top: 6px; }
+.verdicts .btn { font-size: 46px; padding: 26px 10px 18px; color: var(--ink); }
+.verdicts .btn small { display: block; font-size: 14px; margin-top: 14px; }
+#mythBtn { --face: var(--myth); --edge: #ffd0a8; --side: var(--myth-dark); }
+#factBtn { --face: var(--fact); --edge: #c4fff5; --side: var(--fact-dark); }
+
+.follow p { text-align: center; color: var(--gold); font-weight: bold; margin-bottom: 8px; }
+.follow .btn { display: block; width: calc(100% - 8px); text-align: left; padding: 9px 14px; margin-bottom: 17px; font-size: 16px; --edge: #8d90b8; }
+.follow .btn:hover { --edge: var(--gold); }
+.follow .btn span { color: var(--gold); margin-right: 12px; }
+
+.feedback { padding: 16px 22px; display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: center; }
+.feedback.right { --edge: var(--good); }
+.feedback.wrong { --edge: var(--bad); }
+.feedback h2 { font-size: 24px; color: var(--good); }
+.feedback.wrong h2 { color: var(--bad); }
+.feedback .px { justify-content: flex-start; }
+.feedback .detail { color: var(--soft); }
+.feedback .why { font-size: 18px; }
+.feedback .why b { color: var(--gold); }
+.feedback .btn { grid-column: 2; grid-row: 1 / span 4; font-size: 24px; padding: 20px 24px; }
+.feedback .btn small { display: block; font-size: 13px; margin-top: 8px; }
+
+/* ---- Pause box ---- */
+.overlay { position: fixed; inset: 0; background: rgba(12, 13, 24, .88); display: grid; place-items: center; z-index: 20; padding: 16px; }
+.pauseBox { width: min(420px, 100%); padding: 28px; text-align: center; display: flex; flex-direction: column; gap: 12px; --edge: var(--gold); }
+.pauseBox h2 { font-size: 36px; color: var(--gold); margin-bottom: 6px; }
+
+/* ---- Results card ---- */
+#resultScreen { max-width: 1240px; }
+.result { display: grid; grid-template-columns: 330px 1fr; }
+.result .left { padding: 20px 22px; background: var(--panel-deep); display: flex; flex-direction: column; gap: 10px; }
+.result .right { padding: 20px 22px; }
+.result .who { font-size: 21px; font-weight: bold; overflow-wrap: anywhere; }
+.rank { font-size: 21px; padding: 14px 10px; text-align: center; background: var(--gold); color: var(--ink); }
+.rank.mid { background: var(--fact); }
+.rank.low { background: var(--myth); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; color: var(--soft); }
+.stats strong { display: block; font-size: 25px; line-height: 1.2; color: var(--cream); }
+.goalLine { padding: 8px 10px; font-size: 14px; border: 3px solid var(--bad); }
+.goalLine.met { border-color: var(--good); }
+.resultBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 6px; }
+.result .left .btn { padding: 9px 4px; font-size: 14px; }
+.result h3 { margin: 0 0 12px; font-size: 18px; color: var(--gold); }
+.missed { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; line-height: 1.32; }
+.missed li { background: var(--panel-deep); padding: 8px 10px; }
+.missed .label { font-weight: bold; padding: 0 6px; color: var(--ink); }
+.missed .MYTH { background: var(--myth); }
+.missed .FACT { background: var(--fact); }
+.missed .why { color: var(--soft); margin-top: 4px; }
+.perfect { font-size: 20px; }
+
+/* Smaller windows and phones */
+@media (max-width: 860px) {
+  .levels { grid-template-columns: 1fr 1fr; }
+  .result, .missed { grid-template-columns: 1fr; }
+  .card .statement, .card .statement.long { font-size: 19px; }
+  .card { padding: 18px 16px; }
+  .verdicts { gap: 12px; } .verdicts .btn { font-size: 28px; }
+  .goalBar { flex-wrap: wrap; } .goalText { flex: 1 1 100%; } .goalBar .wire { flex-basis: 100%; }
+  .feedback { grid-template-columns: 1fr; }
+  .feedback .btn { grid-column: 1; grid-row: auto; }
+  .hud .tools { margin-left: 0; }
+  .stamp { font-size: 18px; right: 4px; top: 4px; }
+}
+/* Short laptop windows: tighten things so nothing scrolls */
+@media (max-height: 680px) and (min-width: 861px) {
+  .screen { gap: 9px; padding-top: 8px; padding-bottom: 8px; }
+  .card { min-height: 204px; padding-top: 12px; padding-bottom: 14px; gap: 9px; }
+  .card .statement { font-size: 23px; } .card .statement.long { font-size: 20px; }
+  .wire { height: 36px; }
+  .actions { min-height: 200px; }
+  .verdicts .btn { padding: 20px 10px 14px; }
+  #menuScreen h1 { font-size: clamp(26px, 4.6vw, 50px); }
+}
+/* People who ask their computer for less motion get a still version */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .bit { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ START SCREEN ============ -->
+<main id="menuScreen" class="screen">
+  <div>
+    <h1 aria-label="Accent Myth Buster">
+      <span data-px="ACCENT"></span>&nbsp;<span class="m" data-px="MYTH"></span>&nbsp;<span class="f" data-px="BUSTER"></span>
+    </h1>
+    <p class="subtitle" data-px="COMMUNICATIONS KICKOFF"></p>
+  </div>
+  <canvas class="wire" id="menuWire" aria-hidden="true"></canvas>
+  <p><b>How to play:</b> read each statement, then call it <b style="color:var(--myth)">MYTH</b> or <b style="color:var(--fact)">FACT</b>. Pick a level, then press START.</p>
+  <div class="levels" id="levelList" role="group" aria-label="Choose a level"></div>
+  <div class="startRow">
+    <label for="nameInput">Trainee name (optional)
+      <input id="nameInput" type="text" maxlength="20" placeholder="LVA" autocomplete="off" spellcheck="false">
+    </label>
+    <button class="btn gold" id="startBtn" aria-label="Start"><span data-px="START"></span></button>
+    <button class="btn" data-mute></button>
+  </div>
+  <p class="small">Keys: 1&ndash;5 choose a level, Enter starts.
+    <button class="linkBtn" id="clearBtn">Clear saved progress</button></p>
+</main>
+
+<!-- ============ LEVEL BRIEFING ============ -->
+<main id="briefScreen" class="screen" hidden>
+  <section class="frame brief">
+    <p id="briefSkill" class="small"></p>
+    <h2 id="briefTitle"></h2>
+    <dl>
+      <dt>Mission</dt><dd id="briefMission"></dd>
+      <dt>Your goal</dt><dd id="briefGoal"></dd>
+      <dt>Keys</dt><dd id="briefKeys"></dd>
+    </dl>
+    <p id="briefNote" class="small"></p>
+    <div class="row">
+      <button class="btn gold" id="beginBtn">BEGIN (Enter)</button>
+      <button class="btn" id="briefMenuBtn">MAIN MENU</button>
+    </div>
+  </section>
+</main>
+
+<!-- ============ GAMEPLAY ============ -->
+<main id="playScreen" class="screen" hidden>
+  <header class="hud">
+    <div class="name">Trainee<strong id="hudName"></strong></div>
+    <div>Level<strong id="hudLevel"></strong></div>
+    <div>Score<strong id="hudScore"></strong></div>
+    <div>Card<strong id="hudCard"></strong></div>
+    <div>Streak<strong id="hudStreak"></strong></div>
+    <div class="tools">
+      <button class="btn" data-mute></button>
+      <button class="btn" id="pauseBtn">PAUSE (P)</button>
+    </div>
+  </header>
+
+  <div class="goalBar">
+    <span class="goalText" id="goalText"></span>
+    <span class="pips" id="goalPips" aria-hidden="true"></span>
+    <canvas class="wire" id="playWire" aria-hidden="true"></canvas>
+  </div>
+
+  <section class="frame card" id="card" tabindex="-1">
+    <span class="tag" id="cardTag"></span>
+    <p class="scene" id="cardScene"></p>
+    <p class="statement" id="cardStatement"></p>
+  </section>
+
+  <div class="actions">
+    <div class="verdicts" id="verdictBox">
+      <button class="btn" id="mythBtn" aria-label="Myth"><span data-px="MYTH"></span><small>&#9668; or 1</small></button>
+      <button class="btn" id="factBtn" aria-label="Fact"><span data-px="FACT"></span><small>&#9658; or 2</small></button>
+    </div>
+    <div class="follow" id="followBox" hidden>
+      <p id="followPrompt"></p>
+      <div id="followOptions"></div>
+    </div>
+    <section class="frame feedback" id="feedbackBox" hidden>
+      <h2 id="fbTitle"></h2>
+      <p class="detail" id="fbDetail"></p>
+      <p class="why"><b>Why:</b> <span id="fbWhy"></span></p>
+      <p class="small" id="fbSlide"></p>
+      <button class="btn gold" id="nextBtn" aria-label="Next"><span data-px="NEXT"></span><small>Enter</small></button>
+    </section>
+  </div>
+</main>
+
+<!-- ============ RESULTS ============ -->
+<main id="resultScreen" class="screen" hidden>
+  <section class="frame result">
+    <div class="left">
+      <div><div class="who" id="resName"></div><div class="small" id="resDate"></div></div>
+      <div id="resLevel"></div>
+      <div class="rank" id="resRank"></div>
+      <div class="stats">
+        <div>Final score<strong id="resScore"></strong></div>
+        <div>Accuracy<strong id="resAccuracy"></strong></div>
+        <div>Correct<strong id="resCorrect"></strong></div>
+        <div>Best streak<strong id="resStreak"></strong></div>
+      </div>
+      <div class="goalLine" id="resGoal"></div>
+      <div class="resultBtns">
+      <button class="btn gold" id="nextLevelBtn">NEXT LEVEL</button>
+      <button class="btn" id="retryBtn">RETRY MISSED</button>
+      <button class="btn" id="againBtn">PLAY AGAIN</button>
+      <button class="btn" id="resMenuBtn">MAIN MENU</button>
+      </div>
+    </div>
+    <div class="right">
+      <h3 id="missedTitle">Missed Statements to Review</h3>
+      <ul class="missed" id="missedList"></ul>
+      <p class="perfect" id="perfectMsg">Nothing to review. You called every card correctly.</p>
+    </div>
+  </section>
+</main>
+
+<!-- ============ PAUSE BOX ============ -->
+<div class="overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Game paused" hidden>
+  <section class="frame pauseBox">
+    <h2 data-px="PAUSED"></h2>
+    <button class="btn gold" id="resumeBtn">RESUME (P)</button>
+    <button class="btn" id="restartBtn">RESTART LEVEL</button>
+    <button class="btn" id="pauseMenuBtn">MAIN MENU</button>
+    <button class="btn" data-mute></button>
+    <p class="small">Restart and Main Menu end this round. Restart deals new cards.</p>
+  </section>
+</div>
+
+<script>
+"use strict";
+
+/* ==============================================================
+   CONFIG: the easy settings. Change a number, save, refresh.
+   ============================================================== */
+const CONFIG = {
+  pointsPerCorrect: 100,   // points for a correct MYTH / FACT call
+  streakBonus: 25,         // extra points for each card in a row after the first
+  maxStreakBonus: 100,     // the streak bonus never grows past this
+  followUpPoints: 50,      // points for the second step in Levels 4 and 5
+  shuffleCards: true,      // false = deal by id number (facts come first, so true is better for play)
+
+  // Cards per round for Level 1, 2, 3, 4, 5. Half are myths and half are facts.
+  // Each level holds enough cards for 3 rounds with no repeats at these sizes.
+  totalCards: [12, 12, 10, 8, 8],
+
+  // What it takes to clear each level
+  goals: {
+    level1Correct: 9,      // correct cards needed
+    level2Streak: 5,       // correct cards in a row
+    level3Hearts: 3,       // hearts you start with (each miss costs one)
+    level4Cracked: 6,      // cards fully cracked
+    level5Jurors: 4        // jurors on your side at the end
+  },
+
+  // Rank badges, by accuracy percent. Highest first.
+  ranks: [
+    { min: 90, name: "MYTH-BUSTING PRO!", style: "" },
+    { min: 70, name: "SOLID KICKOFF!",    style: "mid" },
+    { min: 0,  name: "NEEDS REVIEW",      style: "low" }
+  ]
+};
+
+/* ==============================================================
+   LEVELS: the name, thinking skill and instructions of each level.
+   "goalType" picks the win rule (see goalStatus further down).
+   ============================================================== */
+const LEVELS = [
+  { name: "MYTH OR FACT?", skill: "Recall", goalType: "correct", icon: "check",
+    mission: "Lock in the core ideas. Each card is one short statement from the lesson." },
+  { name: "BECAUSE...", skill: "Understand", goalType: "streak", icon: "bolt",
+    mission: "Every card gives a reason. Call FACT only if the idea and the reason are both right." },
+  { name: "ON THE CALL", skill: "Apply", goalType: "hearts", icon: "heart",
+    mission: "You are on the job. Read the situation, then judge the advice that follows it." },
+  { name: "FIND THE FLAW", skill: "Analyze", goalType: "cracked", icon: "lens",
+    mission: "Each card has three parts, and one wrong part makes it a MYTH. When you call MYTH, point to the part that breaks it." },
+  { name: "MAKE THE CASE", skill: "Evaluate", goalType: "jurors", icon: "person",
+    mission: "Someone shares a plan. FACT means it holds up and MYTH means it does not. Then pick the evidence that proves your ruling. Every piece of evidence is true, but only one fits the case." }
+];
+
+/* ==============================================================
+   LESSON_DATA: every statement in the game.
+   All of it comes from slides 2-24 of "Introduction to Accent
+   Reduction". Nothing comes from "The Chaos" (slides 25-31).
+
+   HOW TO EDIT
+   - Keep every id different. Level 1 uses 101+, Level 2 uses 201+, etc.
+   - answer must be "MYTH" or "FACT".
+   - slide is where the idea comes from. It is shown with the takeaway.
+   - Add myths and facts in equal numbers to keep rounds balanced.
+   ============================================================== */
+const LESSON_DATA = {
+
+  /* ---------- LEVEL 1: RECALL ---------- */
+  1: [
+    { id: 101, slide: 2,  category: "Accent Basics", statement: "Accent is made of three components: intonation, liaisons, and pronunciation.", answer: "FACT", takeaway: "Accent combines speech music, word connections, and the spoken sounds of vowels and consonants." },
+    { id: 102, slide: 2,  category: "Accent Basics", statement: "Liaisons are the connections between words.", answer: "FACT", takeaway: "Liaisons are word connections, one of the three main components of accent." },
+    { id: 103, slide: 2,  category: "Accent Basics", statement: "Grammar and vocabulary are the structured “letter of the language.”", answer: "FACT", takeaway: "Grammar and vocabulary are systematic, while accent is more the spirit of the language." },
+    { id: 104, slide: 4,  category: "Mindset", statement: "Learning a new accent is a matter of learning and practicing techniques.", answer: "FACT", takeaway: "Techniques and practice get you there, and it is up to you to use them." },
+    { id: 105, slide: 5,  category: "Speaking Technique", statement: "Speaking fairly quickly with strong intonation makes you easier to understand.", answer: "FACT", takeaway: "Natural speed with proper intonation boosts clarity on phone calls." },
+    { id: 106, slide: 6,  category: "Accent Basics", statement: "Intonation and liaisons stay basically the same across the country.", answer: "FACT", takeaway: "Speech music and word connections stay basically the same from region to region." },
+    { id: 107, slide: 7,  category: "Accent Basics", statement: "Standard American English is the benchmark for US law firms.", answer: "FACT", takeaway: "Standard American English (SAE) is the industry benchmark for US law firms and court communications." },
+    { id: 108, slide: 8,  category: "Mindset", statement: "No accent is bad. It is just non-standard to the native ear.", answer: "FACT", takeaway: "“Non-standard” describes how an accent lands on the native ear, not its worth." },
+    { id: 109, slide: 9,  category: "Accent Basics", statement: "Accent reduction is also known as accent modification.", answer: "FACT", takeaway: "Accent reduction, modification, and neutralization all name the same systematic approach." },
+    { id: 110, slide: 10, category: "Mindset", statement: "Your accent is part of your identity, just like your mother tongue.", answer: "FACT", takeaway: "Your accent belongs to your identity, which is why the goal is reduction and not elimination." },
+    { id: 111, slide: 11, category: "4 Areas of Study: Vowels", statement: "Your lips can be rounded or unrounded when you make a vowel sound.", answer: "FACT", takeaway: "Lips, jaw, and tongue each take a specific position for every vowel." },
+    { id: 112, slide: 12, category: "4 Areas of Study: Consonants", statement: "Place, type, and voicing are the three key aspects of a consonant sound.", answer: "FACT", takeaway: "Ask where you stop the air, how you stop it, and whether you use your voice." },
+    { id: 113, slide: 14, category: "4 Areas of Study: Tone", statement: "English uses five intonation patterns.", answer: "FACT", takeaway: "Every unit of English speech uses one of five intonation patterns." },
+    { id: 114, slide: 16, category: "Speaking Technique", statement: "Native speakers use their tongues very actively.", answer: "FACT", takeaway: "Native speakers create most sounds in the throat with a very active tongue." },
+    { id: 115, slide: 18, category: "Accent Basics", statement: "Intonation is also called speech music.", answer: "FACT", takeaway: "Intonation is the speech music you hear even when a conversation is too far away to make out." },
+    { id: 116, slide: 21, category: "Speaking Technique", statement: "Practicing at 150% intensity helps your relaxed voice settle at 100%.", answer: "FACT", takeaway: "Stretch to 150% in practice so you relax back to a standard American sound at 100%." },
+    { id: 117, slide: 24, category: "4 Areas of Study: Stress", statement: "Length, volume, and pitch are the three characteristics of stress.", answer: "FACT", takeaway: "Stressed vowels are longer, louder, and/or higher in pitch." },
+    { id: 118, slide: 23, category: "4 Areas of Study: Stress", statement: "Listeners rely on stress to identify words.", answer: "FACT", takeaway: "Put the stress in the wrong place in “Arabic” and listeners might hear “a rabbit.”" },
+
+    { id: 119, slide: 5,  category: "Speaking Technique", statement: "You should slow down and pronounce every single word separately to be clearly understood.", answer: "MYTH", takeaway: "Slowing down is exactly the opposite of what a learner needs, so focus on rhythm and not choppy words." },
+    { id: 120, slide: 4,  category: "Mindset", statement: "After a certain age, learning a new accent is just not possible.", answer: "MYTH", takeaway: "Many people feel that way, but it is a matter of learning and practicing techniques." },
+    { id: 121, slide: 8,  category: "Mindset", statement: "A non-standard accent is a bad accent.", answer: "MYTH", takeaway: "No accent is bad, because “non-standard” only describes how it sounds to the native ear." },
+    { id: 122, slide: 10, category: "Mindset", statement: "The goal of this training is to eliminate your accent completely.", answer: "MYTH", takeaway: "The goal is reduction, not elimination, so your English is easier to understand and your identity stays." },
+    { id: 123, slide: 2,  category: "Accent Basics", statement: "Accent is just another set of grammar rules.", answer: "MYTH", takeaway: "Grammar is systematic and structured, while accent is free-form, intuitive, and creative." },
+    { id: 124, slide: 6,  category: "Accent Basics", statement: "Accent and pronunciation are exactly the same thing.", answer: "MYTH", takeaway: "Many people equate the two, but accent also includes intonation and liaisons." },
+    { id: 125, slide: 10, category: "Mindset", statement: "Accent reduction proves that one accent is better than another.", answer: "MYTH", takeaway: "Its purpose is to improve communication, not to rank accents." },
+    { id: 126, slide: 18, category: "Speaking Technique", statement: "Flat speech makes a VA sound confident.", answer: "MYTH", takeaway: "Flat speech sounds uninterested, while dynamic intonation signals professional confidence." },
+    { id: 127, slide: 16, category: "Speaking Technique", statement: "Native speakers rely on big lip movements to make their sounds.", answer: "MYTH", takeaway: "Native speakers don’t really move their lips, because the throat and tongue do most of the work." },
+    { id: 128, slide: 14, category: "4 Areas of Study: Tone", statement: "English has only two intonation patterns: up and down.", answer: "MYTH", takeaway: "English uses five intonation patterns, chosen by meaning, attitude, and context." },
+    { id: 129, slide: 12, category: "4 Areas of Study: Consonants", statement: "To make a consonant sound, you let the air flow out freely.", answer: "MYTH", takeaway: "A consonant sound involves stopping the flow of air as it leaves the body." },
+    { id: 130, slide: 24, category: "4 Areas of Study: Stress", statement: "Stress is a quality of consonant sounds.", answer: "MYTH", takeaway: "Stress is a quality of vowel sounds, shown through length, volume, and pitch." },
+    { id: 131, slide: 13, category: "4 Areas of Study: Stress", statement: "It does not matter where you place the stress in a word.", answer: "MYTH", takeaway: "Stress in the wrong part of a word can easily be misunderstood or unclear." },
+    { id: 132, slide: 19, category: "Speaking Technique", statement: "You should never exaggerate stressed words when you practice.", answer: "MYTH", takeaway: "Overdo it, because you need to exaggerate the words you think should be stressed." },
+    { id: 133, slide: 11, category: "4 Areas of Study: Vowels", statement: "Only the tongue matters when you make a vowel sound.", answer: "MYTH", takeaway: "A vowel depends on the position of the lips and jaw as well as the tongue." },
+    { id: 134, slide: 7,  category: "Accent Basics", statement: "Every US region pronounces English exactly the same way.", answer: "MYTH", takeaway: "There are many regional pronunciation differences, so this training teaches the standard most educated native speakers use." },
+    { id: 135, slide: 9,  category: "Accent Basics", statement: "Accent reduction is a course for building vocabulary.", answer: "MYTH", takeaway: "Accent reduction teaches the sound system and melodic intonation of a language." },
+    { id: 136, slide: 20, category: "Speaking Technique", statement: "When you get tired, your new accent stays right where you practiced it.", answer: "MYTH", takeaway: "Like a rubber band, you snap back toward your old sound when you are tired, emotional, or relaxed." }
+  ],
+
+  /* ---------- LEVEL 2: UNDERSTAND (idea + reason) ---------- */
+  2: [
+    { id: 201, slide: 5,  category: "Speaking Technique", statement: "“Slow down” can backfire, because natural rhythm and strong intonation are what carry clarity.", answer: "FACT", takeaway: "The advice is well meant, but speaking fairly quickly with strong intonation is easier to understand." },
+    { id: 202, slide: 2,  category: "Accent Basics", statement: "Good grammar does not guarantee a clear accent, because the two are completely different.", answer: "FACT", takeaway: "Grammar is the structured letter of the language, and accent is its intuitive, creative spirit." },
+    { id: 203, slide: 4,  category: "Mindset", statement: "Two trainees can get different results from the same lessons, because progress depends mainly on openness.", answer: "FACT", takeaway: "How well you do depends mainly on how willing you are to sound different from before." },
+    { id: 204, slide: 6,  category: "Accent Basics", statement: "Fixing your pronunciation is only part of the job, because accent also includes intonation and liaisons.", answer: "FACT", takeaway: "People often equate accent with pronunciation, but speech music and word connections matter too." },
+    { id: 205, slide: 8,  category: "Mindset", statement: "Calling your accent “bad” can slow you down, because a negative outlook hampers learners.", answer: "FACT", takeaway: "A negative outlook can seriously hamper you, and no accent is bad in the first place." },
+    { id: 206, slide: 10, category: "Mindset", statement: "This training says “reduction” and not “elimination,” because your accent is part of your identity.", answer: "FACT", takeaway: "The aim is clear communication that preserves identity while boosting performance." },
+    { id: 207, slide: 10, category: "Mindset", statement: "Reducing a heavy accent is worth the effort, because a heavy accent can impede communication.", answer: "FACT", takeaway: "Reduction makes your spoken English easier to understand at work and in social settings." },
+    { id: 208, slide: 20, category: "Speaking Technique", statement: "Practicing only up to your exact target falls short, because you snap back when you relax.", answer: "FACT", takeaway: "Stretch only to the ideal position and you will go back almost completely to the old way." },
+    { id: 209, slide: 19, category: "Speaking Technique", statement: "Stress that feels ridiculous may still be too weak, because beginners stress about half as much as they should.", answer: "FACT", takeaway: "As much as you may stress, you are probably doing only about half of what you need." },
+    { id: 210, slide: 18, category: "Accent Basics", statement: "You can tell speakers’ nationality from a distance, because intonation carries even when the words don’t.", answer: "FACT", takeaway: "Intonation is the sound you still hear when a conversation is too far away to be clearly audible." },
+    { id: 211, slide: 18, category: "Speaking Technique", statement: "Speech with no intonation confuses listeners, because intonation signals mood and meaning.", answer: "FACT", takeaway: "Without intonation your speech would be flat, mechanical, and very confusing." },
+    { id: 212, slide: 23, category: "4 Areas of Study: Stress", statement: "Misplaced stress can change what a client hears, because listeners use stress to identify words.", answer: "FACT", takeaway: "That is how “Arabic” can turn into “a rabbit” in a listener’s ear." },
+    { id: 213, slide: 14, category: "4 Areas of Study: Tone", statement: "You cannot pick a tone at random, because the right one depends on meaning, attitude, and context.", answer: "FACT", takeaway: "Choosing among the five patterns is based on meaning, attitude, and context." },
+    { id: 214, slide: 16, category: "Speaking Technique", statement: "The Relaxed Jaw technique suits long phone shifts, because it prevents vocal fatigue.", answer: "FACT", takeaway: "Long phone shifts can tire your voice, and the Relaxed Jaw technique helps prevent that fatigue." },
+    { id: 215, slide: 7,  category: "Accent Basics", statement: "LVAs train in Standard American English, because it is the benchmark in US law firms and courts.", answer: "FACT", takeaway: "SAE is the industry benchmark for US law firms and court communications." },
+    { id: 216, slide: 11, category: "4 Areas of Study: Vowels", statement: "Jaw position matters for vowels, because each vowel needs a specific mouth position.", answer: "FACT", takeaway: "The jaw can sit anywhere between closed and open, along with set lip and tongue positions." },
+    { id: 217, slide: 24, category: "4 Areas of Study: Stress", statement: "Stressed sounds seem stronger, because they are longer, louder, and/or higher in pitch.", answer: "FACT", takeaway: "You can use length, volume, or pitch, alone or in any combination." },
+    { id: 218, slide: 17, category: "Speaking Technique", statement: "Good intonation helps you persuade people, because it makes you sound more confident and dynamic.", answer: "FACT", takeaway: "Learning intonation makes you easier to understand and more confident, dynamic, and persuasive." },
+
+    { id: 219, slide: 5,  category: "Speaking Technique", statement: "Native speakers say “slow down,” because that is exactly what learners need to do.", answer: "MYTH", takeaway: "They mean well, but it is exactly the opposite of what a learner really needs to do." },
+    { id: 220, slide: 5,  category: "Speaking Technique", statement: "Choppy speech is clearer on the phone, because each word gets its own space.", answer: "MYTH", takeaway: "Focus on rhythm, because natural speed with proper intonation boosts phone clarity." },
+    { id: 221, slide: 4,  category: "Mindset", statement: "Practice is pointless for older learners, because age sets your accent for good.", answer: "MYTH", takeaway: "Learning a new accent is a matter of practicing techniques and being open to change." },
+    { id: 222, slide: 4,  category: "Mindset", statement: "Adapting your tone for US law firms is a loss, because it changes who you are.", answer: "MYTH", takeaway: "Adapting your tone isn’t changing who you are, it is expanding your professional toolkit." },
+    { id: 223, slide: 8,  category: "Mindset", statement: "Some accents are bad, because they sound non-standard to the native ear.", answer: "MYTH", takeaway: "Sounding non-standard to the native ear does not make any accent bad." },
+    { id: 224, slide: 10, category: "Mindset", statement: "Your accent must be eliminated, because clarity and identity cannot go together.", answer: "MYTH", takeaway: "Reduction preserves your identity while making your spoken English easier to understand." },
+    { id: 225, slide: 10, category: "Mindset", statement: "Accent reduction exists because some accents are better than others.", answer: "MYTH", takeaway: "It exists to improve communication, not to prove any one accent is better." },
+    { id: 226, slide: 2,  category: "Accent Basics", statement: "Strong grammar gives you a clear accent, because both follow the same structured rules.", answer: "MYTH", takeaway: "Only grammar and vocabulary are systematic, while accent is free-form, intuitive, and creative." },
+    { id: 227, slide: 16, category: "Speaking Technique", statement: "Pronouncing each sound very carefully sounds native, because native speakers move their lips a lot.", answer: "MYTH", takeaway: "Native speakers don’t really move their lips, and over-careful sounds take you further from native speech." },
+    { id: 228, slide: 20, category: "Speaking Technique", statement: "Practicing at exactly 100% is enough, because your voice holds its place when you relax.", answer: "MYTH", takeaway: "Your voice snaps back like a rubber band, so stretch well past the target in practice." },
+    { id: 229, slide: 18, category: "Speaking Technique", statement: "A flat voice is best with clients, because it comes across as professional confidence.", answer: "MYTH", takeaway: "A flat voice signals an uninterested VA, while dynamic intonation signals confidence." },
+    { id: 230, slide: 19, category: "Speaking Technique", statement: "If your stress feels ridiculous, tone it down, because that feeling means you are doing too much.", answer: "MYTH", takeaway: "It feels ridiculous at first, yet you are probably stressing only about half as much as you should." },
+    { id: 231, slide: 24, category: "4 Areas of Study: Stress", statement: "Stress makes consonants stand out, because stress is a quality of consonant sounds.", answer: "MYTH", takeaway: "Stress is a quality of vowel sounds, heard as length, volume, and pitch." },
+    { id: 232, slide: 14, category: "4 Areas of Study: Tone", statement: "One tone works for every sentence, because attitude and context do not affect tone.", answer: "MYTH", takeaway: "The correct tone is chosen from five patterns by meaning, attitude, and context." },
+    { id: 233, slide: 6,  category: "Accent Basics", statement: "You must relearn intonation for each US region, because speech music changes across the country.", answer: "MYTH", takeaway: "Intonation and liaisons stay basically the same across the country." },
+    { id: 234, slide: 12, category: "4 Areas of Study: Consonants", statement: "Consonants need no special placement, because nothing stops the air when you say them.", answer: "MYTH", takeaway: "Consonants involve stopping the air, and PLACE is where you stop it." },
+    { id: 235, slide: 9,  category: "Accent Basics", statement: "Changing an accent is guesswork, because there is no systematic way to learn one.", answer: "MYTH", takeaway: "Accent reduction is a systematic approach for learning or adopting a new speech accent." },
+    { id: 236, slide: 23, category: "4 Areas of Study: Stress", statement: "Stress is just decoration, because listeners never use it to identify words.", answer: "MYTH", takeaway: "Listeners rely on stress to identify words, so clear English depends on placing it correctly." }
+  ],
+
+  /* ---------- LEVEL 3: APPLY (a work scene + advice) ---------- */
+  3: [
+    { id: 301, slide: 5,  category: "Speaking Technique", scene: "A client on an intake call asks you to repeat what you just said.", statement: "Say it again at a natural speed with strong intonation.", answer: "FACT", takeaway: "Natural speed with proper intonation boosts clarity on phone calls." },
+    { id: 302, slide: 16, category: "Speaking Technique", scene: "You have a long phone shift ahead and want your voice to last.", statement: "The Relaxed Jaw technique is a good one to use.", answer: "FACT", takeaway: "The Relaxed Jaw technique prevents vocal fatigue during long phone shifts." },
+    { id: 303, slide: 18, category: "Speaking Technique", scene: "In a recording of your greeting, every word is right but you sound bored.", statement: "Adding more dynamic intonation would help you sound confident.", answer: "FACT", takeaway: "Flat speech suggests an uninterested VA, and dynamic intonation shows professional confidence." },
+    { id: 304, slide: 21, category: "Speaking Technique", scene: "You are rehearsing your firm’s greeting before the phones open.", statement: "Push your intonation to about 150% now, so it settles near 100% on live calls.", answer: "FACT", takeaway: "Practice at 150% so your natural, relaxed state settles at 100% standard delivery." },
+    { id: 305, slide: 23, category: "4 Areas of Study: Stress", scene: "A client hears a different word from the one you said.", statement: "Check where you placed the stress, since that can make one word sound like another.", answer: "FACT", takeaway: "Listeners rely on stress to identify words, which is how “Arabic” can become “a rabbit.”" },
+    { id: 306, slide: 7,  category: "Accent Basics", scene: "A teammate wants to copy a regional accent from a TV show for calls with US law firms.", statement: "Suggest modeling Standard American English instead.", answer: "FACT", takeaway: "SAE is the industry benchmark for US law firms and court communications." },
+    { id: 307, slide: 8,  category: "Mindset", scene: "A new teammate sighs, “My accent is so bad.”", statement: "Tell them “non-standard” does not mean bad, and that a negative outlook can hold them back.", answer: "FACT", takeaway: "A negative outlook can seriously hamper a learner, and no accent is bad." },
+    { id: 308, slide: 10, category: "Mindset", scene: "Your family worries that this training will erase where you come from.", statement: "You can tell them the goal is clearer communication that preserves your identity.", answer: "FACT", takeaway: "Your accent is part of your identity, so the training aims for reduction and not elimination." },
+    { id: 309, slide: 12, category: "4 Areas of Study: Consonants", scene: "One consonant in a client’s name keeps sounding off.", statement: "Check where you stop the air, how you stop it, and whether you use your voice.", answer: "FACT", takeaway: "Place, type, and voicing are the three key aspects of any consonant sound." },
+    { id: 310, slide: 11, category: "4 Areas of Study: Vowels", scene: "A vowel in an attorney’s name is not coming out right.", statement: "Adjust your lips, jaw, and tongue until you find the position for that vowel.", answer: "FACT", takeaway: "Every vowel sound places the lips, jaw, and tongue in a specific position." },
+    { id: 311, slide: 14, category: "4 Areas of Study: Tone", scene: "You must tell a worried client that a hearing has moved.", statement: "Choose your tone by thinking about the meaning, the attitude, and the context.", answer: "FACT", takeaway: "Choosing the correct tone is based on meaning, attitude, and context." },
+    { id: 312, slide: 20, category: "Speaking Technique", scene: "It is late, you are tired, and your old speech habits are creeping back.", statement: "That is the rubber band effect, and overdoing it in practice prepares you for it.", answer: "FACT", takeaway: "When you are tired, emotional, or relaxed you snap back, so stretch far beyond normal in practice." },
+    { id: 313, slide: 19, category: "Speaking Technique", scene: "You practice stressing key words, and it feels ridiculous.", statement: "Keep going. You are probably stressing only about half as much as you should.", answer: "FACT", takeaway: "Feeling ridiculous is normal at first, and your stress is likely still too light." },
+    { id: 314, slide: 2,  category: "Accent Basics", scene: "Your words are clear, but they do not connect to each other smoothly.", statement: "Liaisons are the accent component to work on next.", answer: "FACT", takeaway: "Liaisons are the word connections, one of the three main components of accent." },
+    { id: 315, slide: 24, category: "4 Areas of Study: Stress", scene: "You want the word “deadline” to stand out when you brief a client.", statement: "Make its stressed vowel longer, louder, or higher in pitch.", answer: "FACT", takeaway: "Length, volume, and pitch are the three ways to make a vowel sound stronger." },
+
+    { id: 316, slide: 5,  category: "Speaking Technique", scene: "A caller says you are hard to follow.", statement: "The best fix is to drop to half your usual speed.", answer: "MYTH", takeaway: "That is exactly the opposite of what a learner needs, because rhythm and intonation bring clarity." },
+    { id: 317, slide: 5,  category: "Speaking Technique", scene: "You are leaving a voicemail for a busy attorney.", statement: "Put a pause after every word so the message is easier to follow.", answer: "MYTH", takeaway: "Focus on rhythm, not choppy words, because natural speed with intonation is clearer." },
+    { id: 318, slide: 18, category: "Speaking Technique", scene: "You are greeting a nervous new client.", statement: "Keep your voice flat so you sound professional.", answer: "MYTH", takeaway: "Flat speech sounds uninterested, mechanical, and confusing to your listener." },
+    { id: 319, slide: 4,  category: "Mindset", scene: "A 52-year-old trainee joins your group and asks if it is too late to learn.", statement: "Tell her a new accent is out of reach at her age.", answer: "MYTH", takeaway: "It is a matter of learning and practicing techniques, plus being open to sounding different." },
+    { id: 320, slide: 16, category: "Speaking Technique", scene: "You are practicing a tricky phrase in the mirror.", statement: "The more your lips move, the more native you will sound.", answer: "MYTH", takeaway: "Native speakers don’t really move their lips, and their tongues do the active work." },
+    { id: 321, slide: 20, category: "Speaking Technique", scene: "In practice today, you hit exactly the sound you want.", statement: "Stop there. You will hold that sound when you relax on calls.", answer: "MYTH", takeaway: "Stretch only to the exact target and you go back almost completely to the old way." },
+    { id: 322, slide: 23, category: "4 Areas of Study: Stress", scene: "You put the stress on the wrong part of a word during a call.", statement: "It will not matter, because listeners ignore stress.", answer: "MYTH", takeaway: "Listeners rely on stress to identify words, so the wrong placement can be misheard." },
+    { id: 323, slide: 14, category: "4 Areas of Study: Tone", scene: "You use one tone to confirm a meeting and to deliver bad news.", statement: "That is fine, because tone does not depend on context.", answer: "MYTH", takeaway: "Tone depends on meaning, attitude, and context, so those two calls need different choices." },
+    { id: 324, slide: 10, category: "Mindset", scene: "After training, clients understand your teammate easily, but a trace of her accent remains.", statement: "The training failed, because her accent is not gone.", answer: "MYTH", takeaway: "Easier understanding is the goal, and that takes reduction, not elimination." },
+    { id: 325, slide: 2,  category: "Accent Basics", scene: "You scored 100% on an English grammar test.", statement: "Your accent needs no practice, because grammar and accent are the same skill.", answer: "MYTH", takeaway: "The grammar you studied before and the accent you are studying now are completely different." },
+    { id: 326, slide: 8,  category: "Mindset", scene: "A call goes badly and you think, “My accent is hopeless.”", statement: "Hold on to that harsh outlook. It will help you learn faster.", answer: "MYTH", takeaway: "Learners can be seriously hampered by a negative outlook." },
+    { id: 327, slide: 6,  category: "Accent Basics", scene: "Your vowels and consonants are now accurate, but you still sound unnatural.", statement: "There is nothing left to fix, because accent is only pronunciation.", answer: "MYTH", takeaway: "Accent also includes the speech music and the word connections." },
+    { id: 328, slide: 19, category: "Speaking Technique", scene: "You are marking up a call script to practice with.", statement: "Give every word the same light weight, so nothing sounds exaggerated.", answer: "MYTH", takeaway: "You need to exaggerate the words that you think should be stressed." },
+    { id: 329, slide: 6,  category: "Accent Basics", scene: "You support one law firm in Texas and another in New York.", statement: "You need to learn different speech music for each state.", answer: "MYTH", takeaway: "Intonation and word connections stay basically the same across the country." },
+    { id: 330, slide: 17, category: "Speaking Technique", scene: "You warm up with “Submit a bit of better data.”", statement: "To sound native, hit every T hard and keep the words apart.", answer: "MYTH", takeaway: "Native speakers sound melodic and jazzy, closer to “Submid a bid of bedder dada.”" }
+  ],
+
+  /* ---------- LEVEL 4: ANALYZE (three parts, maybe one flaw) ----------
+     parts  = the statement in three pieces
+     broken = which piece is wrong: 1, 2 or 3 (only for a MYTH)          */
+  4: [
+    { id: 401, slide: 2,  category: "Accent Basics", parts: ["Intonation is speech music,", "liaisons are word connections,", "and pronunciation is the spoken sounds."], answer: "FACT", takeaway: "Those are the three main components of accent, each defined correctly." },
+    { id: 402, slide: 4,  category: "Mindset", parts: ["Many people feel age blocks a new accent,", "but it comes down to practicing techniques", "and being open to sounding different."], answer: "FACT", takeaway: "A new accent is a matter of practicing techniques, and how well you do depends mainly on your openness." },
+    { id: 403, slide: 5,  category: "Speaking Technique", parts: ["People mean well when they say “slow down,”", "but learners need the opposite,", "because strong intonation helps listeners understand."], answer: "FACT", takeaway: "Speak fairly quickly with strong intonation and you will be understood more easily." },
+    { id: 404, slide: 8,  category: "Mindset", parts: ["No accent is bad,", "an accent can be non-standard to the native ear,", "and a negative outlook can hold a learner back."], answer: "FACT", takeaway: "No accent is bad, and learners can be seriously hampered by a negative outlook." },
+    { id: 405, slide: 9,  category: "Accent Basics", parts: ["Accent reduction is a systematic approach,", "it covers the sound system and melodic intonation,", "and it helps a speaker communicate with clarity."], answer: "FACT", takeaway: "It is the process of learning phonology and intonation in order to communicate clearly." },
+    { id: 406, slide: 10, category: "Mindset", parts: ["Accent reduction preserves your identity,", "makes your English easier to understand,", "and does not rank one accent above another."], answer: "FACT", takeaway: "The purpose is better communication, never proving that one accent is better." },
+    { id: 407, slide: 11, category: "4 Areas of Study: Vowels", parts: ["For a vowel, the lips are rounded or unrounded,", "the jaw sits between closed and open,", "and the tongue moves toward the front or back."], answer: "FACT", takeaway: "Lips, jaw, and tongue together set the position of every vowel." },
+    { id: 408, slide: 12, category: "4 Areas of Study: Consonants", parts: ["PLACE is where you stop the air,", "TYPE is how you stop the air,", "and VOICING is whether you use your voice."], answer: "FACT", takeaway: "Where, how, and voice are the three checks for any consonant." },
+    { id: 409, slide: 18, category: "Speaking Technique", parts: ["Intonation dictates liaisons and pronunciation,", "it indicates mood and meaning,", "and it keeps speech from sounding mechanical."], answer: "FACT", takeaway: "Intonation leads the other two components and carries mood and meaning." },
+    { id: 410, slide: 19, category: "Speaking Technique", parts: ["Exaggerate the words you want to stress,", "expect it to feel ridiculous at first,", "and assume you are still doing too little."], answer: "FACT", takeaway: "In the beginning you are probably stressing only about half as much as you should." },
+    { id: 411, slide: 21, category: "Speaking Technique", parts: ["Stretch your intonation to 150% in practice,", "let yourself relax on real calls,", "and you settle at a standard 100%."], answer: "FACT", takeaway: "Practice far beyond the normal range so that relaxing lands you on the standard sound." },
+    { id: 412, slide: 24, category: "4 Areas of Study: Stress", parts: ["Stress is a quality of vowel sounds,", "it shows up as length, volume, or pitch,", "and it makes a sound stronger."], answer: "FACT", takeaway: "Overall, stressed sounds are stronger than unstressed sounds." },
+
+    { id: 413, slide: 2,  category: "Accent Basics", parts: ["Accent combines intonation,", "liaisons,", "and grammar."], broken: 3, answer: "MYTH", takeaway: "The third component is pronunciation, because grammar is a separate, structured system." },
+    { id: 414, slide: 2,  category: "Accent Basics", parts: ["Grammar is the letter of the language,", "accent is more the spirit of the language,", "and both are systematic and structured."], broken: 3, answer: "MYTH", takeaway: "Only grammar and vocabulary are structured, while accent is free-form, intuitive, and creative." },
+    { id: 415, slide: 5,  category: "Speaking Technique", parts: ["“Slow down” is said with good intentions,", "it is just what a learner needs to do,", "and natural rhythm boosts clarity."], broken: 2, answer: "MYTH", takeaway: "The intention is good, but the advice is exactly the opposite of what a learner needs." },
+    { id: 416, slide: 6,  category: "Accent Basics", parts: ["Pronunciation differs from region to region,", "intonation changes completely from region to region,", "and law firms use SAE as the benchmark."], broken: 2, answer: "MYTH", takeaway: "Intonation and liaisons stay basically the same across the country." },
+    { id: 417, slide: 10, category: "Mindset", parts: ["Your accent is part of your identity,", "a heavy accent can impede communication,", "so the goal is to eliminate it."], broken: 3, answer: "MYTH", takeaway: "The first two points lead to reduction, not elimination." },
+    { id: 418, slide: 11, category: "4 Areas of Study: Vowels", parts: ["For a vowel, the lips may be rounded,", "the jaw must stay closed,", "and the tongue can sit toward the back."], broken: 2, answer: "MYTH", takeaway: "The jaw can be anywhere between closed and open, depending on the vowel." },
+    { id: 419, slide: 12, category: "4 Areas of Study: Consonants", parts: ["PLACE is where you stop the air,", "TYPE is whether you use your voice,", "and both help you make a consonant."], broken: 2, answer: "MYTH", takeaway: "TYPE is how you stop the air, and VOICING is whether you use your voice." },
+    { id: 420, slide: 14, category: "4 Areas of Study: Tone", parts: ["English uses three intonation patterns,", "every unit of speech uses an intonation pattern,", "and the choice depends on meaning, attitude, and context."], broken: 1, answer: "MYTH", takeaway: "English uses five intonation patterns, not three." },
+    { id: 421, slide: 16, category: "Speaking Technique", parts: ["Native speakers barely move their lips,", "keep their tongues still,", "and make most sounds in the throat."], broken: 2, answer: "MYTH", takeaway: "Native speakers use their tongues very actively." },
+    { id: 422, slide: 18, category: "Speaking Technique", parts: ["Intonation has no effect on pronunciation,", "it does indicate mood and meaning,", "and speech without it sounds flat."], broken: 1, answer: "MYTH", takeaway: "Intonation dictates both liaisons and pronunciation." },
+    { id: 423, slide: 20, category: "Speaking Technique", parts: ["Tired speakers stop paying attention,", "so they snap back like a rubber band,", "which is why practicing at 100% is enough."], broken: 3, answer: "MYTH", takeaway: "Because you snap back, you need to practice at 150% to settle at 100%." },
+    { id: 424, slide: 24, category: "4 Areas of Study: Stress", parts: ["Stressed vowels are shorter than unstressed ones,", "they can be louder,", "and they can be higher in pitch."], broken: 1, answer: "MYTH", takeaway: "Stressed vowels are longer, louder, and/or higher in pitch." }
+  ],
+
+  /* ---------- LEVEL 5: EVALUATE (a plan + the evidence) ----------
+     proof  = the evidence that settles the case (a name from EVIDENCE below)
+     decoys = two true ideas that do not settle this case                  */
+  5: [
+    { id: 501, slide: 5,  category: "Speaking Technique", scene: "Coach", statement: "“On calls, keep a natural pace and let your intonation do the work.”", answer: "FACT", proof: "rhythm", decoys: ["sameMusic", "threeParts"], takeaway: "Rhythm and intonation, not choppy words, are what make phone calls clear." },
+    { id: 502, slide: 4,  category: "Mindset", scene: "Trainee", statement: "“My first step is getting comfortable with not sounding like my usual self.”", answer: "FACT", proof: "openness", decoys: ["consonant", "sameMusic"], takeaway: "Progress depends mainly on being willing to sound different from how you have sounded all your life." },
+    { id: 503, slide: 20, category: "Speaking Technique", scene: "Coach", statement: "“Make it over the top in practice, so it still sounds right when you are worn out.”", answer: "FACT", proof: "rubberBand", decoys: ["benchmark", "threeParts"], takeaway: "You snap back when you are tired, so overshooting in practice protects your real calls." },
+    { id: 504, slide: 10, category: "Mindset", scene: "Trainee", statement: "“After this course I will still be me, just easier to understand.”", answer: "FACT", proof: "identity", decoys: ["features", "consonant"], takeaway: "Reduction preserves identity while improving clarity." },
+    { id: 505, slide: 14, category: "4 Areas of Study: Tone", scene: "Team lead", statement: "“Before we rehearse a call, let’s ask what it is about and how we want to come across.”", answer: "FACT", proof: "toneChoice", decoys: ["threeParts", "stressWords"], takeaway: "Tone is chosen by meaning, attitude, and context, so settle those first." },
+    { id: 506, slide: 2,  category: "Accent Basics", scene: "Trainee", statement: "“My individual sounds are accurate now, so next I will work on word links and speech music.”", answer: "FACT", proof: "threeParts", decoys: ["sameMusic", "spirit"], takeaway: "Pronunciation is one of three components, so liaisons and intonation come next." },
+    { id: 507, slide: 23, category: "4 Areas of Study: Stress", scene: "Coach", statement: "“If a client mishears a word, check where you put the stress, not only the sounds.”", answer: "FACT", proof: "stressWords", decoys: ["features", "vowel"], takeaway: "Listeners use stress to identify words, so wrong stress can turn one word into another." },
+    { id: 508, slide: 7,  category: "Accent Basics", scene: "Trainer", statement: "“Our LVAs serve US law firms, so we model Standard American English.”", answer: "FACT", proof: "benchmark", decoys: ["halfStress", "lips"], takeaway: "SAE is the benchmark in the exact setting where LVAs work." },
+    { id: 509, slide: 19, category: "Speaking Technique", scene: "Coach", statement: "“Early on, if it feels like enough stress, add more.”", answer: "FACT", proof: "halfStress", decoys: ["features", "toneChoice"], takeaway: "Your sense of “enough” is off at first, because you are likely at about half of what you need." },
+    { id: 510, slide: 24, category: "4 Areas of Study: Stress", scene: "Trainee", statement: "“To make a key word pop, I will stretch its stressed vowel and lift the pitch.”", answer: "FACT", proof: "features", decoys: ["vowel", "halfStress"], takeaway: "Length and pitch are two of the three features of stress, and you can combine them." },
+    { id: 511, slide: 12, category: "4 Areas of Study: Consonants", scene: "Coach", statement: "“When a D or a T sounds off, ask where the air stops, how it stops, and if the voice is on.”", answer: "FACT", proof: "consonant", decoys: ["vowel", "lips"], takeaway: "Those three questions are exactly place, type, and voicing." },
+    { id: 512, slide: 10, category: "Mindset", scene: "Trainer", statement: "“Every accent on this team deserves respect. We are training for clarity.”", answer: "FACT", proof: "noRanking", decoys: ["vowel", "rubberBand"], takeaway: "Accent reduction is about communication, not about proving that one accent is better." },
+
+    { id: 513, slide: 5,  category: "Speaking Technique", scene: "Team lead", statement: "“New rule for clearer calls: everyone says each word slowly and separately.”", answer: "MYTH", proof: "rhythm", decoys: ["benchmark", "vowel"], takeaway: "The rule would hurt clarity, because natural speed with proper intonation is what helps." },
+    { id: 514, slide: 4,  category: "Mindset", scene: "Manager", statement: "“Let’s offer this training only to our youngest staff. The rest can’t change now.”", answer: "MYTH", proof: "openness", decoys: ["rubberBand", "noRanking"], takeaway: "Openness and practice decide who improves, not age." },
+    { id: 515, slide: 2,  category: "Accent Basics", scene: "Trainee", statement: "“I will just perfect my grammar. A clear accent will follow by itself.”", answer: "MYTH", proof: "spirit", decoys: ["noRanking", "benchmark"], takeaway: "Grammar and accent are completely different, so studying one does not train the other." },
+    { id: 516, slide: 20, category: "Speaking Technique", scene: "Trainee", statement: "“I reached my target sound today, so I can stop exaggerating in practice.”", answer: "MYTH", proof: "rubberBand", decoys: ["features", "openness"], takeaway: "Stretch only to the target and you will slide back to the old way when you relax." },
+    { id: 517, slide: 10, category: "Mindset", scene: "Manager", statement: "“Nobody passes this course until every trace of their home accent is gone.”", answer: "MYTH", proof: "identity", decoys: ["openness", "benchmark"], takeaway: "The standard is clear communication, and that calls for reduction, not elimination." },
+    { id: 518, slide: 18, category: "Speaking Technique", scene: "Trainee", statement: "“I keep my voice flat with upset clients, so nothing I say can be misread.”", answer: "MYTH", proof: "flatSpeech", decoys: ["benchmark", "vowel"], takeaway: "Intonation carries mood and meaning, so removing it makes you harder to read." },
+    { id: 519, slide: 16, category: "Speaking Technique", scene: "Coach", statement: "“Today’s drill: the bigger your lip movements, the more native you will sound.”", answer: "MYTH", proof: "lips", decoys: ["consonant", "features"], takeaway: "Native speakers do it the other way around, with quiet lips and an active tongue." },
+    { id: 520, slide: 14, category: "4 Areas of Study: Tone", scene: "Trainee", statement: "“I will memorize one safe tone and use it on every call.”", answer: "MYTH", proof: "toneChoice", decoys: ["sameMusic", "benchmark"], takeaway: "No single tone fits every call, because meaning, attitude, and context keep changing." },
+    { id: 521, slide: 23, category: "4 Areas of Study: Stress", scene: "Trainee", statement: "“I stressed the wrong part of the word, but my sounds were right, so the client surely got it.”", answer: "MYTH", proof: "stressWords", decoys: ["features", "vowel"], takeaway: "Right sounds with the wrong stress can still be heard as a different word." },
+    { id: 522, slide: 19, category: "Speaking Technique", scene: "Trainee", statement: "“My practice sounded silly to me, so I turned the stress down.”", answer: "MYTH", proof: "halfStress", decoys: ["features", "sameMusic"], takeaway: "Feeling ridiculous is expected, and your stress was probably still too light." },
+    { id: 523, slide: 8,  category: "Mindset", scene: "Coach", statement: "“I tell trainees their accent is terrible. The pressure helps them learn.”", answer: "MYTH", proof: "outlook", decoys: ["benchmark", "halfStress"], takeaway: "No accent is bad, and a negative outlook seriously hampers learners." },
+    { id: 524, slide: 6,  category: "Accent Basics", scene: "Manager", statement: "“We serve firms in three states, so let’s teach three kinds of speech music.”", answer: "MYTH", proof: "sameMusic", decoys: ["threeParts", "toneChoice"], takeaway: "One set of intonation and liaisons works, because they barely change across the country." }
+  ]
+};
+
+/* The evidence cards used in Level 5. Every one is true. */
+const EVIDENCE = {
+  rhythm:      "Natural speed with proper intonation boosts clarity on phone calls.",
+  openness:    "How well you do depends mainly on how open you are to sounding different.",
+  spirit:      "Grammar is structured, while accent is intuitive and creative.",
+  threeParts:  "Accent combines intonation, liaisons, and pronunciation.",
+  sameMusic:   "Intonation and liaisons stay basically the same across the country.",
+  benchmark:   "SAE is the benchmark for US law firms and court communications.",
+  outlook:     "A negative outlook can seriously hamper a learner.",
+  identity:    "Reduction, not elimination, is the goal, because accent is part of identity.",
+  noRanking:   "Accent reduction does not set out to prove one accent is better.",
+  vowel:       "Each vowel places the lips, jaw, and tongue in a specific position.",
+  consonant:   "Consonants depend on place, type, and voicing.",
+  toneChoice:  "The correct tone is based on meaning, attitude, and context.",
+  lips:        "Native speakers barely move their lips and use their tongues actively.",
+  flatSpeech:  "Speech without intonation is flat, mechanical, and confusing.",
+  halfStress:  "Beginners usually stress only about half as much as they should.",
+  rubberBand:  "When you are tired or relaxed, you snap back toward your old sound.",
+  stressWords: "Listeners rely on stress to identify words.",
+  features:    "Stressed vowels are longer, louder, and/or higher in pitch."
+};
+
+/* ==============================================================
+   From here down is the game itself.
+   You do not need to change it to edit questions or scoring.
+   ============================================================== */
+
+/* ---------- Small helpers ---------- */
+const $ = id => document.getElementById(id);              // short way to grab an element
+const say = (id, text) => { $(id).textContent = text; };  // put plain text in an element
+const lessMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Fisher-Yates shuffle: every order is equally likely. Returns a new list.
+function shuffle(list) {
+  const copy = list.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// The words of a card. Level 4 cards are written in parts, so join them.
+const cardText = card => card.parts ? card.parts.join(" ") : card.statement;
+
+/* ---------- Saved progress ----------
+   Kept in this browser only: cards already seen, best results, name, mute.
+   If the browser blocks saving, the game still works for this visit.       */
+const SAVE_KEY = "accentMythBuster.v1";
+const emptySave = () => ({ seen: {}, best: {}, name: "", muted: false });
+let save = emptySave();
+try { save = Object.assign(emptySave(), JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) { /* use the empty save */ }
+// If the saved data is damaged, throw away only the damaged pieces
+const isBox = v => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+if (!isBox(save.seen)) save.seen = {};
+if (!isBox(save.best)) save.best = {};
+for (const n in save.best) if (!isBox(save.best[n]) || !Number.isFinite(save.best[n].accuracy)) delete save.best[n];
+if (typeof save.name !== "string") save.name = "";
+save.muted = save.muted === true;
+function store() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* saving is blocked, carry on */ }
+}
+
+/* ---------- PIXEL LETTERS ----------
+   Each letter is 7 rows of 5 pixels, packed into 7 characters.
+   Any element with data-px="WORD" gets drawn with these.        */
+const FONT = {
+  A:"ehhvhhh", B:"uhhuhhu", C:"ehggghe", D:"uhhhhhu", E:"vgguggv", F:"vgguggg", G:"ehgnhhf",
+  H:"hhhvhhh", I:"e44444e", J:"72222ic", K:"hikokih", L:"ggggggv", M:"hrllhhh", N:"hhpljhh", O:"ehhhhhe",
+  P:"uhhuggg", Q:"ehhhlid", R:"uhhukih", S:"fgge11u", T:"v444444", U:"hhhhhhe", V:"hhhhha4", W:"hhhllla",
+  X:"hha4ahh", Y:"hha4444", Z:"v1248gv", 0:"ehjlphe", 1:"4c4444e", 2:"eh1248v", 3:"v2421he", 4:"26aiv22",
+  5:"vgu11he", 6:"68guhhe", 7:"v124888", 8:"ehhehhe", 9:"ehhf12c", "!":"4444404", "?":"eh12404", "-":"000v000", ".":"00000cc"
+};
+function pixelText(element, text) {
+  element.classList.add("px");
+  element.setAttribute("aria-label", text);
+  element.innerHTML = text.split(" ").map(word => {
+    let path = "";
+    [...word].forEach((letter, n) => {
+      [...(FONT[letter] || "0000000")].forEach((code, y) => {
+        const bits = parseInt(code, 32);
+        for (let x = 0; x < 5; x++) if (bits & (16 >> x)) path += `M${n * 6 + x} ${y}h1v1h-1z`;
+      });
+    });
+    return `<svg viewBox="0 0 ${word.length * 6 - 1} 7" shape-rendering="crispEdges" aria-hidden="true"><path d="${path}"/></svg>`;
+  }).join("");
+}
+
+// Little 7x7 pictures for the goal meter
+const ICONS = {
+  check:  ["0000001","0000011","1000110","1101100","0111000","0010000","0000000"],
+  bolt:   ["0001110","0011100","0111000","1111110","0011100","0111000","1100000"],
+  heart:  ["0110110","1111111","1111111","1111111","0111110","0011100","0001000"],
+  lens:   ["0111000","1000100","1000100","1000100","0111100","0000110","0000011"],
+  person: ["0011100","0011100","0011100","0111110","1111111","1111111","1111111"]
+};
+function iconSvg(name, on) {
+  let path = "";
+  ICONS[name].forEach((row, y) => [...row].forEach((bit, x) => { if (bit === "1") path += `M${x} ${y}h1v1h-1z`; }));
+  return `<svg class="${on ? "on" : ""}" viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="${path}"/></svg>`;
+}
+
+/* ---------- SOUND (Web Audio, no files) ---------- */
+let audio = null, volume = null;
+function unlockAudio() {                     // browsers only allow sound after a click or key press
+  try {
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      volume = audio.createGain();
+      volume.gain.value = save.muted ? 0 : 0.12;
+      volume.connect(audio.destination);
+    }
+    if (audio.state === "suspended") audio.resume();
+  } catch (e) { audio = null; }              // no sound support: play silently
+}
+// notes = list of [pitch in Hz, start time, length in seconds]
+function play(notes, shape = "square") {
+  if (!audio || save.muted) return;
+  notes.forEach(([pitch, start, length]) => {
+    const osc = audio.createOscillator(), env = audio.createGain(), t = audio.currentTime + start;
+    osc.type = shape;
+    osc.frequency.value = pitch;
+    env.gain.setValueAtTime(1, t);
+    env.gain.exponentialRampToValueAtTime(0.01, t + length);
+    osc.connect(env).connect(volume);
+    osc.start(t);
+    osc.stop(t + length);
+  });
+}
+const SOUND = {
+  click:   () => play([[440, 0, .05]]),
+  correct: () => play([[784, 0, .09], [1175, .08, .2]]),
+  wrong:   () => play([[165, 0, .14], [117, .13, .26]], "sawtooth"),
+  streak:  () => play([[659, 0, .08], [784, .08, .08], [988, .16, .08], [1319, .24, .26]]),
+  victory: () => play([[523, 0, .12], [659, .12, .12], [784, .24, .12], [1047, .36, .2], [784, .56, .1], [1047, .66, .45]]),
+  finish:  () => play([[523, 0, .15], [440, .16, .15], [392, .32, .3]])
+};
+function showMute() {
+  document.querySelectorAll("[data-mute]").forEach(b => {
+    b.textContent = save.muted ? "SOUND: OFF" : "SOUND: ON";
+    b.setAttribute("aria-pressed", String(!save.muted));
+  });
+}
+function toggleMute() {
+  save.muted = !save.muted;
+  if (volume) volume.gain.value = save.muted ? 0 : 0.12;   // cuts any sound already playing
+  store(); showMute(); SOUND.click();
+}
+
+/* ---------- THE TALKING WIRE ----------
+   Two tin cans joined by a string. The string shows "speech music":
+   a lively wave after a correct call, a jagged one after a miss.      */
+let wireMood = "calm";
+const CAN = ["0111110","1000001","1111111","1111111","1011111","1111111","1011111","1111111","0111110"];
+function drawWire(canvas, tick) {
+  const h = 22, w = Math.max(60, Math.round(canvas.clientWidth / (canvas.clientHeight / h)));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const pen = canvas.getContext("2d");
+  pen.clearRect(0, 0, w, h);
+  const color = { calm: "#8d90b8", happy: "#8be04e", sad: "#ff6b74" }[wireMood];
+  for (let x = 9; x < w - 9; x++) {
+    const edge = Math.min(1, (x - 9) / 25, (w - 10 - x) / 25);      // calm near the cans
+    let y = Math.sin(x / 9 - tick / 2) * 3 + Math.sin(x / 23 + tick / 5) * 2;
+    if (wireMood === "happy") y = Math.sin(x / 6 - tick) * 7;
+    if (wireMood === "sad") y = ((x + tick) % 6 < 3 ? 2 : -2);
+    pen.fillStyle = color;
+    pen.fillRect(x, Math.round(h / 2 + y * edge), 1, 2);
+  }
+  [[0, "#ff8a3d"], [w - 9, "#35d6c0"]].forEach(([left, tint]) => {
+    CAN.forEach((row, y) => [...row].forEach((bit, x) => {
+      pen.fillStyle = bit === "1" ? tint : "transparent";
+      pen.fillRect(left + 1 + x, 7 + y, 1, 1);
+    }));
+  });
+}
+let wireTick = 0;
+setInterval(() => {
+  if (!lessMotion && !paused) wireTick++;
+  const canvas = screenName === "menu" ? $("menuWire") : screenName === "play" ? $("playWire") : null;
+  if (canvas) drawWire(canvas, wireTick);
+}, 90);
+
+/* ---------- SCREENS ---------- */
+let screenName = "menu";       // "menu", "brief", "play" or "result"
+let paused = false;
+let changedAt = 0;             // when the buttons on screen last changed
+function showScreen(name) {
+  screenName = name;
+  changedAt = performance.now();
+  ["menu", "brief", "play", "result"].forEach(s => { $(s + "Screen").hidden = s !== name; });
+  scrollTo(0, 0);
+}
+
+/* ---------- START SCREEN ---------- */
+let chosenLevel = 1;
+
+// The goal of a level in words. "size" is how many cards are in the round.
+function goalWords(level, size) {
+  const g = CONFIG.goals;
+  return {
+    correct: `Get ${Math.min(g.level1Correct, size)} of ${size} cards right.`,
+    streak:  `Get ${Math.min(g.level2Streak, size)} correct in a row.`,
+    hearts:  `Finish with at least 1 of your ${startHearts(size)} client-trust hearts.`,
+    cracked: `Fully crack ${Math.min(g.level4Cracked, size)} of ${size} cards.`,
+    jurors:  `End with ${Math.min(g.level5Jurors, size)} or more jurors on your side.`
+  }[LEVELS[level - 1].goalType];
+}
+// How many cards a round has (uses 8 if the CONFIG number is missing or 0)
+const roundSize = level => Math.min(Math.floor(CONFIG.totalCards[level - 1]) || 8, LESSON_DATA[level].length);
+const startHearts = size => Math.min(CONFIG.goals.level3Hearts, size);
+
+function showMenu() {
+  setPaused(false);
+  wireMood = "calm";
+  $("levelList").innerHTML = "";
+  LEVELS.forEach((level, i) => {
+    const n = i + 1, best = save.best[n];
+    const tile = document.createElement("button");
+    tile.className = "frame level";
+    tile.dataset.level = n;
+    tile.innerHTML = '<span class="num"></span><b></b><span class="skill"></span><span class="goal"></span><span class="best"></span>';
+    pixelText(tile.children[0], String(n));
+    tile.children[1].textContent = level.name;
+    tile.children[2].textContent = level.skill;
+    tile.children[3].textContent = "Goal: " + goalWords(n, roundSize(n));
+    tile.children[4].textContent = !best ? "" : (best.cleared ? "CLEARED " : "Best ") + best.accuracy + "%";
+    tile.onclick = event => {
+      // Pressing Enter on a level that is already picked starts it
+      if (event.detail === 0 && chosenLevel === n) return $("startBtn").click();
+      SOUND.click(); chooseLevel(n);
+    };
+    $("levelList").append(tile);
+  });
+  chooseLevel(chosenLevel);
+  showScreen("menu");
+}
+function chooseLevel(n) {
+  chosenLevel = n;
+  document.querySelectorAll(".level").forEach(t => t.setAttribute("aria-pressed", String(Number(t.dataset.level) === n)));
+}
+
+/* ---------- LEVEL BRIEFING ---------- */
+function showBrief(level) {
+  chosenLevel = level;
+  const info = LEVELS[level - 1], size = roundSize(level);
+  save.name = $("nameInput").value.trim();
+  store();
+  say("briefSkill", `Level ${level} of ${LEVELS.length}. Thinking skill: ${info.skill}. ${size} cards.`);
+  pixelText($("briefTitle"), info.name);
+  say("briefMission", info.mission);
+  say("briefGoal", goalWords(level, size) + (level === 5 ? " A proven case wins one juror. A wrong ruling loses one." : ""));
+  say("briefKeys", "Left arrow or 1 for MYTH, Right arrow or 2 for FACT, Enter for Next, P to pause." + (level > 3 ? " In step two, press 1, 2, or 3." : ""));
+  // Will this round need cards the trainee has already seen?
+  const seen = seenList(level), needed = splitRound(level);
+  const runsOut = ["MYTH", "FACT"].some(a => LESSON_DATA[level].filter(c => c.answer === a && !seen.includes(c.id)).length < needed[a]);
+  say("briefNote", runsOut ? "You have seen most of the myths or facts in this level, so some older cards will come back. They are marked “seen before.”" : "");
+  showScreen("brief");
+  $("beginBtn").focus();
+}
+
+/* ---------- DEALING CARDS WITHOUT REPEATS ----------
+   A card counts as "seen" once it appears on screen. New rounds use
+   unseen cards first. Only when a level runs out do cards come back,
+   and then the ones seen longest ago come back first.                */
+function seenList(level) {
+  const ids = LESSON_DATA[level].map(c => c.id);
+  return (Array.isArray(save.seen[level]) ? save.seen[level] : []).filter(id => ids.includes(id));   // oldest first
+}
+function markSeen(card) {
+  save.seen[game.level] = seenList(game.level).filter(id => id !== card.id).concat(card.id);
+  store();
+}
+function pickCards(level, answer, count, usedSlides) {
+  const seen = seenList(level);
+  const pool = LESSON_DATA[level].filter(c => c.answer === answer);
+  const mix = CONFIG.shuffleCards ? shuffle : list => list.slice();
+  let fresh = mix(pool.filter(c => !seen.includes(c.id)));
+  if (CONFIG.shuffleCards) {
+    // Prefer ideas not used yet this round, so one card does not give away another
+    const picks = [];
+    while (picks.length < count && fresh.length) {
+      let i = fresh.findIndex(c => !usedSlides.has(c.slide));
+      if (i < 0) i = 0;
+      const card = fresh.splice(i, 1)[0];
+      usedSlides.add(card.slide);
+      picks.push(card);
+    }
+    fresh = picks;
+  } else {
+    fresh = fresh.slice(0, count);
+  }
+  const missing = count - fresh.length;
+  if (missing <= 0) return fresh;
+  const old = seen.map(id => pool.find(c => c.id === id)).filter(Boolean);           // oldest first
+  const oldest = old.slice(0, Math.max(missing, Math.ceil(old.length / 2)));
+  return fresh.concat(mix(oldest).slice(0, missing));
+}
+// How many myths and facts a round needs: half and half when possible
+function splitRound(level) {
+  const size = roundSize(level);
+  const available = a => LESSON_DATA[level].filter(c => c.answer === a).length;
+  let myths = Math.min(Math.floor(size / 2), available("MYTH"));
+  const facts = Math.min(size - myths, available("FACT"));
+  myths = Math.min(size - facts, available("MYTH"));
+  return { MYTH: myths, FACT: facts };
+}
+function dealRound(level) {
+  const usedSlides = new Set(), needed = splitRound(level);
+  const cards = pickCards(level, "MYTH", needed.MYTH, usedSlides).concat(pickCards(level, "FACT", needed.FACT, usedSlides));
+  return CONFIG.shuffleCards ? shuffle(cards) : cards.sort((a, b) => a.id - b.id);
+}
+
+/* ---------- STARTING A ROUND ---------- */
+let game = null;            // everything about the current round lives here
+function startRound(level, reviewCards) {
+  setPaused(false);
+  game = {
+    level,
+    review: Boolean(reviewCards),                          // true when replaying missed cards
+    deck: reviewCards ? shuffle(reviewCards) : dealRound(level),
+    index: 0, score: 0, correct: 0, answered: 0,
+    streak: 0, bestStreak: 0, missed: [],
+    hearts: 0, jurors: 0,
+    phase: "verdict",                                      // "verdict", "follow" or "feedback"
+    lockedUntil: 0                                         // blocks accidental double-clicks
+  };
+  game.hearts = startHearts(game.deck.length);
+  say("hudName", save.name || "LVA");
+  showScreen("play");
+  showCard();
+}
+
+/* ---------- SHOWING A CARD ---------- */
+const currentCard = () => game.deck[game.index];
+function setPhase(phase) {
+  game.phase = phase;
+  changedAt = performance.now();
+  game.lockedUntil = performance.now() + 250;              // ignore clicks for a quarter second
+  $("verdictBox").hidden = phase !== "verdict";
+  $("followBox").hidden = phase !== "follow";
+  $("feedbackBox").hidden = phase !== "feedback";
+}
+function showCard() {
+  const card = currentCard(), box = $("card");
+  const seenBefore = !game.review && seenList(game.level).includes(card.id);
+  if (!game.review) markSeen(card);
+  box.querySelectorAll(".stamp, .bit").forEach(e => e.remove());
+  box.className = "frame card";
+  void box.offsetWidth;                                    // lets the deal animation play again
+  box.classList.add("deal");
+  say("cardTag", card.category + (seenBefore ? " (seen before)" : ""));
+  $("cardScene").hidden = !card.scene;
+  say("cardScene", !card.scene ? "" : game.level === 5 ? card.scene + " says:" : card.scene);
+  const text = $("cardStatement");
+  text.classList.toggle("long", cardText(card).length > 105);
+  text.innerHTML = "";
+  (card.parts || [card.statement]).forEach((part, i) => {
+    const span = document.createElement("span");
+    // The invisible \u2060 stops words like "non-standard" from splitting at the hyphen
+    span.textContent = (i ? " " : "") + part.replace(/-/g, "-\u2060");
+    text.append(span);
+  });
+  wireMood = "calm";
+  setPhase("verdict");
+  updateHud();
+  box.focus({ preventScroll: true });
+}
+function updateHud() {
+  say("hudLevel", game.review ? `${game.level} Review` : `${game.level} of ${LEVELS.length}`);
+  say("hudScore", game.score);
+  say("hudCard", `${game.index + 1} of ${game.deck.length}`);
+  say("hudStreak", game.streak);
+  const goal = goalStatus(), icon = game.review ? "check" : LEVELS[game.level - 1].icon;
+  say("goalText", "Goal: " + goal.words);
+  $("goalPips").className = "pips" + (icon === "heart" ? " hearts" : "");
+  $("goalPips").innerHTML = Array.from({ length: goal.need }, (_, i) => iconSvg(icon, i < goal.have)).join("");
+}
+
+/* ---------- THE GOAL OF EACH LEVEL ----------
+   have = progress so far, need = what clears the level */
+function goalStatus() {
+  const g = CONFIG.goals, size = game.deck.length;
+  const make = (have, need, met = have >= need) => ({ have, need, met, words: game.review ? "Fix every card you missed." : goalWords(game.level, size) });
+  if (game.review) return make(game.correct, size);
+  switch (LEVELS[game.level - 1].goalType) {
+    case "correct": return make(game.correct, Math.min(g.level1Correct, size));
+    case "streak": {
+      const need = Math.min(g.level2Streak, size);
+      return make(game.bestStreak >= need ? need : game.streak, need);
+    }
+    case "hearts":  return make(game.hearts, startHearts(size), game.hearts > 0);
+    case "cracked": return make(game.correct, Math.min(g.level4Cracked, size));
+    case "jurors":  return make(game.jurors, Math.min(g.level5Jurors, size));
+  }
+}
+
+/* ---------- ANSWERING ---------- */
+// True only when the player may answer in this phase
+const canAct = phase => screenName === "play" && !paused && game.phase === phase && performance.now() >= game.lockedUntil;
+
+// Step 1: MYTH or FACT
+function answerVerdict(choice) {
+  if (!canAct("verdict")) return;
+  const card = currentCard();
+  if (choice !== card.answer) return finishCard(false, false, `You called it ${choice}. It is a ${card.answer}.`);
+  game.score += CONFIG.pointsPerCorrect;
+  if (game.level === 4 && card.answer === "MYTH") {
+    askFollowUp("Yes, it is a MYTH. Which part breaks it?", card.parts.map((text, i) => ({ text, right: i + 1 === card.broken })));
+  } else if (game.level === 5) {
+    const options = [{ text: EVIDENCE[card.proof], right: true }].concat(card.decoys.map(d => ({ text: EVIDENCE[d], right: false })));
+    askFollowUp(`Right ruling: ${card.answer}. Which evidence proves it?`, shuffle(options));
+  } else {
+    finishCard(true, true, "");
+  }
+}
+
+// Step 2 (Levels 4 and 5): pick the broken part or the best evidence
+function askFollowUp(prompt, options) {
+  SOUND.click();
+  say("followPrompt", prompt);
+  const list = $("followOptions");
+  list.innerHTML = "";
+  options.forEach((option, i) => {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.innerHTML = `<span>${i + 1}</span>`;
+    b.append(option.text);
+    b.onclick = () => {
+      if (!canAct("follow")) return;
+      if (option.right) game.score += CONFIG.followUpPoints;
+      const answer = options.find(o => o.right).text;
+      finishCard(option.right, true, option.right ? "" : (game.level === 4 ? "Right verdict. The broken part was: " : "Right ruling. The evidence that fits: ") + `“${answer}”`);
+    };
+    list.append(b);
+  });
+  setPhase("follow");
+  updateHud();
+  $("card").focus({ preventScroll: true });
+}
+
+// Score the card, then show the feedback banner
+function finishCard(isCorrect, verdictRight, detail) {
+  const card = currentCard(), box = $("card");
+  game.answered++;
+  let bonus = 0;
+  if (isCorrect) {
+    game.correct++;
+    game.streak++;
+    game.bestStreak = Math.max(game.bestStreak, game.streak);
+    bonus = Math.min(CONFIG.maxStreakBonus, CONFIG.streakBonus * (game.streak - 1));
+    game.score += bonus;
+    game.jurors++;
+  } else {
+    game.streak = 0;
+    game.hearts--;
+    if (!verdictRight) game.jurors = Math.max(0, game.jurors - 1);
+    game.missed.push(card);
+  }
+
+  // Stamp, colors, pixels, shake
+  box.classList.remove("deal");
+  box.classList.add(isCorrect ? "right" : "wrong");
+  const stamp = document.createElement("div");
+  stamp.className = "stamp " + card.answer;
+  const word = document.createElement("span");
+  pixelText(word, card.answer);
+  stamp.append(word);
+  box.append(stamp);
+  if (card.broken) $("cardStatement").children[card.broken - 1].classList.add("broken");
+  if (isCorrect) pixelBurst(box);
+  wireMood = isCorrect ? "happy" : "sad";
+
+  // Banner text
+  const onStreak = isCorrect && game.streak >= 3;
+  $("feedbackBox").className = "frame feedback " + (isCorrect ? "right" : "wrong");
+  pixelText($("fbTitle"), isCorrect ? (onStreak ? `CORRECT! ${game.streak} IN A ROW` : "CORRECT!") : verdictRight ? "SO CLOSE!" : "NOT QUITE");
+  $("fbDetail").hidden = !detail && !bonus;
+  say("fbDetail", detail || `Streak bonus: +${bonus} points`);
+  say("fbWhy", card.takeaway);
+  say("fbSlide", `From slide ${card.slide}`);
+
+  setPhase("feedback");
+  updateHud();
+  if (!isCorrect) SOUND.wrong();
+  else if (onStreak && (game.streak === 3 || game.streak % 5 === 0)) SOUND.streak();
+  else SOUND.correct();
+  $("nextBtn").focus({ preventScroll: true });
+}
+
+function pixelBurst(box) {
+  const colors = ["#ff8a3d", "#35d6c0", "#ffd23f", "#8be04e", "#fff6dc"];
+  for (let i = 0; i < 30; i++) {
+    const bit = document.createElement("i"), angle = Math.random() * 6.28, far = 120 + Math.random() * 260;
+    bit.className = "bit";
+    bit.style.background = colors[i % colors.length];
+    bit.style.setProperty("--x", Math.round(Math.cos(angle) * far) + "px");
+    bit.style.setProperty("--y", Math.round(Math.sin(angle) * far * .5) + "px");
+    bit.onanimationend = () => bit.remove();
+    box.append(bit);
+  }
+}
+
+function nextCard() {
+  if (!canAct("feedback")) return;
+  const outOfHearts = !game.review && LEVELS[game.level - 1].goalType === "hearts" && game.hearts <= 0;
+  if (outOfHearts || game.index + 1 >= game.deck.length) return showResults();
+  SOUND.click();
+  game.index++;
+  showCard();
+}
+
+/* ---------- PAUSE ---------- */
+function setPaused(on) {
+  paused = on;
+  $("pauseOverlay").hidden = !on;
+  $("playScreen").inert = on;                               // nothing behind the box can be clicked
+}
+function togglePause() {
+  if (screenName !== "play") return;
+  SOUND.click();
+  setPaused(!paused);
+  if (paused) $("resumeBtn").focus();
+  else (game.phase === "feedback" ? $("nextBtn") : $("card")).focus({ preventScroll: true });
+}
+function restart() {
+  // A review round replays the same missed cards. A normal round deals new ones.
+  startRound(game.level, game.review ? game.deck : null);
+}
+
+/* ---------- RESULTS ---------- */
+function showResults() {
+  const goal = goalStatus(), info = LEVELS[game.level - 1];
+  const accuracy = Math.round(100 * game.correct / game.answered);
+  const rank = CONFIG.ranks.find(r => accuracy >= r.min);
+
+  if (!game.review) {                                       // remember the best result for the start screen
+    const old = save.best[game.level] || { accuracy: 0, cleared: false };
+    save.best[game.level] = { accuracy: Math.max(old.accuracy, accuracy), cleared: old.cleared || goal.met };
+    store();
+  }
+
+  say("resName", save.name || "LVA");
+  say("resDate", new Date().toLocaleString([], { dateStyle: "long", timeStyle: "short" }));
+  say("resLevel", `Level ${game.level}: ${info.name}` + (game.review ? " (review round)" : ""));
+  $("resRank").className = "rank " + rank.style;
+  $("resRank").innerHTML = "<span></span>";
+  pixelText($("resRank").firstChild, rank.name);
+  say("resScore", game.score);
+  say("resAccuracy", accuracy + "%");
+  say("resCorrect", `${game.correct} of ${game.answered}`);
+  say("resStreak", game.bestStreak);
+  $("resGoal").className = "goalLine" + (goal.met ? " met" : "");
+  say("resGoal", (goal.met ? "GOAL MET: " : "GOAL NOT MET YET: ") + goal.words);
+
+  // Missed list
+  const list = $("missedList");
+  list.innerHTML = "";
+  game.missed.forEach(card => {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="label"></span> <span></span><p class="why"></p>';
+    li.children[0].className = "label " + card.answer;
+    li.children[0].textContent = card.answer;
+    li.children[1].textContent = (card.scene ? card.scene + (game.level === 5 ? ": " : " ") : "") + cardText(card);
+    li.children[2].textContent = "Why: " + card.takeaway;
+    list.append(li);
+  });
+  const perfect = game.missed.length === 0;
+  $("missedTitle").hidden = list.hidden = perfect;
+  $("perfectMsg").hidden = !perfect;
+  $("retryBtn").hidden = perfect;
+  $("nextLevelBtn").hidden = game.level >= LEVELS.length;
+
+  // Gold marks the best next step: move on if the goal was met, otherwise practice
+  $("nextLevelBtn").classList.toggle("gold", goal.met);
+  $("retryBtn").classList.toggle("gold", !goal.met);
+
+  showScreen("result");
+  (goal.met ? SOUND.victory : SOUND.finish)();
+}
+
+/* ---------- BUTTONS ---------- */
+$("startBtn").onclick = () => { SOUND.click(); showBrief(chosenLevel); };
+$("beginBtn").onclick = () => { SOUND.click(); startRound(chosenLevel); };
+$("briefMenuBtn").onclick = () => { SOUND.click(); showMenu(); };
+$("mythBtn").onclick = () => answerVerdict("MYTH");
+$("factBtn").onclick = () => answerVerdict("FACT");
+$("nextBtn").onclick = nextCard;
+$("pauseBtn").onclick = togglePause;
+$("resumeBtn").onclick = togglePause;
+$("restartBtn").onclick = () => { SOUND.click(); restart(); };
+$("pauseMenuBtn").onclick = () => { SOUND.click(); showMenu(); };
+$("retryBtn").onclick = () => { SOUND.click(); startRound(game.level, game.missed); };
+$("againBtn").onclick = () => { SOUND.click(); startRound(game.level); };
+$("nextLevelBtn").onclick = () => { SOUND.click(); showBrief(game.level + 1); };
+$("resMenuBtn").onclick = () => { SOUND.click(); showMenu(); };
+document.querySelectorAll("[data-mute]").forEach(b => { b.onclick = toggleMute; });
+
+// "Clear saved progress" asks for a second click before it clears anything
+let clearArmed = false;
+$("clearBtn").onclick = () => {
+  if (!clearArmed) {
+    clearArmed = true;
+    say("clearBtn", "Click again to clear name, results, and seen cards");
+    setTimeout(() => { clearArmed = false; if ($("clearBtn").textContent.startsWith("Click")) say("clearBtn", "Clear saved progress"); }, 4000);
+    return;
+  }
+  clearArmed = false;
+  save = Object.assign(emptySave(), { muted: save.muted });
+  store();
+  $("nameInput").value = "";
+  chosenLevel = 1;
+  showMenu();
+  say("clearBtn", "Progress cleared");
+  setTimeout(() => say("clearBtn", "Clear saved progress"), 2000);
+};
+
+// The second half of a double-click must not press a new button that just appeared
+document.addEventListener("click", e => {
+  if (e.detail > 1 && performance.now() - changedAt < 600) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+/* ---------- KEYBOARD ---------- */
+document.addEventListener("pointerdown", unlockAudio);
+document.addEventListener("keydown", e => {
+  unlockAudio();
+  const isGo = e.key === "Enter" || e.key === " ";
+  if (e.repeat) { if (isGo && e.target.id !== "nameInput") e.preventDefault(); return; }   // ignore held-down keys
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.target.id === "nameInput") { if (e.key === "Enter") { e.preventDefault(); $("startBtn").click(); } return; }
+
+  const key = e.key.toLowerCase();
+  if (key === "p" || key === "escape") return togglePause();
+  if (paused) return;                                       // the pause box buttons work on their own
+  const onButton = e.target.closest && e.target.closest("button");
+  if (isGo && onButton) return;                             // the browser clicks a focused button for us
+
+  if (screenName === "menu") {
+    if (key >= "1" && key <= String(LEVELS.length) && key.length === 1) {
+      SOUND.click();
+      chooseLevel(Number(key));
+      document.querySelector(`.level[data-level="${key}"]`).focus();
+    }
+    if (isGo) { e.preventDefault(); $("startBtn").click(); }
+  } else if (screenName === "brief") {
+    if (isGo) { e.preventDefault(); $("beginBtn").click(); }
+  } else if (screenName === "play") {
+    if (isGo) { e.preventDefault(); nextCard(); return; }
+    if (game.phase === "follow") {
+      const option = $("followOptions").children[Number(key) - 1];
+      if (option) option.click();
+    } else if (key === "1" || key === "arrowleft") {
+      e.preventDefault(); answerVerdict("MYTH");
+    } else if (key === "2" || key === "arrowright") {
+      e.preventDefault(); answerVerdict("FACT");
+    }
+  }
+});
+
+/* ---------- CHECK THE LESSON DATA ----------
+   Looks for typing mistakes after you edit LESSON_DATA.
+   Press F12 in the browser and open "Console" to read any warnings. */
+function checkLessonData() {
+  const ids = new Set();
+  Object.entries(LESSON_DATA).forEach(([level, cards]) => cards.forEach(c => {
+    const warn = text => console.warn(`Level ${level}, card ${c.id}: ${text}`);
+    if (ids.has(c.id)) warn("this id is used twice.");
+    ids.add(c.id);
+    if (c.answer !== "MYTH" && c.answer !== "FACT") warn('answer must be "MYTH" or "FACT".');
+    if (!c.takeaway || !(c.statement || c.parts)) warn("a statement or takeaway is missing.");
+    if (level === "4" && c.answer === "MYTH" && !(c.parts && c.parts[c.broken - 1])) warn("broken must be 1, 2 or 3.");
+    if (level === "5" && [c.proof].concat(c.decoys).some(name => !EVIDENCE[name])) warn("proof or decoys has a name that is not in EVIDENCE.");
+  }));
+}
+
+/* ---------- GO! ---------- */
+checkLessonData();
+document.querySelectorAll("[data-px]").forEach(e => pixelText(e, e.dataset.px));
+$("nameInput").value = save.name;
+// Suggest the first level that has not been cleared yet
+chosenLevel = (LEVELS.findIndex((_, i) => !(save.best[i + 1] && save.best[i + 1].cleared)) + 1) || 1;
+showMute();
+showMenu();
+</script>
+</body>
+</html>

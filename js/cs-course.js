@@ -31,10 +31,6 @@
                                  be shared with whoever takes the course (the
                                  legalsupporthelp.com Workspace, or anyone with
                                  the link), or the player asks them to sign in.
-                  kind "game"  — an interactive activity on its own site. link: its
-                                 address (https://<name>.lshtraining.workers.dev/),
-                                 played inside the lesson. It keeps its own score;
-                                 the course records only that it was gone through.
    A module is complete when the trainee moves on from it (Next), and the day
    when they finish its last step.
 
@@ -87,12 +83,6 @@ window.LN_COURSE = {
           "title": "Introduction to Accent Reduction",
           "link": "https://www.canva.com/design/DAG6dqRVgrY/pyIjdagrEKn4f4avpGLCNA/view",
           "slides": 32
-        },
-        {
-          "id": "l1-game",
-          "kind": "game",
-          "title": "Accent Myth Buster",
-          "link": "https://introtoaccentreduction.lshtraining.workers.dev/"
         }
       ],
       "takeaways": [
@@ -143,12 +133,6 @@ window.LN_COURSE = {
           "title": "Phonetics (Vowels)",
           "link": "https://www.canva.com/design/DAGVj57CF3k/gZ99nQ0fb_oPtgmPMDDD2g/view",
           "slides": 26
-        },
-        {
-          "id": "l2-game",
-          "kind": "game",
-          "title": "Say It Clear! Pronunciation Challenge",
-          "link": "https://phonetics.lshtraining.workers.dev/"
         }
       ],
       "takeaways": [
@@ -212,12 +196,6 @@ window.LN_COURSE = {
           "link": "https://www.canva.com/design/DAHZND2QZPI/Yp56VX4djYbJKBCi0hF4KA/view",
           "slides": 44,
           "label": "Slide Deck · Part 2"
-        },
-        {
-          "id": "l3-game",
-          "kind": "game",
-          "title": "Order in the Sort",
-          "link": "https://partsofspeech.lshtraining.workers.dev/"
         }
       ],
       "takeaways": [
@@ -265,12 +243,6 @@ window.LN_COURSE = {
           "title": "Phonetics (Consonants)",
           "link": "https://www.canva.com/design/DAG67LVmTdA/ODJJ9-I86IIZZA7I8022qg/view",
           "slides": 30
-        },
-        {
-          "id": "l4-game",
-          "kind": "game",
-          "title": "Say It Clear! Pronunciation Challenge",
-          "link": "https://phonetics.lshtraining.workers.dev/"
         }
       ],
       "takeaways": [
@@ -333,12 +305,6 @@ window.LN_COURSE = {
           "link": "https://www.canva.com/design/DAHZUrV-uf8/Qutx09uGqeCWPX53FhL84w/view",
           "slides": 57,
           "label": "Slide Deck · Part 2"
-        },
-        {
-          "id": "l5-game",
-          "kind": "game",
-          "title": "Tense Files: Verb Tense Memory Match",
-          "link": "https://verbtenses.lshtraining.workers.dev/"
         }
       ],
       "takeaways": [
@@ -440,12 +406,6 @@ window.LN_COURSE = {
           "title": "Subject-Verb Agreement",
           "link": "https://www.canva.com/design/DAG7J8T2JNE/x3Qjoe2Z6V3PsMkqkOsZuw/view",
           "slides": 35
-        },
-        {
-          "id": "l7-game",
-          "kind": "game",
-          "title": "Verb Verdict",
-          "link": "https://svaactivity.lshtraining.workers.dev/"
         }
       ],
       "takeaways": [
@@ -559,12 +519,6 @@ window.LN_COURSE = {
           "title": "Reported Speech",
           "link": "https://www.canva.com/design/DAG9RqZGCeA/tbzDXjJVUJdSIaA7OaxL2g/view",
           "slides": 29
-        },
-        {
-          "id": "l9-game",
-          "kind": "game",
-          "title": "Wire Desk: Reported Speech Decoder",
-          "link": "https://reportedspeech.lshtraining.workers.dev/"
         }
       ],
       "takeaways": [
@@ -628,12 +582,6 @@ window.LN_COURSE = {
           "link": "https://www.canva.com/design/DAHanlm4YgA/KTAJPpw6Q4q9c_GkcPaEnQ/view",
           "slides": 47,
           "label": "Slide Deck · Part 2"
-        },
-        {
-          "id": "l10-game",
-          "kind": "game",
-          "title": "Speak the Rhythm",
-          "link": "https://rhythmstresspatterns.lshtraining.workers.dev/"
         }
       ],
       "takeaways": [
@@ -678,12 +626,6 @@ window.LN_COURSE = {
           "title": "Conditionals",
           "link": "https://www.canva.com/design/DAHJp2OAme8/yi-7Rued0gOK65ip02nj0A/view",
           "slides": 17
-        },
-        {
-          "id": "l11-game",
-          "kind": "game",
-          "title": "Cut the Fluff: Speaking Arcade",
-          "link": "https://thoughtorganization.lshtraining.workers.dev/"
         }
       ],
       "takeaways": [
@@ -696,6 +638,20 @@ window.LN_COURSE = {
   ]
 };
 
+/* 🧊 The Ice Breakers: interactive activities on a page of their own (the 🧊 Ice Breakers tab), apart from the lessons.
+   Each is one page kept on this site, activities/<name>/index.html. They keep their own scores; nothing is recorded
+   here and no lesson waits for them. mic: it listens to the trainee speak. */
+window.LN_COURSE.icebreakers = [
+  { id: "accent-myth-buster", icon: "🗣️", title: "Accent Myth Buster", skill: "Accent Reduction", note: "Call each statement about accents a myth or a fact." },
+  { id: "say-it-clear", icon: "🎤", title: "Say It Clear!", skill: "Phonetics", note: "Hear a word, then say it: vowels, consonants, pairs and tongue twisters.", mic: true },
+  { id: "order-in-the-sort", icon: "📝", title: "Order in the Sort", skill: "Parts of Speech", note: "Sort words into the right bin before the belt runs out." },
+  { id: "tense-files", icon: "⏳", title: "Tense Files", skill: "Verb Tenses", note: "Flip the folders and match the verb forms from memory." },
+  { id: "verb-verdict", icon: "⚖️", title: "Verb Verdict", skill: "Subject-Verb Agreement", note: "Find the true subject and pick the verb that agrees with it." },
+  { id: "wire-desk", icon: "💬", title: "Wire Desk", skill: "Reported Speech", note: "Turn direct quotes into reported speech, block by block." },
+  { id: "speak-the-rhythm", icon: "🥁", title: "Speak the Rhythm", skill: "Rhythm & Stress", note: "Listen to a line, then say it with the same rhythm.", mic: true },
+  { id: "cut-the-fluff", icon: "✂️", title: "Cut the Fluff", skill: "Thought Organization", note: "Plan three points and give a clear answer in 45 seconds.", mic: true }
+];
+
 /* The embeddable address for a share link. Returns "" for anything that isn't
    a Canva design or a Drive file, so a typo never puts a stranger's page in the frame. */
 window.lnEmbed = {
@@ -707,11 +663,6 @@ window.lnEmbed = {
     var s = String(link || "").trim();
     var m = /^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/.exec(s) || /^https:\/\/drive\.google\.com\/open\?id=([A-Za-z0-9_-]+)/.exec(s);
     return m ? "https://drive.google.com/file/d/" + m[1] + "/preview" : "";
-  },
-  // An activity's address, only on LSH's own lshtraining.workers.dev.
-  game: function(link){
-    var m = /^https:\/\/([a-z0-9-]+)\.lshtraining\.workers\.dev\/?$/.exec(String(link || "").trim());
-    return m ? "https://" + m[1] + ".lshtraining.workers.dev/" : "";
   },
   // The embed address for a module of either kind, and the page "Open in a new tab" goes to (the viewer, never the Canva editor).
   embed: function(kind, link){ return kind === "video" ? this.video(link) : this.deck(link); },

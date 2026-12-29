@@ -66,7 +66,7 @@ const nextStep = async (pg) => {
 (async () => {
   const browser = await chromium.launch();
   const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await p.route(/canva\.com|lshtraining\.workers\.dev|drive\.google\.com|fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'stub' }));
+  await p.route(/canva\.com|drive\.google\.com|fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'stub' }));
   const fail = [];
   const check = async (what) => { await p.waitForTimeout(250); (await p.evaluate(audit)).forEach((x) => fail.push(`${what}: ${x}`)); };
   await p.goto(BASE + '?ticket=' + encodeURIComponent(ticket({ first: 'Cora', last: 'Contrast', b: 'B100926', exp: Date.now() + 300000 })));
@@ -78,6 +78,8 @@ const nextStep = async (pg) => {
     for (let i = 1; i <= total; i++) { await check(`day ${day} step ${i}`); if (i < total) await nextStep(p); }
     await p.click('.nav button:has-text("Dashboard")'); await p.waitForSelector('.day-card');
   }
+  await p.click('.nav button:has-text("Ice Breakers")'); await p.waitForSelector('.ice-card'); await check('Ice Breakers');
+  await p.click('.ice-card'); await p.waitForSelector('#ice-frame'); await check('an ice breaker');
   await browser.close();
   if (fail.length) { console.error(fail.slice(0, 60).join('\n') + (fail.length > 60 ? `\n… and ${fail.length - 60} more` : '')); process.exit(1); }
   console.log('OK: every text clears WCAG AA contrast.');
