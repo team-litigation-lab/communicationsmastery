@@ -23,3 +23,7 @@ The Free Upskill course behind the Training Portal's **Communication Mastery Tra
 - **The Portal side:** topic `FREE UPSKILL PROGRAMS`, id `comm`. The Worker follows the Portal's `COURSE-PROGRAMS.md`: a ticket for another program is refused, each ticket works once, and a trainee whose access is revoked is shut out.
 - **Checks:** `.github/workflows/checks.yml` (site check, sign-in rules, Worker build, browser tests).
 - **Deploys:** the repo is connected to the `communicationsmastery` Worker (Cloudflare Workers Builds): every push to `main` goes live by itself.
+
+## 🧑‍💼 Staff edition (self-paced)
+
+LSH staff take this same course from its Staff card on the LSH Training Portal: same site, nothing a trainer runs. The Portal's ticket names the topic `STAFF FREE UPSKILL PROGRAMS`; `worker.js` (`editionEnv`) then keeps their records under `commstaff:`, apart from the trainees', and `js/lsh-staff.js` opens every video, hides rankings, Batch Sheet, Presenter view and trainer feedback, and says staff / admin instead of trainee / trainer. Nothing changes for trainees and trainers. Checked by `.github/scripts/staff-records.mjs` and `staff-walk.cjs`.
