@@ -45,7 +45,7 @@ if(ticket){
     // sign-in is a few calls to the server, so this can be a few seconds on a
     // slow connection.
     cover.innerHTML = '<style>@keyframes lsh-spin{to{transform:rotate(360deg)}}</style>'
-      + '<div style="width:34px;height:34px;border:3px solid #d3d9e6;border-top-color:#DB8437;border-radius:50%;animation:lsh-spin .8s linear infinite"></div>'
+      + '<div style="width:34px;height:34px;border:3px solid #d3d9e6;border-top-color:#D49A2A;border-radius:50%;animation:lsh-spin .8s linear infinite"></div>'
       + '<div id="portal-cover-msg">Opening your training…</div>';
     document.documentElement.appendChild(cover);
     var steps = [
@@ -167,7 +167,7 @@ window.portalGate = {
     var program = esc(String(document.title||"Training Program").replace(/^LSH\s+/,""));
     return '<style>'
       + '#gate-box{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;color:#fff;font-family:"IBM Plex Sans",Arial,Helvetica,sans-serif;'
-      +   '--acc:#f97316;--acc-h:#fb923c;--glow:#132a5c;background:radial-gradient(circle at 30% 20%,var(--glow),#081226 70%)}'
+      +   '--acc:#D49A2A;--acc-h:#E8B84B;--glow:#132a5c;background:radial-gradient(circle at 30% 20%,var(--glow),#081226 70%)}'
       + '#gate-box.admin{--acc:#fca5a5;--acc-h:#fecaca;--glow:#3b0d0d}'
       + '#gate-box .gb{width:420px;max-width:100%;margin:auto;background:rgba(255,255,255,.03);border:1px solid #1e2c4d;border-top:3px solid var(--acc);border-radius:12px;padding:32px;box-shadow:0 30px 80px rgba(0,0,0,.5)}'
       + '#gate-box .brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}'

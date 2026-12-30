@@ -123,7 +123,7 @@
 .cp{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:12px;font-family:'Plus Jakarta Sans', Inter, system-ui, sans-serif;}
 .cp-admin{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:8px 14px;font-size:13.5px;color:#1E293B;font-weight:600;}
 .cp-admin select{margin-left:6px;padding:4px 8px;border-radius:8px;border:1px solid #CBD5E1;font:inherit;}
-.cp-hero{display:flex;gap:20px;align-items:center;background:#1A2238;border-radius:14px;padding:18px 24px;color:#fff;box-shadow:0 10px 30px -18px rgba(26,34,56,.7);background-image:radial-gradient(circle at 100% 50%, rgba(217,119,36,.25), transparent 45%);}
+.cp-hero{display:flex;gap:20px;align-items:center;background:#1A2238;border-radius:14px;padding:18px 24px;color:#fff;box-shadow:0 10px 30px -18px rgba(26,34,56,.7);background-image:radial-gradient(circle at 100% 50%, rgba(212,154,42,.25), transparent 45%);}
 .cp-emblem{width:88px;height:88px;flex:none;border-radius:10px;border:1.5px solid #E8B84B;background:#1E2742;display:grid;place-items:center;font-size:44px;}
 .cp-hero h1{font-family:Merriweather, Georgia, serif;font-weight:700;font-size:clamp(22px, 2vw, 28px);color:#fff;margin:0 0 4px;}
 .cp-sub{margin:0 0 4px;color:#E2E8F0;font-size:14.5px;font-weight:600;}
@@ -133,11 +133,11 @@
 .cp-tabs button:hover{border-color:#E8B84B;}
 .cp-tabs button.on{background:#1A2238;color:#fff;border-color:#1A2238;}
 .cp-card{background:#fff;border-radius:14px;border:1px solid #E2E8F0;border-top:3px solid #E8B84B;box-shadow:0 4px 20px rgba(26,34,56,.06);padding:20px 28px;color:#1E293B;font-size:15px;line-height:1.6;font-weight:500;}
-.cp-eye{font-size:12px;font-weight:700;color:#B45309;}
+.cp-eye{font-size:12px;font-weight:700;color:#845A06;}
 .cp-card h2{font-family:Merriweather, Georgia, serif;font-weight:700;font-size:21px;color:#1A2238;margin:4px 0 12px;}
 .cp-card h4{margin:12px 0 4px;color:#1A2238;font-size:15px;}
 .cp-card p{margin:0 0 10px;}
-.cp-hl{color:#B45309;font-weight:700;}
+.cp-hl{color:#845A06;font-weight:700;}
 .cp-kv{display:grid;grid-template-columns:minmax(140px, max-content) 1fr;gap:4px 18px;margin:0 0 10px;}
 .cp-kv dt{color:#64748B;font-weight:700;font-size:13.5px;} .cp-kv dd{margin:0;font-weight:600;}
 .cp-list{margin:0 0 10px;padding-left:20px;} .cp-list li{margin:3px 0;}

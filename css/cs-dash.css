@@ -6,7 +6,7 @@
    a cream row at the foot; then the stats band (progress, scores, My Score Card) in navy under the cards, and the navy
    footer. Loaded after css/cs-elite.css.
    ============================================================ */
-:root{--cm-navy:#1E2340;--cm-navy2:#343C66;--cm-gold:#DB8437;--cm-ink:#141A2E;--cm-ink2:#2A3048;--cm-line:#9CA3B8;}
+:root{--cm-navy:#1E2340;--cm-navy2:#343C66;--cm-gold:#D49A2A;--cm-ink:#141A2E;--cm-ink2:#2A3048;--cm-line:#9CA3B8;}
 
 /* 🧰 Know Your Tools */
 main.main-dash .kt-card{display:flex;align-items:center;gap:20px;margin:0 0 16px;padding:22px 28px;min-height:104px;border-radius:16px;
@@ -22,7 +22,7 @@ main.main-dash .kt-card{display:flex;align-items:center;gap:20px;margin:0 0 16px
 
 /* the Day cards */
 main.main-dash .module-card.dc-cm{display:flex;flex-direction:column;overflow:hidden;padding:0;transform:none;
-  border:6px solid transparent;border-radius:22px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(180deg,#1E2340 0%,#2c3360 30%,#a8692f 78%,#DB8437 100%) border-box;
+  border:6px solid transparent;border-radius:22px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(180deg,#1E2340 0%,#2c3360 30%,#B5872B 74%,#E8B84B 100%) border-box;
   box-shadow:0 16px 30px -16px rgba(30,35,64,.45),0 4px 10px -6px rgba(30,35,64,.2);}
 main.main-dash .module-card.dc-cm::before{display:none;}
 main.main-dash .module-card.dc-cm:hover{transform:none;filter:saturate(1.08);}
@@ -43,9 +43,9 @@ main.main-dash .module-card.dc-cm:hover{transform:none;filter:saturate(1.08);}
 .dc-cm .mc-grid > button:not(.module-start-btn):first-of-type,.dc-cm .mc-grid > .module-topics-btn{border-right:1px solid var(--cm-line);}
 .dc-cm .mc-grid > button:not(.module-start-btn):hover{background:#F3F4F8;color:var(--cm-ink);}
 .dc-cm .mc-grid .module-topics-btn span{color:#4A5070;}
-.dc-cm .dc-foot{display:block;width:100%;margin:0;padding:12px 10px;border:0;border-top:1px solid var(--cm-line);border-radius:0;background:#FFF5E8;
+.dc-cm .dc-foot{display:block;width:100%;margin:0;padding:12px 10px;border:0;border-top:1px solid var(--cm-line);border-radius:0;background:#FFF8E8;
   color:var(--cm-ink);font:800 15px 'Poppins','Inter',sans-serif;cursor:pointer;}
-.dc-cm .dc-foot:hover{background:#FBE6CF;}
+.dc-cm .dc-foot:hover{background:#FBEDCF;}
 .dc-cm.mc-done .module-head{background:#EAF4EE;}
 .dc-cm button:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--cm-gold);}
 
@@ -58,9 +58,9 @@ main.main-dash .module-card.dc-cm:hover{transform:none;filter:saturate(1.08);}
 .db-stat span{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#C9CCDD;}
 .db-stat small{font-size:11.5px;color:#C9CCDD;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 button.db-stat{cursor:pointer;}
-.db-score{background:rgba(219,132,55,.22);border-color:rgba(240,192,138,.55);}
-.db-score:hover{background:rgba(219,132,55,.36);}
-.db-score:focus-visible{outline:none;box-shadow:0 0 0 3px #F0C08A;}
+.db-score{background:rgba(212,154,42,.22);border-color:rgba(240,208,138,.55);}
+.db-score:hover{background:rgba(212,154,42,.36);}
+.db-score:focus-visible{outline:none;box-shadow:0 0 0 3px #F0D08A;}
 
 /* the footer */
 .footer-note.lsh-foot{margin-top:18px;padding:12px 16px;background:var(--cm-navy);border-top:3px solid var(--cm-gold);color:#C9CCDD;text-align:center;font-size:12px;}
@@ -100,7 +100,7 @@ main.main-dash{max-width:none;padding-left:28px;padding-right:28px;}
 main.main-player ~ .footer-note.lsh-foot{margin-top:0;padding:5px 24px 7px;font-size:11.5px;} main.main-player ~ .footer-note.lsh-foot b{font-size:12.5px;}
 
 /* the name in the top bar (Trainer, or the trainee's name): an orange pill */
-.topbar .who{display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;background:#DB8437;color:#241304;font-size:13px;font-weight:800;box-shadow:0 2px 8px -2px rgba(219,132,55,.55);}
+.topbar .who{display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;background:linear-gradient(135deg,#E8B84B 0%,#D49A2A 100%);color:#241304;font-size:13px;font-weight:800;box-shadow:0 2px 8px -2px rgba(212,154,42,.55);}
 
 /* one screen: on a laptop or desktop the whole dashboard fits the window (banner, Know Your Tools, the Day cards, the
    stats band and the footer); the Day cards take whatever height is left */
@@ -166,9 +166,9 @@ main.main-player ~ .footer-note.lsh-foot{margin-top:0;padding:5px 24px 7px;font-
 }
 
 /* the theme tile on each Day card: a gold gradient with bold type */
-.dc-cm .module-theme.tk-pill.dc-theme{--tk-ink:#5A2E08;
-  background:linear-gradient(135deg,#FFF6EA 0%,#FBDDB8 45%,#F4B878 100%) padding-box,
-             linear-gradient(120deg,#C8702A 0%,#F0C08A 50%,#A8692F 100%) border-box;}
+.dc-cm .module-theme.tk-pill.dc-theme{--tk-ink:#4D3707;
+  background:linear-gradient(135deg,#FFF8EA 0%,#FBE6B8 45%,#F4CD78 100%) padding-box,
+             linear-gradient(120deg,#C48A1E 0%,#F0D08A 50%,#907028 100%) border-box;}
 .dc-cm .module-theme.tk-pill.dc-theme .tk-name{font-weight:900;}
 .dc-cm.mc-done .module-theme.tk-pill.dc-theme{--tk-ink:#0B4A30;
   background:linear-gradient(135deg,#F1FBF5 0%,#CDEFDB 45%,#9FDDB9 100%) padding-box,
@@ -179,12 +179,12 @@ main.main-player ~ .footer-note.lsh-foot{margin-top:0;padding:5px 24px 7px;font-
 
 /* the top bar's buttons: orange pills (the page you are on, solid gold: the Training Portal's gold button) */
 .topbar .nav{background:transparent;gap:6px;padding:0;}
-.topbar .nav a.nav-out{display:inline-flex;align-items:center;margin-left:0;padding:8px 12px;border-radius:999px !important;border:1.5px solid rgba(240,192,138,.75) !important;background:rgba(219,132,55,.16) !important;color:#fff !important;font-weight:700;text-decoration:none;}
-.topbar .nav a.nav-out:hover{background:rgba(219,132,55,.38) !important;border-color:#F0C08A !important;}
-.topbar .nav button{border-radius:999px !important;border:1.5px solid rgba(240,192,138,.75) !important;background:rgba(219,132,55,.16) !important;color:#fff !important;font-weight:700;}
-.topbar .nav button:not(.active):hover{background:rgba(219,132,55,.38) !important;border-color:#F0C08A !important;}
+.topbar .nav a.nav-out{display:inline-flex;align-items:center;margin-left:0;padding:8px 12px;border-radius:999px !important;border:1.5px solid rgba(240,208,138,.75) !important;background:rgba(212,154,42,.16) !important;color:#fff !important;font-weight:700;text-decoration:none;}
+.topbar .nav a.nav-out:hover{background:rgba(212,154,42,.38) !important;border-color:#F0D08A !important;}
+.topbar .nav button{border-radius:999px !important;border:1.5px solid rgba(240,208,138,.75) !important;background:rgba(212,154,42,.16) !important;color:#fff !important;font-weight:700;}
+.topbar .nav button:not(.active):hover{background:rgba(212,154,42,.38) !important;border-color:#F0D08A !important;}
 .topbar .nav button.active{background:var(--btn-gold) !important;border-color:#e0a43a !important;color:var(--btn-gold-ink) !important;font-weight:800;}
-.topbar .nav button:focus-visible{outline:none;box-shadow:0 0 0 3px #F0C08A;}
+.topbar .nav button:focus-visible{outline:none;box-shadow:0 0 0 3px #F0D08A;}
 /* the theme tile's words: solid black, as bold as the font goes (no shine over them) */
 .dc-cm .module-theme.tk-pill.dc-theme .tk-name,.dc-cm.mc-done .module-theme.tk-pill.dc-theme .tk-name{background:none;-webkit-background-clip:border-box;background-clip:border-box;
   color:#0B0F1E;-webkit-text-fill-color:#0B0F1E;font-weight:900;animation:none;letter-spacing:.005em;}
@@ -196,7 +196,7 @@ main.main-player ~ .footer-note.lsh-foot{margin-top:0;padding:5px 24px 7px;font-
 .ad-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px;}
 .ad-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1.5px solid #D6DAE5;border-radius:14px;background:#fff;padding:12px 16px;font:inherit;cursor:pointer;text-align:left;}
 .ad-tile b{font:800 28px 'Poppins','Inter',sans-serif;color:#1E2340;} .ad-tile span{font-size:13px;font-weight:700;color:#4A5160;}
-.ad-tile.on{border-color:#DB8437;box-shadow:0 0 0 3px rgba(219,132,55,.2);background:#FFFBF5;}
+.ad-tile.on{border-color:#D49A2A;box-shadow:0 0 0 3px rgba(212,154,42,.2);background:#FFFCF5;}
 .ad-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;} .ad-bar h2{margin:0;flex:1;}
 .ad-bar .ad-q,.ad-bar select{font:inherit;font-size:14px;padding:8px 12px;border:1.5px solid #D6DAE5;border-radius:10px;background:#fff;}
 .ad-bar .ad-q{min-width:220px;}
@@ -217,6 +217,6 @@ main.main-player ~ .footer-note.lsh-foot{margin-top:0;padding:5px 24px 7px;font-
 .vl-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;}
 .vl-day h4{margin:0 0 8px;font-size:15px;color:#1E2340;}
 .vl-item{display:flex;gap:10px;align-items:flex-start;border:2px solid #D6DAE5;border-radius:12px;padding:12px;margin-bottom:8px;background:#fff;cursor:pointer;font-size:14px;color:#262B45;}
-.vl-item input{width:18px;height:18px;margin-top:2px;accent-color:#DB8437;flex:none;}
-.vl-item.on{border-color:#DB8437;background:#FFF6EC;}
-.vl-item b{display:block;color:#1E2340;font-size:15px;} .vl-item small{display:block;margin-top:3px;font-weight:700;color:#A4470F;}
+.vl-item input{width:18px;height:18px;margin-top:2px;accent-color:#D49A2A;flex:none;}
+.vl-item.on{border-color:#D49A2A;background:#FFF9EC;}
+.vl-item b{display:block;color:#1E2340;font-size:15px;} .vl-item small{display:block;margin-top:3px;font-weight:700;color:#8D640D;}

@@ -1,9 +1,9 @@
 /* LSH Nexus design tokens (visual layer only; loaded last). No routes, ids, handlers or storage are touched.
-   Navy #1A2238 / #1E2742, slate #253052 / #2B3654, gold #E8B84B → #D49A2A, LSH burnt orange #D97724,
+   Navy #1A2238 / #1E2742, slate #253052 / #2B3654, gold #E8B84B → #D49A2A, LSH burnt orange #D49A2A,
    canvas #F4F6F9, white cards; Plus Jakarta Sans for the UI and reading, Merriweather for hero titles. */
 :root{
   --navy:#1A2238; --navy-deep:#1A2238; --navy-soft:#253052;
-  --orange:#D97724; --orange-deep:#B45309;
+  --orange:#D49A2A; --orange-deep:#845A06;
   --btn-gold:linear-gradient(135deg, #E8B84B 0%, #D49A2A 100%);
   --btn-gold-hover:linear-gradient(135deg, #EFC664 0%, #DCA536 100%);
   --btn-gold-ink:#1A2238; --btn-gold-glow:rgba(232,184,75,.45);
@@ -15,7 +15,7 @@ body{font-family:var(--font-ui);background:#F4F6F9;color:#1E293B;}
 body, input, textarea, select, button{font-family:var(--font-ui);}
 .topbar{background-color:#1A2238 !important;}
 .dash-top h1, .px-kc-hero h2, .lab-hub h1{font-family:Merriweather, Georgia, serif !important;font-weight:700 !important;}
-.eyebrow{color:#B45309;letter-spacing:.08em;font-weight:700;}
+.eyebrow{color:#845A06;letter-spacing:.08em;font-weight:700;}
 .pill, .stage-chip{border-radius:9999px;}
 .card{border-radius:12px;}
 html body.lsh-logo-in-hero .topbar .brand > img.brand-mark{display:block !important;}

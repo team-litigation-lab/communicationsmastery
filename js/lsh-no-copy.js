@@ -76,7 +76,7 @@
       t.id = "lsh-no-copy-toast";
       t.setAttribute("role", "status");
       t.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;max-width:90vw;" +
-        "background:#1E2340;color:#fff;border-left:6px solid #DB8437;padding:12px 18px;border-radius:8px;font:700 16px Arial,sans-serif;" +
+        "background:#1E2340;color:#fff;border-left:6px solid #D49A2A;padding:12px 18px;border-radius:8px;font:700 16px Arial,sans-serif;" +
         "box-shadow:0 6px 24px rgba(0,0,0,.3)";
       document.body.appendChild(t);
     }

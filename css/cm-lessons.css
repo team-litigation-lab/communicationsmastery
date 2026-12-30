@@ -16,9 +16,19 @@
 .stage .game-frame:fullscreen{height:100%;}
 @media (min-width:1001px) and (min-height:560px){ .stage .frame-box .game-frame{width:100cqw;height:100cqh;} }
 
-@media (min-width:1280px){ .ice-hub .lab-grid{grid-template-columns:repeat(5,minmax(0,1fr));} }
-.ice-mic{margin:0;font-size:13.5px;font-weight:700;color:#8A4312;text-align:center;}
-.lab-grid .lab-card.ice-card .lab-card-h{background:linear-gradient(135deg,#1E2340 0%,#353C68 100%);border-bottom-color:#DB8437;}
+/* the Ice Breakers page is as wide as the dashboard, and on a laptop or desktop its two rows share the screen's height */
+main.main-dash.main-practice .lab-hub.ice-hub{max-width:none;width:100%;} .ice-hub .lab-lead{max-width:none;}
+@media (min-width:1280px){
+  .lab-hub.ice-hub{padding:0;}
+  .ice-hub .lab-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;}
+  .ice-hub .lab-card-b{justify-content:center;}
+}
+@media (min-width:1280px) and (min-height:800px){
+  .ice-hub .lab-grid{grid-auto-rows:1fr;min-height:calc(100vh - 250px);}
+  .ice-hub .lab-card-b .module-icon{font-size:44px;margin-top:auto;} .ice-hub .ice-card .lab-desc{flex:0 0 auto;font-size:17px;margin-bottom:auto;}
+}
+.ice-mic{margin:0;font-size:13.5px;font-weight:700;color:#77560F;text-align:center;}
+.lab-grid .lab-card.ice-card .lab-card-h{background:linear-gradient(135deg,#1E2340 0%,#353C68 100%);border-bottom-color:#D49A2A;}
 .ice-card .lab-card-h .mh-day{opacity:1;}
 .ice-card .lab-desc{flex:1;text-align:center;}
 

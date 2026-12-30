@@ -6,7 +6,7 @@
    CSS on classes the pages already render, so a page this file has never heard of keeps its own look.
 
      • Colors   Deep Midnight Navy #1A2238 / #1E2742 (bars, heroes, active tabs), Slate Navy #253052 / #2B3654
-                (sub-banners, hovers), white cards, canvas #F4F6F9; LSH burnt orange #D97724; gold #E8B84B and the
+                (sub-banners, hovers), white cards, canvas #F4F6F9; LSH burnt orange #D49A2A; gold #E8B84B and the
                 gold gradient (active nav tab, Start / Next CTAs).
      • Type     League Spartan in the lesson content (the slides, their header and dock, the Practice Lab pages);
                 Plus Jakarta Sans for the rest of the interface and its reading copy; Merriweather 700 for the flagship headers
@@ -55,9 +55,9 @@ var css = `
 :root{
   --lshx-navy:#1A2238; --lshx-navy2:#1E2742; --lshx-slate:#253052; --lshx-slate2:#2B3654;
   --lshx-white:#FFFFFF; --lshx-canvas:#F4F6F9;
-  --lshx-orange:#D97724; --lshx-gold:#E8B84B; --lshx-gold2:#E5A93B;
+  --lshx-orange:#D49A2A; --lshx-gold:#E8B84B; --lshx-gold2:#E5A93B;
   --lshx-gold-grad:linear-gradient(135deg,#E8B84B 0%,#D49A2A 100%);
-  --lshx-ink:#1A2238; --lshx-copy:#1E293B; --lshx-muted:#64748B; --lshx-on-dark:#CBD5E1; --lshx-amber:#B45309;
+  --lshx-ink:#1A2238; --lshx-copy:#1E293B; --lshx-muted:#64748B; --lshx-on-dark:#CBD5E1; --lshx-amber:#845A06;
   --lshx-line:#E2E8F0; --lshx-line2:#CBD5E1;
   --lshx-shadow:0 4px 20px rgba(26,34,56,.06);
   --lshx-r-outer:14px; --lshx-r-card:12px; --lshx-r-tab:10px; --lshx-r-bar:8px; --lshx-r-pill:9999px;
@@ -91,7 +91,7 @@ html body .topbar .nav > button.active, html body .topbar .nav .lsh-grp.active >
   color:var(--lshx-navy) !important;border-color:transparent !important;font-weight:800 !important;}
 
 /* ---------- the module hero: navy, 14px, a warm amber glow on the right edge, the mark at 64px */
-html body .dash-hero{background:radial-gradient(120% 140% at 100% 50%, rgba(217,119,36,.28) 0%, rgba(217,119,36,0) 45%), var(--lshx-navy) !important;
+html body .dash-hero{background:radial-gradient(120% 140% at 100% 50%, rgba(212,154,42,.28) 0%, rgba(212,154,42,0) 45%), var(--lshx-navy) !important;
   border-radius:var(--lshx-r-outer) !important;}
 html body .dash-hero.has-lsh-logo{padding-left:140px !important;}
 html body .dash-hero.has-lsh-logo > .lsh-hero-logo{height:64px !important;left:48px !important;}
@@ -100,7 +100,7 @@ html body .dash-hero p, html body .dash-hero .dash-hero-sub{color:#E2E8F0;}
 @media(max-width:1000px){ html body .dash-hero.has-lsh-logo{padding-left:120px !important;} html body .dash-hero.has-lsh-logo > .lsh-hero-logo{left:32px !important;} }
 @media(max-width:560px){ html body .dash-hero.has-lsh-logo{padding-left:96px !important;} html body .dash-hero.has-lsh-logo > .lsh-hero-logo{height:48px !important;left:16px !important;} }
 /* this course's banner: .dash-top is the navy card, its .dash-hero the row inside it (no second card), the title in white serif */
-html body .dash-top{background:radial-gradient(120% 140% at 100% 50%, rgba(217,119,36,.28) 0%, rgba(217,119,36,0) 45%), var(--lshx-navy) !important;
+html body .dash-top{background:radial-gradient(120% 140% at 100% 50%, rgba(212,154,42,.28) 0%, rgba(212,154,42,0) 45%), var(--lshx-navy) !important;
   border-radius:var(--lshx-r-outer) !important;border-color:rgba(232,184,75,.22) !important;}
 html body .dash-top .dash-hero{background:none !important;border-radius:0 !important;}
 html body .dash-top .dash-hero h1${X}${X}{color:#FFFFFF !important;font-weight:700 !important;font-size:clamp(20px,1.8vw,26px) !important;}
@@ -123,7 +123,7 @@ html body .cf-file-head{display:flex !important;flex-direction:row !important;fl
 html body .cf-file-head > .cf-file-who{flex:1 1 auto !important;min-width:0;width:auto !important;}
 html body .cf-file-head::before{order:-1;}
 html body .cf-file-head::before{content:"⚖️";flex:0 0 88px;width:88px;height:88px;border-radius:var(--lshx-r-tab);border:1.5px solid var(--lshx-gold);
-  background:radial-gradient(circle at 70% 30%, rgba(217,119,36,.35), rgba(217,119,36,0) 60%), var(--lshx-navy2);
+  background:radial-gradient(circle at 70% 30%, rgba(212,154,42,.35), rgba(212,154,42,0) 60%), var(--lshx-navy2);
   display:flex;align-items:center;justify-content:center;font-size:42px;line-height:1;}
 html body .cf-file-who h1${X}{color:#FFFFFF !important;font-weight:700 !important;font-size:clamp(22px,2vw,28px) !important;}
 html body .cf-file-hero .lshx-sub{color:#E2E8F0;font-weight:600;font-size:14.5px;margin:4px 0 0;}
@@ -188,7 +188,7 @@ html body .lshx-hl{color:var(--lshx-amber);font-weight:700;}
 
 /* ---------- this course's Case Profile (.cp): the hero, the twelve tabs and the open card framed in one solid panel */
 html body .cp{background:var(--lshx-canvas);border:1px solid var(--lshx-line);border-radius:18px;padding:10px;box-shadow:0 10px 30px rgba(26,34,56,.12);}
-html body .cp-hero{background:radial-gradient(circle at 100% 50%, rgba(217,119,36,.25), transparent 45%), var(--lshx-navy) !important;border-radius:var(--lshx-r-outer) !important;}
+html body .cp-hero{background:radial-gradient(circle at 100% 50%, rgba(212,154,42,.25), transparent 45%), var(--lshx-navy) !important;border-radius:var(--lshx-r-outer) !important;}
 html body .cp-emblem{border-radius:var(--lshx-r-tab) !important;border:1.5px solid var(--lshx-gold) !important;background:var(--lshx-navy2) !important;}
 html body .cp-hero h1${X}{color:#FFFFFF !important;font-weight:700 !important;}
 html body .cp-sub{color:#E2E8F0 !important;} html body .cp-epi{color:var(--lshx-gold) !important;font-style:italic;}
@@ -217,7 +217,7 @@ html body .cf-kc-head b${X}{font-size:24px !important;color:var(--lshx-navy) !im
 html body .cf-kc-head b::before{content:"✍️ ";}
 html body textarea{border-radius:var(--lshx-r-bar);}
 /* this course's Knowledge Check sheet: the navy title card (its ✍️ is in the title), the serif title, the white card with a gold edge */
-html body .px-kc-hero{background:radial-gradient(120% 160% at 100% 50%, rgba(217,119,36,.22) 0%, rgba(217,119,36,0) 45%), var(--lshx-navy) !important;border-radius:var(--lshx-r-outer) !important;}
+html body .px-kc-hero{background:radial-gradient(120% 160% at 100% 50%, rgba(212,154,42,.22) 0%, rgba(212,154,42,0) 45%), var(--lshx-navy) !important;border-radius:var(--lshx-r-outer) !important;}
 html body .px-kc-hero h2${X}{color:#FFFFFF !important;font-weight:700 !important;}
 html body .px-kc-card{border-radius:var(--lshx-r-outer) !important;border-top:3px solid var(--lshx-gold) !important;}
 
@@ -234,7 +234,7 @@ html body .ft-banner.scx-banner{background:var(--lshx-navy) !important;border-ra
 html body .ft-banner.scx-banner h2${X}{color:#FFFFFF !important;font-size:24px !important;font-weight:700 !important;}
 html body .ft-banner.scx-banner .ft-banner-k{color:var(--lshx-gold) !important;letter-spacing:.08em;text-transform:uppercase;font-weight:700;}
 /* this course's 🏅 Scorecard and 🛡 Admin headers (.lsc-hero, .eash-banner) */
-html body .lsc-hero, html body .eash-banner{background:radial-gradient(120% 140% at 100% 50%, rgba(217,119,36,.22) 0%, rgba(217,119,36,0) 45%), var(--lshx-navy) !important;
+html body .lsc-hero, html body .eash-banner{background:radial-gradient(120% 140% at 100% 50%, rgba(212,154,42,.22) 0%, rgba(212,154,42,0) 45%), var(--lshx-navy) !important;
   border-radius:var(--lshx-r-outer) !important;}
 html body .lsc-hero h2${X}, html body .eash-banner h2${X}{color:#FFFFFF !important;font-weight:700 !important;letter-spacing:0;}
 html body .lsc-hero .lsc-k, html body .eash-banner .eash-k{color:var(--lshx-gold) !important;}
@@ -244,7 +244,7 @@ html body .lsc-sec{border-radius:var(--lshx-r-outer) !important;}
 .lshx-pill{display:inline-flex;align-items:center;gap:6px;border-radius:var(--lshx-r-pill);padding:3px 10px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;}
 .lshx-pill.available{background:#DCFCE7;color:#15803D;}
 .lshx-pill.soon{background:#F1F5F9;color:#64748B;}
-.lshx-pill.free{background:#FEF3C7;color:#B45309;}
+.lshx-pill.free{background:#FEF3C7;color:#845A06;}
 .lshx-pill.online{background:#064E3B;color:#FFFFFF;text-transform:none;letter-spacing:0;}
 .lshx-pill.online::before{content:"";width:7px;height:7px;border-radius:50%;background:#34D399;box-shadow:0 0 6px #34D399;}
 .lshx-callout-coach{background:#FFFBEB;border:1px solid #FDE68A;border-radius:var(--lshx-r-bar);}
